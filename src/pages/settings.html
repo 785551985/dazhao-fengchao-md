@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>设置</title>
+    <link rel="stylesheet" href="../css/variables.css">
+    <style>
+        :root {
+            --sidebar-width: 240px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: var(--color-background);
+            font-family: var(--font-family);
+            color: var(--color-text);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--color-surface);
+            padding: 24px 16px;
+            border-right: 1px solid var(--color-border);
+            overflow-y: auto;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .setting-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-text);
+            border-radius: var(--radius-sm);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            user-select: none;
+        }
+
+        .setting-item:hover {
+            background: rgba(0, 0, 0, 0.03);
+        }
+
+        .setting-item .arrow {
+            margin-right: 8px;
+            font-size: 10px;
+            color: var(--color-text-muted);
+            transition: transform 0.2s ease;
+        }
+
+        .sub-menu {
+            list-style: none;
+            display: none;
+            padding-left: 12px;
+            margin-bottom: 8px;
+        }
+
+        .sub-item {
+            padding: 8px 12px 8px 28px;
+            font-size: 13px;
+            color: var(--color-text-muted);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 2px;
+        }
+
+        .sub-item:hover {
+            background-color: var(--color-background);
+            color: var(--color-text);
+        }
+
+        .sub-item.active {
+            background-color: rgba(8, 145, 178, 0.1);
+            /* Teal tint */
+            color: var(--color-primary);
+            font-weight: 500;
+        }
+
+        /* Content Area */
+        .content {
+            flex: 1;
+            padding: 32px 40px;
+            overflow-y: auto;
+        }
+
+        .content-container {
+            display: none;
+            max-width: 800px;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .content-container.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 24px;
+            justify-content: space-between;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .header h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .section {
+            background: var(--color-surface);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--color-border);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            color: var(--color-text);
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="password"],
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            background-color: var(--color-surface);
+            /* White */
+            color: var(--color-text);
+            transition: all 0.2s;
+            height: 40px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            margin-top: 6px;
+        }
+
+        .external-link {
+            color: var(--color-primary);
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .external-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Toggle Switch */
+        /* Redesigned to look like iOS/Modern toggle */
+        .toggle {
+            width: 44px;
+            height: 24px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle::before {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle.on {
+            background: var(--color-primary);
+        }
+
+        .toggle.on::before {
+            transform: translateX(20px);
+        }
+
+        /* Tooltip */
+        #tipsBubble {
+            background-color: #1e293b;
+            color: white;
+            padding: 8px 12px;
+            border: none;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            font-size: 12px;
+            line-height: 1.5;
+            z-index: 1000;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="setting-item" id="treeToggle"><span class="arrow">▶</span> 基础设置</div>
+        <ul class="sub-menu" id="imageHostSubMenu">
+            <li id="itemGzh" class="sub-item" onclick="selectMenuItem(this)">公众号图床</li>
+            <li id="itemOss" class="sub-item" onclick="selectMenuItem(this)">阿里云 OSS</li>
+            <li id="itemParagraphSettings" class="sub-item" onclick="selectMenuItem(this)">内容排版</li>
+            <li id="itemCodeblock" class="sub-item" onclick="selectMenuItem(this)">代码美化</li>
+        </ul>
+
+        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+            <div class="setting-item" id="writingToggle" onclick="toggleWritingMenu()"><span class="arrow"
+                    id="writingArrow">▶</span> 创作辅助</div>
+            <ul class="sub-menu" id="writingSubMenu" style="display: block;">
+                <li id="itemAiImage" class="sub-item" onclick="selectMenuItem(this)">AI 智能配图</li>
+                <li class="sub-item" onclick="openHospitalManager()">医院模板管理</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div class="content">
+        <div id="content-itemAiImage" class="content-container">
+            <div class="header">
+                <h3>AI 智能配图设置</h3>
+            </div>
+            <div class="section">
+                <div class="form-group">
+                    <label for="aiImageProvider">图片来源</label>
+                    <select id="aiImageProvider" onchange="toggleAiImageFields()">
+                        <option value="unsplash">Unsplash (免费摄影图)</option>
+                        <option value="dashscope">DashScope (AI 绘图 - 推荐)</option>
+                    </select>
+                </div>
+                <div id="unsplash-fields" class="ai-image-fields">
+                    <div class="form-group">
+                        <label for="unsplashApiKey" style="display: flex; justify-content: space-between;">
+                            <span>Unsplash Access Key</span>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <a href="javascript:void(0)" onclick="togglePasswordVisibility('unsplashApiKey')"
+                                    style="color: #666; font-size: 11px; text-decoration: none;">👁️ 显示/隐藏</a>
+                                <a href="https://unsplash.com/developers" target="_blank"
+                                    style="color: #409eff; text-decoration: none; font-size: 12px;">申请 Key</a>
+                            </div>
+                        </label>
+                        <input type="password" id="unsplashApiKey" placeholder="请粘贴您的 Unsplash Access Key">
+                        <p class="help-text" style="font-size: 11px; color: #666; margin-top: 4px;">注意：请确保粘贴的是 <b>Access
+                                Key</b>，而不是 Secret Key 或报错信息</p>
+                    </div>
+                </div>
+                <div id="dashscope-fields" class="ai-image-fields" style="display: none;">
+                    <div class="form-group">
+                        <label for="dashscopeApiKey" style="display: flex; justify-content: space-between;">
+                            <span>DashScope API Key</span>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <a href="javascript:void(0)" onclick="togglePasswordVisibility('dashscopeApiKey')"
+                                    style="color: #666; font-size: 11px; text-decoration: none;">👁️ 显示/隐藏</a>
+                                <a href="https://dashscope.console.aliyun.com/apiKey" target="_blank"
+                                    style="color: #409eff; text-decoration: none; font-size: 12px;">获取 Key</a>
+                            </div>
+                        </label>
+                        <input type="password" id="dashscopeApiKey" placeholder="输入您的 阿里云 DashScope API Key">
+                        <p class="help-text" style="font-size: 11px; color: #666; margin-top: 4px;">支持 Z-Image-Turbo
+                            模型，生成专业医疗配图</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="content-itemGzh" class="content-container">
+            <div class="header">
+                <h3>公众号图床</h3>
+                <div id="gzhToggle" class="toggle"></div>
+            </div>
+            <div class="section">
+                <div class="form-group">
+                    <label for="appId">开发者ID(AppID)</label>
+                    <input type="text" id="appId" placeholder="如：wx6e1234567890efa3" />
+                </div>
+                <div class="form-group">
+                    <label for="appSecret">开发者密码(AppSecret)</label>
+                    <input type="text" id="appSecret" placeholder="如：d9f1abcdef01234567890abcdef82397" />
+                </div>
+                <div class="form-group" align="right">
+                    <p>请务必开启"IP白名单"</p>
+                    <p>
+                        <a href="javascript:void(0)" onclick="openHelp('image-host')" class="external-link">使用帮助</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-itemOss" class="content-container">
+            <div class="header">
+                <h3>阿里云 OSS 设置</h3>
+                <div id="ossToggle" class="toggle"></div>
+            </div>
+            <div class="section">
+                <div class="form-group">
+                    <label for="ossRegion">Region (地域)</label>
+                    <input type="text" id="ossRegion" placeholder="如：oss-cn-hangzhou" />
+                </div>
+                <div class="form-group">
+                    <label for="ossBucket">Bucket Name (存储空间名称)</label>
+                    <input type="text" id="ossBucket" placeholder="您的 Bucket 名称" />
+                </div>
+                <div class="form-group">
+                    <label for="ossAccessKeyId">AccessKey ID</label>
+                    <input type="text" id="ossAccessKeyId" placeholder="阿里云 AccessKey ID" />
+                </div>
+                <div class="form-group">
+                    <label for="ossAccessKeySecret">AccessKey Secret</label>
+                    <input type="password" id="ossAccessKeySecret" placeholder="阿里云 AccessKey Secret" />
+                </div>
+                <div class="form-group">
+                    <label for="ossCustomDomain">自定义域名 (可选)</label>
+                    <input type="text" id="ossCustomDomain" placeholder="如：https://img.example.com (留空则使用默认)" />
+                </div>
+                <div class="form-group" align="right">
+                    <p>用于存储文章中的图片</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-itemCodeblock" class="content-container">
+            <div class="header">
+                <h3>代码块设置</h3>
+            </div>
+            <div class="section">
+                <div class="form-group one-line-form-group">
+                    <label for="macStyleToggle">Mac 风格</label>
+                    <div id="macStyleToggle" class="toggle"></div>
+                </div>
+                <div class="form-group">
+                    <label for="codeblockThemeSelect">高亮主题</label>
+                    <select id="codeblockThemeSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label for="codeblockFontSizeSelect">字体大小</label>
+                    <select id="codeblockFontSizeSelect">
+                        <option value="12px">12px</option>
+                        <option value="13px">13px</option>
+                        <option value="14px">14px</option>
+                        <option value="15px">15px</option>
+                        <option value="16px">16px</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="one-line-form-group" style="justify-content: start">
+                        <label for="codeblockFontFamily">字体</label>
+                        <span id="tipsButton">
+                            <svg width="14" height="14" viewBox="0 0 48 48" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path
+                                    d="M24 44C29.5228 44 34.5228 41.7614 38.1421 38.1421C41.7614 34.5228 44 29.5228 44 24C44 18.4772 41.7614 13.4772 38.1421 9.85786C34.5228 6.23858 29.5228 4 24 4C18.4772 4 13.4772 6.23858 9.85786 9.85786C6.23858 13.4772 4 18.4772 4 24C4 29.5228 6.23858 34.5228 9.85786 38.1421C13.4772 41.7614 18.4772 44 24 44Z"
+                                    fill="none" stroke="#333" stroke-width="4" stroke-linejoin="round" />
+                                <path
+                                    d="M24 28.6248V24.6248C27.3137 24.6248 30 21.9385 30 18.6248C30 15.3111 27.3137 12.6248 24 12.6248C20.6863 12.6248 18 15.3111 18 18.6248"
+                                    stroke="#333" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                                <path fill-rule="evenodd" clip-rule="evenodd"
+                                    d="M24 37.6248C25.3807 37.6248 26.5 36.5055 26.5 35.1248C26.5 33.7441 25.3807 32.6248 24 32.6248C22.6193 32.6248 21.5 33.7441 21.5 35.1248C21.5 36.5055 22.6193 37.6248 24 37.6248Z"
+                                    fill="#333" />
+                            </svg>
+                        </span>
+                        <div id="tipsBubble">
+                            你可以在这里设置你本机上已经安装的字体，但请注意：这里设置的字体只会影响你本地预览、导出图片时的显示，并不会影响公众号发布后用户看到的字体。具体说明请参阅“使用帮助”。
+                        </div>
+                    </div>
+                    <input type="text" id="codeblockFontFamily" placeholder="如：JetBrains Mono" />
+                </div>
+                <div class="form-group" align="right">
+                    <p>
+                        <a href="javascript:void(0)" onclick="openHelp('codeblock')" class="external-link">使用帮助</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="content-itemParagraphSettings" class="content-container">
+            <div class="header">
+                <h3>段落设置</h3>
+            </div>
+            <div class="section">
+                <div class="form-group one-line-form-group">
+                    <label for="paragraphSettingsEnabledToggle">启用文字排版微调</label>
+                    <div id="paragraphSettingsEnabledToggle" class="toggle"></div>
+                </div>
+                <div class="form-group">
+                    <label for="paragraphSettingsFontSizeSelect">字体大小</label>
+                    <select id="paragraphSettingsFontSizeSelect">
+                        <option value="12px">12px</option>
+                        <option value="13px">13px</option>
+                        <option value="14px">14px</option>
+                        <option value="15px">15px</option>
+                        <option value="16px">16px</option>
+                        <option value="17px">17px</option>
+                        <option value="18px">18px</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="paragraphSettingsFontTypeSelect">字体</label>
+                    <select id="paragraphSettingsFontTypeSelect">
+                        <option value="sans">无衬线</option>
+                        <option value="serif">衬线</option>
+                        <option value="mono">等宽</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="paragraphSettingsFontWeightSelect">文字粗细</label>
+                    <select id="paragraphSettingsFontWeightSelect">
+                        <option value="300">较细</option>
+                        <option value="400">标准</option>
+                        <option value="500">较粗</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="paragraphSettingsWordSpacingSelect">字间距</label>
+                    <select id="paragraphSettingsWordSpacingSelect">
+                        <option value="0.05em">小</option>
+                        <option value="0.1em">标准</option>
+                        <option value="0.15em">较大</option>
+                        <option value="0.2em">大</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="paragraphSettingsLineSpacingSelect">行间距</label>
+                    <select id="paragraphSettingsLineSpacingSelect">
+                        <option value="1.5">小</option>
+                        <option value="1.75">标准</option>
+                        <option value="2">较大</option>
+                        <option value="2.25">大</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="paragraphSettingsParagraphSpacingSelect">段落间距</label>
+                    <select id="paragraphSettingsParagraphSpacingSelect">
+                        <option value="0.75em">小</option>
+                        <option value="1em">标准</option>
+                        <option value="1.5em">较大</option>
+                        <option value="2em">大</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/utils.js"></script>
+    <script>
+        // 确保函数在全局作用域可用
+        function toggleAiImageFields() {
+            const providerEl = document.getElementById('aiImageProvider');
+            if (!providerEl) return;
+            const provider = providerEl.value;
+            const unsplashFields = document.getElementById('unsplash-fields');
+            const dashscopeFields = document.getElementById('dashscope-fields');
+
+            if (unsplashFields) unsplashFields.style.display = provider === 'unsplash' ? 'block' : 'none';
+            if (dashscopeFields) dashscopeFields.style.display = provider === 'dashscope' ? 'block' : 'none';
+        }
+
+        let activedItem = '';
+        let imageHostsState = getCustomImageHosts();
+        let ossSettings = getOSSSettings();
+        let codeblockState = getCodeblockSettings();
+        let paragraphSettings = getParagraphSettings();
+        // 监听开关点击事件
+        document.querySelectorAll('.toggle').forEach(function (element) {
+            element.addEventListener('click', function () {
+                toggleClicked(this);
+            });
+        });
+        // 监听折叠展开
+        document.getElementById('treeToggle').addEventListener('click', function () {
+            const imageHostSubMenu = document.getElementById('imageHostSubMenu');
+            const arrow = this.querySelector('.arrow');
+
+            if (imageHostSubMenu.style.display === 'none' || imageHostSubMenu.style.display === '') {
+                imageHostSubMenu.style.display = 'block';
+                arrow.style.transform = 'rotate(90deg)';
+            } else {
+                imageHostSubMenu.style.display = 'none';
+                arrow.style.transform = 'rotate(0deg)';
+            }
+        });
+        window.addEventListener('load', (event) => {
+            const imageHostSubMenu = document.getElementById('imageHostSubMenu');
+            const arrow = document.querySelector('.arrow');
+            imageHostSubMenu.style.display = 'block';
+            arrow.style.transform = 'rotate(90deg)';
+            document.getElementById('itemGzh').classList.add('active');
+            document.getElementById('content-itemGzh').classList.add('show');
+            activedItem = 'itemGzh';
+        });
+        function toggleClicked(e) {
+            setToggleUI(!getToggleValue(e.id), e.id);
+        }
+        function setToggleUI(isEnabled, id) {
+            if (isEnabled) {
+                document.getElementById(id).classList.add('on');
+            } else {
+                document.getElementById(id).classList.remove('on');
+            }
+        }
+        function getToggleValue(id) {
+            return document.getElementById(id).classList.contains('on');
+        }
+        function selectMenuItem(element) {
+            document.querySelectorAll('.sub-item').forEach((item) => item.classList.remove('active'));
+            element.classList.add('active');
+            document.querySelectorAll('.content-container').forEach((item) => item.classList.remove('show'));
+            document.getElementById(`content-${element.id}`).classList.add('show');
+            activedItem = element.id;
+        }
+        async function saveSettings() {
+            // 1. 保存图床设置 (公众号)
+            imageHostsState[0].isEnabled = getToggleValue('gzhToggle');
+            imageHostsState[0].appId = document.getElementById('appId').value.trim();
+            imageHostsState[0].appSecret = document.getElementById('appSecret').value.trim();
+            imageHostsState[0].accessToken = null;
+            imageHostsState[0].expireTime = 0;
+            saveCustomImageHosts(imageHostsState);
+
+            // 2. 保存 OSS 设置
+            ossSettings.isEnabled = getToggleValue('ossToggle');
+            ossSettings.region = document.getElementById('ossRegion').value.trim();
+            ossSettings.bucket = document.getElementById('ossBucket').value.trim();
+            ossSettings.accessKeyId = document.getElementById('ossAccessKeyId').value.trim();
+            ossSettings.accessKeySecret = document.getElementById('ossAccessKeySecret').value.trim();
+            ossSettings.customDomain = document.getElementById('ossCustomDomain').value.trim();
+            saveOSSSettings(ossSettings);
+
+            // 3. 保存代码块设置
+            codeblockState.isMacStyle = getToggleValue('macStyleToggle');
+            const themeSelect = document.getElementById('codeblockThemeSelect');
+            if (themeSelect) codeblockState.hightlightTheme = themeSelect.value;
+            codeblockState.fontSize = document.getElementById('codeblockFontSizeSelect').value;
+            const fontFamily = document.getElementById('codeblockFontFamily').value;
+            codeblockState.fontFamily = (fontFamily && fontFamily.trim() !== '') ? fontFamily : null;
+            saveCodeblockSettings(codeblockState);
+
+            // 发送消息通知主窗口主题变化
+            window.parent.postMessage({ type: 'onHighlightChange', value: codeblockState }, '*');
+
+            // 4. 保存段落设置
+            paragraphSettings.isEnabled = getToggleValue('paragraphSettingsEnabledToggle');
+            paragraphSettings.fontSize = document.getElementById('paragraphSettingsFontSizeSelect').value;
+            paragraphSettings.fontType = document.getElementById('paragraphSettingsFontTypeSelect').value;
+            paragraphSettings.fontWeight = document.getElementById('paragraphSettingsFontWeightSelect').value;
+            paragraphSettings.wordSpacing = document.getElementById('paragraphSettingsWordSpacingSelect').value;
+            paragraphSettings.lineSpacing = document.getElementById('paragraphSettingsLineSpacingSelect').value;
+            paragraphSettings.paragraphSpacing = document.getElementById('paragraphSettingsParagraphSpacingSelect').value;
+            saveParagraphSettings(paragraphSettings);
+            window.parent.postMessage({ type: 'onParagraphSettingsChange', value: paragraphSettings }, '*');
+
+            // 5. 保存 AI 配图设置 (全量更新)
+            const uKey = document.getElementById('unsplashApiKey').value.trim();
+            const dKey = document.getElementById('dashscopeApiKey').value.trim();
+
+            // 基础校验：拦截报错内容的误粘贴
+            if (uKey.includes('TypeError') || uKey.includes('at ai-writer')) {
+                alert('警告：检测到 Unsplash Key 输入框内包含报错信息，请先清空并填入正确的密钥后再保存！');
+                return;
+            }
+
+            const aiSettings = {
+                provider: document.getElementById('aiImageProvider').value,
+                unsplashKey: uKey,
+                dashscopeKey: dKey
+            };
+
+            localStorage.setItem('ai_image_settings', JSON.stringify(aiSettings));
+            alert('设置已保存');
+        }
+
+        function togglePasswordVisibility(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.type = el.type === 'password' ? 'text' : 'password';
+            }
+        }
+
+        // 已提升到顶部
+
+        function updateAiImageSettingsUI() {
+            const saved = localStorage.getItem('ai_image_settings');
+            if (saved) {
+                const settings = JSON.parse(saved);
+                document.getElementById('aiImageProvider').value = settings.provider || 'unsplash';
+                document.getElementById('unsplashApiKey').value = settings.unsplashKey || '';
+                document.getElementById('dashscopeApiKey').value = settings.dashscopeKey || '';
+                toggleAiImageFields();
+            }
+        }
+        const tipsButton = document.getElementById('tipsButton');
+        const tipsBubble = document.getElementById('tipsBubble');
+
+        tipsButton.addEventListener('mouseenter', () => {
+            tipsBubble.style.display = 'block';
+            const rect = tipsButton.getBoundingClientRect();
+            tipsBubble.style.left = rect.right + 5 + 'px';
+            tipsBubble.style.top = rect.top + 'px';
+        });
+
+        tipsButton.addEventListener('mouseleave', () => {
+            tipsBubble.style.display = 'none';
+        });
+        function updateGzhSettingsUI() {
+            setToggleUI(imageHostsState[0].isEnabled, 'gzhToggle');
+            document.getElementById('appId').value = imageHostsState[0].appId;
+            document.getElementById('appSecret').value = imageHostsState[0].appSecret;
+        }
+
+        function updateOssSettingsUI() {
+            setToggleUI(ossSettings.isEnabled, 'ossToggle');
+            document.getElementById('ossRegion').value = ossSettings.region || '';
+            document.getElementById('ossBucket').value = ossSettings.bucket || '';
+            document.getElementById('ossAccessKeyId').value = ossSettings.accessKeyId || '';
+            document.getElementById('ossAccessKeySecret').value = ossSettings.accessKeySecret || '';
+            document.getElementById('ossCustomDomain').value = ossSettings.customDomain || '';
+        }
+
+        // 辅助函数：打开帮助文档
+        function openHelp(page) {
+            window.parent.postMessage({
+                type: 'OPEN_HELP',
+                page: page
+            }, '*');
+        }
+
+        // 医院模板相关功能
+        function openHospitalManager() {
+            // Send message to parent to open the modal
+            window.parent.postMessage({
+                type: 'OPEN_HOSPITAL_MANAGER'
+            }, '*');
+        }
+
+        function updateCodeblockSettingsUI() {
+            setToggleUI(codeblockState.isMacStyle, 'macStyleToggle');
+            document.getElementById('codeblockThemeSelect').value = codeblockState.hightlightTheme;
+            document.getElementById('codeblockFontSizeSelect').value = codeblockState.fontSize;
+            if (codeblockState.fontFamily && codeblockState.fontFamily.trim() !== '') {
+                document.getElementById('codeblockFontFamily').value = codeblockState.fontFamily;
+            }
+        }
+        function updateParagraphSettingsUI() {
+            setToggleUI(paragraphSettings.isEnabled, 'paragraphSettingsEnabledToggle');
+            document.getElementById('paragraphSettingsFontSizeSelect').value = paragraphSettings.fontSize;
+            document.getElementById('paragraphSettingsFontTypeSelect').value = paragraphSettings.fontType;
+            document.getElementById('paragraphSettingsFontWeightSelect').value = paragraphSettings.fontWeight;
+            document.getElementById('paragraphSettingsWordSpacingSelect').value = paragraphSettings.wordSpacing;
+            document.getElementById('paragraphSettingsLineSpacingSelect').value = paragraphSettings.lineSpacing;
+            document.getElementById('paragraphSettingsParagraphSpacingSelect').value = paragraphSettings.paragraphSpacing;
+        }
+    </script>
+    <script defer>
+        const codeblockThemeSelect = document.getElementById('codeblockThemeSelect');
+        if (typeof highlightThemes !== 'undefined' && highlightThemes.forEach) {
+            highlightThemes.forEach((theme) => {
+                const option = document.createElement('option');
+                option.value = theme.id;
+                option.text = theme.id;
+                codeblockThemeSelect.appendChild(option);
+            });
+        } else {
+            console.warn('highlightThemes is not defined in utils.js');
+        }
+        updateGzhSettingsUI();
+        updateOssSettingsUI();
+        updateCodeblockSettingsUI();
+        updateParagraphSettingsUI();
+        updateAiImageSettingsUI();
+
+        function toggleWritingMenu() {
+            const menu = document.getElementById('writingSubMenu');
+            const arrow = document.getElementById('writingArrow');
+            if (menu.style.display === 'none') {
+                menu.style.display = 'block';
+                arrow.style.transform = 'rotate(90deg)';
+            } else {
+                menu.style.display = 'none';
+                arrow.style.transform = 'rotate(0deg)';
+            }
+        }
+    </script>
+
+    <!-- 医院模板相关脚本 -->
+    <script src="../js/hospital-knowledge-base.js"></script>
+    <script src="../js/hospital-template.js"></script>
+</body>
+
+</html>

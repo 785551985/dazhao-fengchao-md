@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+
+    <link rel="stylesheet" href="../lib/codemirror/lib/codemirror.css" />
+    <script src="../lib/codemirror/lib/codemirror.js"></script>
+
+    <link rel="stylesheet" href="../lib/codemirror/theme/juejin.min.css" />
+
+    <script src="../lib/codemirror/modes/markdown/markdown.js"></script>
+    <script src="../lib/codemirror/modes/xml/xml.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/uploader.js"></script>
+    <style>
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        /* 旋转加载动画 */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        // 使用utils.js中定义的imgType变量
+
+        // 全局变量定义
+        let isScrollingFromScript = false;
+
+        try {
+
+            CodeMirror.keyMap['default']['Cmd-/'] = 'toggleComment'; // Add-on
+            var editor = CodeMirror(document.body, {
+                lineNumbers: false,
+                autofocus: true,
+                mode: 'markdown',
+                theme: 'juejin',
+                showInvisibles: false,
+                maxInvisibles: 16,
+                autoCloseTags: true,
+                smartIndent: true,
+                tabSize: 2,
+                indentUnit: 2,
+                lineWrapping: true,
+                readOnly: false,
+                autoCloseBrackets: true,
+                selectionPointer: true,
+                extraKeys: {
+                    'Cmd-F': 'findPersistent',
+                    'Ctrl-Space': 'autocomplete',
+                    'Ctrl-I': 'indentAuto'
+                },
+                styleActiveLine: true
+            });
+
+        } catch (error) {
+            console.error('CodeMirror编辑器初始化失败:', error);
+            // 创建一个简单的文本区域作为备用
+            const textarea = document.createElement('textarea');
+            textarea.style.width = '100%';
+            textarea.style.height = '100vh';
+            textarea.style.border = 'none';
+            textarea.style.outline = 'none';
+            textarea.style.resize = 'none';
+            textarea.style.fontFamily = 'monospace';
+            textarea.style.fontSize = '14px';
+            textarea.style.padding = '10px';
+            textarea.value = '# 编辑器初始化失败\n\n请检查控制台错误信息。';
+            document.body.appendChild(textarea);
+
+            // 创建一个简单的editor对象
+            var editor = {
+                doc: {
+                    setValue: function (content) {
+                        textarea.value = content;
+                    },
+                    getValue: function () {
+                        return textarea.value;
+                    },
+                    clearHistory: function () { },
+                    markClean: function () { }
+                },
+                on: function () { },
+                replaceSelection: function (text) {
+                    const start = textarea.selectionStart;
+                    const end = textarea.selectionEnd;
+                    textarea.value = textarea.value.substring(0, start) + text + textarea.value.substring(end);
+                    textarea.selectionStart = textarea.selectionEnd = start + text.length;
+                }
+            };
+        }
+        editor.on('change', function (instance, change) {
+            const message = {
+                type: 'onChange',
+                value: getContent()
+            };
+            window.parent.postMessage(message, '*');
+        });
+
+        editor.on('paste', async function (cm, event) {
+            const files = event.clipboardData.files;
+            if (files) {
+                const file = files[0];
+                if (file && file.type && imgType.includes(file.type)) {
+                    event.preventDefault();
+                    const uploadResult = await uploadLocalImage(file);
+                    if (uploadResult) {
+                        let insertedText = "";
+                        if (typeof uploadResult === 'object' && uploadResult.url) {
+                            const mediaIdAttr = uploadResult.mediaId ? ` data-media-id="${uploadResult.mediaId}"` : "";
+                            insertedText = `<img src="${uploadResult.url}"${mediaIdAttr} />`;
+                        } else {
+                            insertedText = `![](${uploadResult})`;
+                        }
+                        editor.replaceSelection(insertedText);
+                    }
+                }
+            }
+        });
+
+        editor.on('drop', async function (cm, event) {
+            event.preventDefault();
+            const files = event.dataTransfer.files;
+            if (files) {
+                handleFiles(files, event);
+            }
+        });
+
+        function setTabInsertSpaces(flag) {
+            // See http://codemirror.net/doc/manual.html#keymaps
+            if (flag) {
+                CodeMirror.keyMap['basic']['Tab'] = function (cm) {
+                    var spaces = Array(cm.getOption('indentUnit') + 1).join(' ');
+                    cm.replaceSelection(spaces, 'end', '+input');
+                };
+            } else {
+                CodeMirror.keyMap['basic']['Tab'] = 'defaultTab';
+            }
+        }
+
+        function setContent(content) {
+            if (content === undefined || content === null) {
+                content = '';
+            }
+            editor.doc.setValue(content);
+            editor.doc.clearHistory();
+            editor.doc.markClean();
+        }
+
+        function getContent() {
+            return editor.doc.getValue();
+        }
+
+        function scroll(scrollFactor) {
+            isScrollingFromScript = true;
+            window.scrollTo(0, document.body.scrollHeight * scrollFactor);
+            requestAnimationFrame(() => (isScrollingFromScript = false));
+        }
+
+        window.onscroll = function () {
+            if (!isScrollingFromScript) {
+                const message = {
+                    type: 'leftScroll',
+                    value: { y0: window.scrollY / document.body.scrollHeight }
+                };
+                window.parent.postMessage(message, '*');
+            }
+        };
+
+        setTabInsertSpaces(true);
+
+        window.addEventListener('message', (event) => {
+            if (event.data) {
+                if (event.data.type === 'onUpdate') {
+                    setContent(event.data.value || event.data.content);
+                }
+            }
+        });
+
+        // 确保editor已初始化后发送ready消息
+        setTimeout(() => {
+            if (editor) {
+
+                const message = {
+                    type: 'onReady'
+                };
+                window.parent.postMessage(message, '*');
+
+            } else {
+                console.error('编辑器未初始化，无法发送就绪消息');
+            }
+        }, 100);
+
+        window.addEventListener('click', function (event) {
+            // 发送点击事件的消息到父页面
+            window.parent.postMessage({ clicked: true }, '*');
+        });
+
+        async function handleFiles(files, event) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file.type === 'text/markdown' || getFileExtension(file.name) === 'md') {
+                    // 修复windows无法获得file.type
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const content = e.target.result;
+                        setContent(content);
+                    };
+                    reader.onerror = function (e) {
+                        throwError(`读取文件出错: ${e.target.error}`);
+                    };
+                    reader.readAsText(file);
+                } else if (imgType.includes(file.type)) {
+                    const uploadResult = await uploadLocalImage(file);
+                    if (uploadResult) {
+                        let insertedText = "";
+                        if (typeof uploadResult === 'object' && uploadResult.url) {
+                            // 微信渠道返回对象
+                            const mediaIdAttr = uploadResult.mediaId ? ` data-media-id="${uploadResult.mediaId}"` : "";
+                            insertedText = `<img src="${uploadResult.url}"${mediaIdAttr} />`;
+                        } else {
+                            // OSS 渠道返回字符串 URL
+                            insertedText = `![](${uploadResult})`;
+                        }
+
+                        let x = event.pageX;
+                        let y = event.pageY;
+                        editor.setCursor(editor.coordsChar({ left: x, top: y }));
+                        editor.replaceRange(insertedText, editor.getCursor());
+                        // 移动光标到插入文本的末尾
+                        const newCursor = {
+                            line: editor.getCursor().line,
+                            ch: editor.getCursor().ch + insertedText.length
+                        };
+                        editor.setCursor(newCursor);
+                    }
+                } else {
+                    throwError('不支持的文件类型');
+                }
+
+                if (i > 0) {
+                    break; // 暂时只支持一个文件
+                }
+            }
+        }
+
+        async function uploadLocalImage(file) {
+            try {
+                showOverlay('准备上传图片...');
+
+                // 检查文件大小和类型
+                const maxSize = 10 * 1024 * 1024; // 10MB
+                if (file.size > maxSize) {
+                    throw new Error(`图片文件太大，最大支持 ${Math.round(maxSize / 1024 / 1024)}MB`);
+                }
+
+                const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+                if (!allowedTypes.includes(file.type)) {
+                    throw new Error(`不支持的图片格式，支持: JPG, PNG, GIF`);
+                }
+
+                updateUploadStatus(`正在上传 ${file.name} (${Math.round(file.size / 1024)}KB)...`);
+
+                const uploader = new Uploader();
+
+                // 创建一个带进度和超时保护的上传函数
+                const uploadWithProgress = async () => {
+                    updateUploadStatus('连接到图床服务器...');
+                    await new Promise((resolve) => setTimeout(resolve, 300));
+
+                    updateUploadStatus('正在上传图片数据...');
+
+
+                    // 添加超时保护，防止无限加载
+                    const uploadPromise = uploader.uploadImage(file);
+                    const timeoutPromise = new Promise((_, reject) => {
+                        setTimeout(() => {
+                            console.error('上传超时');
+                            reject(new Error('上传超时，请检查网络连接或稍后重试'));
+                        }, 90000); // 90秒超时
+                    });
+
+                    const result = await Promise.race([uploadPromise, timeoutPromise]);
+
+
+                    updateUploadStatus('上传完成！');
+                    await new Promise((resolve) => setTimeout(resolve, 300));
+
+                    return result;
+                };
+
+                return await uploadWithProgress();
+            } catch (error) {
+                console.error('图片上传失败:', error);
+
+                // 显示更友好的错误信息
+                let errorMessage = error.message;
+
+                if (errorMessage.includes('未启用图床')) {
+                    errorMessage = '❌ 未配置图床服务\n\n请先到"更多" → "设置" → "公众号图床"中配置 AppID 和 AppSecret';
+                } else if (errorMessage.includes('AppID') || errorMessage.includes('AppSecret')) {
+                    errorMessage = `❌ 配置错误\n\n${errorMessage}\n\n请检查"设置"中的 AppID 和 AppSecret 配置`;
+                } else if (errorMessage.includes('IP白名单') || errorMessage.includes('40164')) {
+                    errorMessage = `❌ IP白名单问题\n\n${errorMessage}\n\n请在微信公众平台设置中添加服务器IP到白名单`;
+                } else if (errorMessage.includes('网络')) {
+                    errorMessage = `❌ 网络连接问题\n\n${errorMessage}\n\n请检查网络连接后重试`;
+                }
+
+                throwError(errorMessage);
+                return null;
+            } finally {
+                hideOverlay(); // 隐藏遮罩层
+            }
+        }
+
+        function throwError(msg) {
+            const message = {
+                type: 'onError',
+                value: msg
+            };
+            window.parent.postMessage(message, '*');
+        }
+
+        // 显示遮罩层
+        function showOverlay(message = '正在上传图片...') {
+            const overlay = document.getElementById('overlay');
+            const statusText = document.getElementById('upload-status');
+            if (statusText) {
+                statusText.textContent = message;
+            }
+            overlay.style.display = 'flex';
+        }
+
+        // 隐藏遮罩层
+        function hideOverlay() {
+            document.getElementById('overlay').style.display = 'none';
+        }
+
+        // 更新上传状态
+        function updateUploadStatus(message) {
+            const statusText = document.getElementById('upload-status');
+            if (statusText) {
+                statusText.textContent = message;
+            }
+        }
+    </script>
+    <div class="overlay" id="overlay">
+        <div class="loader"></div>
+        <div id="upload-status" style="color: white; margin-top: 20px; font-size: 14px; text-align: center">
+            正在上传图片...
+        </div>
+    </div>
+</body>
+
+</html>

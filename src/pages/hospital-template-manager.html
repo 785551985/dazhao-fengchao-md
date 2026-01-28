@@ -1,0 +1,1884 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>医院模板管理器</title>
+    <!-- 🔥 解决微信图片显示问题 -->
+    <meta name="referrer" content="no-referrer">
+    <link rel="stylesheet" href="../lib/micromodal/micromodal.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../css/variables.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--color-background);
+            color: var(--color-text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 240px;
+            background: var(--color-surface);
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            flex-shrink: 0;
+            padding: 12px;
+        }
+
+        .sidebar-header {
+            padding: 20px 12px;
+            margin-bottom: 8px;
+        }
+
+        .sidebar-header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--color-text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-list {
+            list-style: none;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-item {
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--color-text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 0, 0, 0.03);
+            color: var(--color-text);
+        }
+
+        .nav-item.active {
+            background: rgba(8, 145, 178, 0.1);
+            color: var(--color-primary);
+        }
+
+        /* Main Content Styles */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+            position: relative;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Section Styles */
+        .section-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--color-border);
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--color-text);
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title small {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+
+        /* Form Styles */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            color: var(--color-text);
+            transition: all 0.2s;
+            background: var(--color-surface);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            gap: 8px;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+            box-shadow: 0 2px 4px rgba(8, 145, 178, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: var(--color-primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--color-surface);
+            border-color: var(--color-border);
+            color: var(--color-text);
+        }
+
+        .btn-secondary:hover {
+            background: var(--color-background);
+            border-color: #cbd5e1;
+        }
+
+        .btn-success {
+            background: var(--color-cta);
+            color: white;
+            box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
+        }
+
+        .btn-success:hover {
+            background: var(--color-cta-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--color-error);
+            color: white;
+            box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 16px;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid var(--color-border);
+            justify-content: flex-end;
+        }
+
+        /* Knowledge Base Layout */
+        .knowledge-layout {
+            display: flex;
+            height: calc(100vh - 80px);
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--color-border);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+
+        .kb-sidebar {
+            width: 300px;
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            background: #fafafa;
+        }
+
+        .kb-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--color-surface);
+            position: relative;
+        }
+
+        /* Document List Item */
+        .document-item {
+            padding: 12px 16px;
+            margin: 4px 12px;
+            background: var(--color-surface);
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .document-item:hover {
+            background: rgba(0, 0, 0, 0.03);
+        }
+
+        .document-item.active {
+            background: rgba(8, 145, 178, 0.05);
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            padding: 14px 28px;
+            border-radius: var(--radius-md);
+            background: #1e293b;
+            color: white;
+            font-weight: 600;
+            z-index: 2000;
+            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: var(--shadow-lg);
+            font-size: 14px;
+        }
+
+        .notification.success {
+            background: var(--color-cta);
+        }
+
+        .notification.error {
+            background: var(--color-error);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(40px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Material Library Styles */
+        .library-container {
+            padding: 4px;
+        }
+
+        .lib-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 768px) {
+            .lib-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .lib-stat-card {
+            background: var(--color-surface);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .lib-stat-card h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .lib-stat-card .value {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--color-text);
+        }
+
+        .lib-toolbar {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 24px;
+            position: sticky;
+            top: 0;
+            background: var(--color-background);
+            padding: 20px 0;
+            z-index: 10;
+        }
+
+        .lib-search {
+            flex: 1;
+            position: relative;
+        }
+
+        .lib-search::before {
+            content: '🔍';
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+            font-size: 14px;
+            opacity: 0.5;
+        }
+
+        .lib-search input {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            background: var(--color-surface);
+            transition: all 0.2s;
+        }
+
+        .lib-search input:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+            outline: none;
+        }
+
+        .lib-categories {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            scrollbar-width: none;
+        }
+
+        .lib-categories::-webkit-scrollbar {
+            display: none;
+        }
+
+        .lib-category-chip {
+            padding: 8px 18px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 99px;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            color: var(--color-text-muted);
+        }
+
+        .lib-category-chip:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .lib-category-chip.active {
+            background: var(--color-primary);
+            color: white;
+            border-color: var(--color-primary);
+        }
+
+        .lib-upload-zone {
+            background: var(--color-surface);
+            border: 2px dashed var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: 48px 32px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 32px;
+            transition: all 0.2s;
+        }
+
+        .lib-upload-zone:hover {
+            border-color: var(--color-primary);
+            background: rgba(8, 145, 178, 0.02);
+            transform: translateY(-2px);
+        }
+
+        .lib-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 24px;
+            padding-bottom: 40px;
+        }
+
+        .lib-image-card {
+            background: var(--color-surface);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--color-border);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lib-image-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--color-primary);
+        }
+
+        .lib-image-preview {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            background: var(--color-background);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .lib-image-info {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .lib-image-info h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text);
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lib-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .lib-tag {
+            font-size: 10px;
+            padding: 2px 8px;
+            background: rgba(8, 145, 178, 0.08);
+            color: var(--color-primary);
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        /* Detail Modal Overlay */
+        .lib-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lib-modal-overlay.active {
+            display: flex;
+        }
+
+        .lib-modal {
+            background: var(--color-surface);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 32px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-2xl);
+            animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>医院模板管理器</h1>
+        </div>
+        <ul class="nav-list">
+            <li class="nav-item active" onclick="switchTab('template')">
+                <span>🏠</span> 模板配置
+            </li>
+            <li class="nav-item" onclick="switchTab('knowledge')">
+                <span>📚</span> 知识库管理
+            </li>
+            <li class="nav-item" onclick="switchTab('library')">
+                <span>🖼️</span> 素材中心
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Template Configuration Tab -->
+        <div id="template-tab" class="tab-content active">
+            <div class="section-card">
+                <div class="section-title">
+                    基本信息
+                    <small style="color: var(--text-secondary); font-weight: normal;">用于生成模板的基础信息</small>
+                </div>
+                <div class="grid">
+                    <div>
+                        <div class="form-group">
+                            <label for="hospitalName">医院名称</label>
+                            <input type="text" id="hospitalName" placeholder="例如：示例医院" />
+                        </div>
+                        <div class="form-group">
+                            <label for="hospitalSlogan">宣传口号</label>
+                            <input type="text" id="hospitalSlogan" placeholder="例如：专业医疗，关爱健康" />
+                        </div>
+                        <div class="form-group">
+                            <label for="hospitalAddress">医院地址</label>
+                            <input type="text" id="hospitalAddress" placeholder="医院具体地址" />
+                        </div>
+                        <div class="form-group">
+                            <label for="hospitalPhone">联系电话</label>
+                            <input type="text" id="hospitalPhone" placeholder="咨询/预约电话" />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label for="hospitalWebsite">官方网站</label>
+                            <input type="text" id="hospitalWebsite" placeholder="https://..." />
+                        </div>
+                        <div class="form-group">
+                            <label for="workingHours">门诊时间</label>
+                            <input type="text" id="workingHours" placeholder="例如：8:00 - 17:00" />
+                        </div>
+                        <div class="form-group">
+                            <label for="emergencyHours">急诊时间</label>
+                            <input type="text" id="emergencyHours" placeholder="例如：24小时" />
+                        </div>
+                        <div class="form-group">
+                            <label for="transportation">交通指南</label>
+                            <input type="text" id="transportation" placeholder="公交/地铁路线" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">
+                    内容模板
+                    <small style="color: var(--text-secondary); font-weight: normal;">支持 Markdown 格式</small>
+                </div>
+                <div class="form-group">
+                    <label for="headerContent">头部模板</label>
+                    <textarea id="headerContent" placeholder="文章头部显示的内容，可包含Logo等"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="footerContent">底部模板</label>
+                    <textarea id="footerContent" placeholder="文章底部显示的内容，可包含联系方式、二维码等"></textarea>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">图片工具</div>
+                <div style="background: #f8fafc; padding: 16px; border-radius: 8px;">
+                    <input type="file" id="imageUpload" accept="image/*" style="display: none"
+                        onchange="handleImageUpload(event)" />
+                    <button class="btn btn-primary" onclick="document.getElementById('imageUpload').click()">
+                        上传并压缩图片
+                    </button>
+                    <span id="uploadStatus"
+                        style="margin-left: 12px; font-size: 13px; color: var(--text-secondary);">最大支持 5MB</span>
+
+                    <div id="imagePreview"
+                        style="display: none; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                        <div style="display: flex; gap: 16px;">
+                            <img id="previewImg"
+                                style="max-width: 150px; max-height: 150px; border-radius: 6px; border: 1px solid var(--border-color);" />
+                            <div style="flex: 1;">
+                                <div id="imageInfo"
+                                    style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;"></div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                    <!-- 🔥 隐藏"复制占位符"：Markdown 不支持 data-media-id -->
+                                    <!-- <button class="btn btn-secondary"
+                                        onclick="copyImageCode('placeholder')">复制占位符</button> -->
+                                    <button class="btn btn-secondary" onclick="copyImageCode('html')">复制 HTML</button>
+                                    <!-- 🔥 移除"复制居中"：用户可在模板中手动添加居中样式 -->
+                                    <!-- <button class="btn btn-secondary" onclick="copyImageCode('center')">复制居中 HTML</button> -->
+                                </div>
+                                <input type="text" id="imageUrl" readonly
+                                    style="margin-top: 8px; width: 100%; font-size: 11px; color: #999; background: #eee; border:none;" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- History Section -->
+                    <div id="historySection"
+                        style="margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border-color); display: none;">
+                        <div
+                            style="font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px;">
+                            最近上传 (点击使用)</div>
+                        <div id="historyGrid"
+                            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px;">
+                            <!-- History items will be injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group" style="justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="loadDefaultConfig()">恢复默认</button>
+                <button class="btn btn-secondary" onclick="resetTemplateConfig()">清空</button>
+                <button class="btn btn-primary" onclick="saveTemplateConfig()">保存所有配置</button>
+            </div>
+        </div>
+
+        <!-- Knowledge Base Tab -->
+        <div id="knowledge-tab" class="tab-content" style="padding: 20px; height: 100%;">
+            <div class="knowledge-layout">
+                <!-- Sidebar List -->
+                <div class="kb-sidebar">
+                    <div style="padding: 16px; border-bottom: 1px solid var(--border-color);">
+                        <input type="text" id="knowledgeSearch" placeholder="搜索文档..." onkeyup="searchKnowledge()"
+                            style="width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px;">
+                        <button class="btn btn-primary" onclick="addKnowledgeItem()"
+                            style="width: 100%; margin-top: 12px;">+ 新建文档</button>
+                    </div>
+                    <div id="documentList" style="flex: 1; overflow-y: auto; padding: 8px;">
+                        <!-- List Items -->
+                    </div>
+                    <div style="padding: 12px; border-top: 1px solid var(--border-color); display: flex; gap: 8px;">
+                        <button class="btn btn-secondary" style="flex: 1; font-size: 12px;"
+                            onclick="importKnowledge()">导入</button>
+                        <button class="btn btn-secondary" style="flex: 1; font-size: 12px;"
+                            onclick="exportKnowledge()">导出</button>
+                    </div>
+                </div>
+
+                <!-- Editor Content -->
+                <div class="kb-content">
+                    <div
+                        style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: #fafbfc;">
+                        <div>
+                            <h3 id="currentDocTitle" style="margin: 0; font-size: 16px;">请选择文档</h3>
+                            <p id="currentDocMeta"
+                                style="margin: 4px 0 0 0; font-size: 12px; color: var(--text-secondary);"></p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="editDocBtn" class="btn btn-secondary" onclick="editCurrentDoc()"
+                                disabled>编辑</button>
+                            <button id="deleteDocBtn" class="btn btn-danger" onclick="deleteCurrentDoc()"
+                                disabled>删除</button>
+                        </div>
+                    </div>
+                    <div id="contentDisplay" style="flex: 1; padding: 24px; overflow-y: auto;">
+                        <div class="welcome-message"
+                            style="text-align: center; margin-top: 100px; color: var(--text-secondary);">
+                            <div style="font-size: 48px; margin-bottom: 16px;"></div>
+                            <p>从左侧选择一个文档查看或编辑</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden forms for robust JS compatibility -->
+            <div style="display: none;">
+                <input id="kb-hospitalName"><input id="kb-hospitalSlogan"><input id="kb-hospitalType"><input
+                    id="kb-hospitalLevel">
+                <textarea id="kb-hospitalFeatures"></textarea><input id="kb-hospitalAddress"><input
+                    id="kb-hospitalPhone">
+                <input id="kb-hospitalWebsite"><input id="kb-workingHours"><input id="kb-emergencyHours"><input
+                    id="kb-transportation">
+                <textarea id="kb-gynecology-desc"></textarea><textarea id="kb-gynecology-features"></textarea><textarea
+                    id="kb-gynecology-doctors"></textarea>
+                <textarea id="kb-obstetrics-desc"></textarea><textarea id="kb-obstetrics-features"></textarea><textarea
+                    id="kb-obstetrics-doctors"></textarea>
+                <div id="gynecologyPrices"></div>
+                <div id="obstetricsPrices"></div>
+                <div id="urologyPrices"></div>
+                <input id="kb-discount"><input id="kb-insurance"><input id="kb-appointment"><input id="kb-documents">
+            </div>
+        </div>
+
+        <!-- Material Library Tab -->
+        <div id="library-tab" class="tab-content">
+            <div class="library-container">
+                <div class="section-title">
+                    素材总览
+                    <small>管理所有已同步或上传的图片素材</small>
+                </div>
+                <div class="lib-stats">
+                    <div class="lib-stat-card">
+                        <h3>总图片数</h3>
+                        <div class="value" id="libTotalCount">0</div>
+                    </div>
+                    <div class="lib-stat-card">
+                        <h3>已同步微信</h3>
+                        <div class="value" id="libWechatCount">0</div>
+                    </div>
+                    <div class="lib-stat-card">
+                        <h3>使用次数</h3>
+                        <div class="value" id="libUsageCount">0</div>
+                    </div>
+                </div>
+
+                <div class="lib-toolbar">
+                    <div class="lib-search">
+                        <input type="text" id="libSearchInput" placeholder="输入关键词、标签搜索素材...">
+                    </div>
+                    <button class="btn btn-primary" onclick="document.getElementById('libFileInput').click()">
+                        ➕ 上传素材
+                    </button>
+                    <input type="file" id="libFileInput" multiple accept="image/*" style="display: none;">
+                </div>
+
+                <div class="lib-categories" id="libCategoriesContainer"></div>
+
+                <div class="lib-upload-zone" id="libUploadArea"
+                    onclick="document.getElementById('libFileInput').click()">
+                    <div style="font-size: 40px; margin-bottom: 12px;">📁</div>
+                    <h3 style="font-size: 16px; margin-bottom: 4px;">点击或拖拽图片到此区域上传</h3>
+                    <p style="font-size: 13px; color: var(--text-secondary);">支持 JPG、PNG、GIF，自动同步微信图床</p>
+                </div>
+
+                <div class="lib-gallery" id="libGallery"></div>
+
+                <div id="libEmptyState"
+                    style="text-align: center; padding: 60px; display: none; color: var(--text-secondary);">
+                    <div style="font-size: 48px; opacity: 0.3; margin-bottom: 16px;">🖼️</div>
+                    <p>素材库空空的，快上传一些照片吧</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Detail Modal (Library) -->
+    <div class="lib-modal-overlay" id="imageDetailModal">
+        <div class="lib-modal">
+            <h2 style="margin-bottom: 20px; font-size: 18px;">素材详情</h2>
+            <div class="form-group">
+                <img id="detailPreview"
+                    style="width: 100%; height: 240px; object-fit: contain; background: #f8fafc; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border-color);">
+            </div>
+            <div class="form-group">
+                <label>文件名</label>
+                <input type="text" id="detailFilename" readonly style="background: #f1f5f9;">
+            </div>
+            <div class="form-group">
+                <label>分类</label>
+                <select id="detailCategory"></select>
+            </div>
+            <div class="form-group">
+                <label>标签（用逗号分隔）</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="detailTags" placeholder="例如：医生, 手术室, 温馨" style="flex: 1;">
+                    <button class="btn btn-secondary" onclick="runAIRecognition()" style="white-space: nowrap;">🤖 AI
+                        识别</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>描述</label>
+                <textarea id="detailDescription" placeholder="添加描述有助于 AI 更有针对性地配图..."></textarea>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px;">
+                <button id="delLibImgBtn" class="btn btn-danger"
+                    style="background: #fee2e2; color: #dc2626; border: none;">删除素材</button>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn btn-secondary" onclick="closeImageDetail()">取消</button>
+                    <button class="btn btn-primary" onclick="saveImageDetail()">保存修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="../lib/micromodal/micromodal.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/uploader.js"></script>
+    <script src="../js/image-library.js"></script>
+    <script src="../js/hospital-knowledge-base.js"></script>
+
+    <script src="../js/hospital-template.js"></script>
+    <script>
+        // --- INLINE JS LOGIC PRESERVED FROM ORIGINAL FILE ---
+
+        // 全局变量
+        let knowledgeDocuments = [];
+        let filteredDocuments = [];
+        let currentDocumentId = null;
+
+        // 切换主标签页
+        function switchTab(tabName) {
+            // Remove active class from all tabs/navs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            // Add active class
+            document.getElementById(tabName + '-tab').classList.add('active');
+
+            // Highlight nav item
+            const navItems = document.querySelectorAll('.nav-list .nav-item');
+            if (tabName === 'template') navItems[0].classList.add('active');
+            if (tabName === 'knowledge') navItems[1].classList.add('active');
+            if (tabName === 'library') navItems[2].classList.add('active');
+
+            if (tabName === 'knowledge') {
+                setTimeout(() => loadKnowledgeList(), 50);
+            }
+            if (tabName === 'template') {
+                loadUploadHistory();
+            }
+            if (tabName === 'library') {
+                initLibrary();
+            }
+        }
+
+        // ---素材中心 (Library) 逻辑 ---
+        let currentLibFilter = 'all';
+        window.__HTM_currentLibImageId = null;
+
+        async function initLibrary() {
+            if (!window.imageLibrary) {
+                console.error('ImageLibrary not loaded');
+                return;
+            }
+            await window.imageLibrary.initialize();
+            renderLibCategories();
+            renderLibGallery();
+            updateLibStats();
+            setupLibListeners();
+        }
+
+        function setupLibListeners() {
+            // 搜索监听
+            const searchInput = document.getElementById('libSearchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    renderLibGallery(e.target.value);
+                });
+            }
+
+            // 拖拽上传
+            const uploadArea = document.getElementById('libUploadArea');
+            if (uploadArea) {
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = 'var(--primary-color)';
+                    uploadArea.style.background = '#f0f7ff';
+                });
+
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.style.borderColor = 'var(--border-color)';
+                    uploadArea.style.background = 'white';
+                });
+
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = 'var(--border-color)';
+                    uploadArea.style.background = 'white';
+                    handleLibFiles(e.dataTransfer.files);
+                });
+            }
+
+            // 文件选择
+            const fileInput = document.getElementById('libFileInput');
+            if (fileInput) {
+                fileInput.addEventListener('change', (e) => {
+                    handleLibFiles(e.target.files);
+                });
+            }
+
+            // 删除按钮事件监听
+            const delBtn = document.getElementById('delLibImgBtn');
+            if (delBtn) {
+                delBtn.addEventListener('click', confirmDeleteLibraryImage);
+            }
+        }
+
+        function renderLibCategories() {
+            const container = document.getElementById('libCategoriesContainer');
+            const categories = window.imageLibrary.getCategories();
+
+            container.innerHTML = `
+                <div class="lib-category-chip ${currentLibFilter === 'all' ? 'active' : ''}" 
+                     onclick="filterLibByCategory('all')">全部</div>
+                ${categories.map(cat => `
+                    <div class="lib-category-chip ${currentLibFilter === cat.id ? 'active' : ''}" 
+                         onclick="filterLibByCategory('${cat.id}')">${cat.name}</div>
+                `).join('')}
+            `;
+        }
+
+        function filterLibByCategory(categoryId) {
+            currentLibFilter = categoryId;
+            renderLibCategories();
+            renderLibGallery();
+        }
+
+        async function renderLibGallery(query = '') {
+            const gallery = document.getElementById('libGallery');
+            const emptyState = document.getElementById('libEmptyState');
+
+            let images;
+            if (query) {
+                images = window.imageLibrary.searchImages(query);
+            } else if (currentLibFilter === 'all') {
+                images = window.imageLibrary.images;
+            } else {
+                images = window.imageLibrary.getImagesByCategory(currentLibFilter);
+            }
+
+            if (images.length === 0) {
+                gallery.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            gallery.style.display = 'grid';
+            emptyState.style.display = 'none';
+            gallery.innerHTML = '';
+
+            for (const image of images) {
+                const card = document.createElement('div');
+                card.className = 'lib-image-card';
+                card.onclick = () => showLibImageDetail(image.id);
+
+                let displayUrl = image.wechatUrl || image.thumbnail;
+                if (image.localPath) {
+                    const localUrl = await window.imageLibrary.getLocalImageUrl(image.localPath);
+                    if (localUrl) displayUrl = localUrl;
+                }
+
+                card.innerHTML = `
+                    <img src="${displayUrl}" class="lib-image-preview" alt="${image.filename}" onerror="this.src='../assets/placeholder.png'">
+                    <div class="lib-image-info">
+                        <h4>${image.filename}</h4>
+                        <div class="lib-tags">
+                            ${image.tags.slice(0, 3).map(tag => `<span class="lib-tag">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+                gallery.appendChild(card);
+            }
+        }
+
+        async function handleLibFiles(files) {
+            if (!files.length) return;
+            showNotification(`开始上传 ${files.length} 个素材...`, 'info');
+
+            const uploader = new Uploader();
+
+            for (let file of files) {
+                if (!file.type.startsWith('image/')) continue;
+
+                try {
+                    // 1. 保存本地
+                    const localPath = await window.imageLibrary.saveImageFile(file, 'other');
+                    const previewUrl = localPath ? await window.imageLibrary.getLocalImageUrl(localPath) : '';
+
+                    // 2. 同步微信
+                    const wechatUrl = await uploader.uploadToWeChat(file);
+
+                    // 3. 加入库
+                    const newImg = await window.imageLibrary.addImage({
+                        filename: file.name,
+                        category: 'other',
+                        localPath: localPath || '',
+                        wechatUrl: wechatUrl || '',
+                        thumbnail: previewUrl || '',
+                        tags: []
+                    });
+
+                    // 4. AI 识别
+                    window.imageLibrary.analyzeImageWithAI(newImg.id).then(() => {
+                        renderLibGallery();
+                    });
+                } catch (e) {
+                    console.error('Upload failed', e);
+                }
+            }
+
+            renderLibGallery();
+            updateLibStats();
+            showNotification('素材上传完成', 'success');
+        }
+
+        function updateLibStats() {
+            const stats = window.imageLibrary.getStatistics();
+            document.getElementById('libTotalCount').textContent = stats.total;
+            document.getElementById('libWechatCount').textContent = stats.withWechatUrl;
+
+            let totalUsage = 0;
+            window.imageLibrary.images.forEach(img => totalUsage += (img.usageCount || 0));
+            document.getElementById('libUsageCount').textContent = totalUsage;
+        }
+
+        async function showLibImageDetail(imageId) {
+            window.__HTM_currentLibImageId = imageId;
+            const image = window.imageLibrary.images.find(img => img.id === imageId);
+            if (!image) return;
+
+            let displayUrl = image.wechatUrl || image.thumbnail;
+            if (image.localPath) {
+                const localUrl = await window.imageLibrary.getLocalImageUrl(image.localPath);
+                if (localUrl) displayUrl = localUrl;
+            }
+
+            document.getElementById('detailPreview').src = displayUrl;
+            document.getElementById('detailFilename').value = image.filename;
+            document.getElementById('detailTags').value = (image.tags || []).join(', ');
+            document.getElementById('detailDescription').value = image.description || '';
+
+            const categorySelect = document.getElementById('detailCategory');
+            const categories = window.imageLibrary.getCategories();
+            categorySelect.innerHTML = categories.map(cat =>
+                `<option value="${cat.id}" ${cat.id === image.category ? 'selected' : ''}>${cat.name}</option>`
+            ).join('');
+
+            document.getElementById('imageDetailModal').classList.add('active');
+        }
+
+        function closeImageDetail() {
+            document.getElementById('imageDetailModal').classList.remove('active');
+        }
+
+        async function saveImageDetail() {
+            if (!window.__HTM_currentLibImageId) return;
+
+            const tags = document.getElementById('detailTags').value.split(',').map(t => t.trim()).filter(t => t);
+            const description = document.getElementById('detailDescription').value;
+            const category = document.getElementById('detailCategory').value;
+
+            await window.imageLibrary.updateImage(window.__HTM_currentLibImageId, {
+                tags, description, category
+            });
+
+            closeImageDetail();
+            renderLibGallery();
+            showNotification('素材信息已更新', 'success');
+        }
+
+        async function confirmDeleteLibraryImage(event) {
+            if (event) {
+                if (typeof event.preventDefault === 'function') event.preventDefault();
+                if (typeof event.stopPropagation === 'function') event.stopPropagation();
+                if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+            }
+
+            if (!window.__HTM_currentLibImageId) {
+                console.warn('⚠️ 没有选中的素材 ID');
+                return;
+            }
+
+            // 🎯 全力阻断：强制使用原生阻塞式 confirm
+            // 如果环境被注入了异步 Polyfill，显式通过异步等待还原同步感
+            const confirmed = await window.confirm('确定要从素材库中永久删除这个素材吗？\n该操作不可撤销。');
+
+            // 只有真正在弹窗点击了“确定”（返回 true）才继续
+            if (confirmed !== true) {
+                console.log('🚫 用户取消了删除');
+                return;
+            }
+
+            const btn = document.getElementById('delLibImgBtn');
+            if (btn) btn.disabled = true;
+
+            try {
+                console.log('🗑️ 正在物理执行删除, 目标 ID:', window.__HTM_currentLibImageId);
+                const success = await window.imageLibrary.deleteImage(window.__HTM_currentLibImageId);
+
+                if (success) {
+                    window.__HTM_currentLibImageId = null;
+                    closeImageDetail();
+                    renderLibGallery();
+                    updateLibStats();
+                    showNotification('素材已成功删除', 'success');
+                }
+            } catch (error) {
+                console.error('❌ 删除物理素材出错:', error);
+                showNotification('删除失败', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function runAIRecognition() {
+            if (!window.__HTM_currentLibImageId) return;
+
+            const btn = event.currentTarget || document.querySelector('button[onclick="runAIRecognition()"]');
+            const originalText = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '⌛ 正在识别...';
+                showNotification('AI 正在分析图片，请稍候...', 'info');
+
+                const result = await window.imageLibrary.analyzeImageWithAI(window.__HTM_currentLibImageId);
+                if (result) {
+                    showNotification('AI 识别完成', 'success');
+                    showLibImageDetail(window.__HTM_currentLibImageId);
+                }
+            } catch (error) {
+                console.error('AI Recognition Error:', error);
+                showNotification(error.message || 'AI 识别失败', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+
+        // Load history on startup
+        window.addEventListener('DOMContentLoaded', () => {
+            loadUploadHistory();
+        });
+
+        // --- STORAGE LOGIC ---
+        function saveDocumentsToStorage() {
+            try {
+                localStorage.setItem('hospital_knowledge_documents', JSON.stringify(knowledgeDocuments));
+            } catch (error) { console.error(error); }
+        }
+
+        function loadDocumentsFromStorage() {
+            try {
+                const saved = localStorage.getItem('hospital_knowledge_documents');
+                if (saved) {
+                    knowledgeDocuments = JSON.parse(saved);
+                    filteredDocuments = [...knowledgeDocuments];
+                    return true;
+                }
+            } catch (error) { console.error(error); }
+            return false;
+        }
+
+        // --- TEMPLATE LOGIC ---
+        function loadTemplateConfig() {
+            // Try to load from hospitalTemplate global or localStorage
+            if (window.hospitalTemplate) {
+                const fields = ['hospitalName', 'hospitalSlogan', 'hospitalAddress', 'hospitalPhone', 'hospitalWebsite', 'workingHours', 'emergencyHours', 'transportation', 'headerContent', 'footerContent'];
+                fields.forEach(f => {
+                    const el = document.getElementById(f);
+                    if (el) el.value = window.hospitalTemplate[f] || '';
+                });
+            }
+        }
+
+        function saveTemplateConfig() {
+            const config = {
+                hospitalName: document.getElementById('hospitalName').value,
+                hospitalSlogan: document.getElementById('hospitalSlogan').value,
+                hospitalAddress: document.getElementById('hospitalAddress').value,
+                hospitalPhone: document.getElementById('hospitalPhone').value,
+                hospitalWebsite: document.getElementById('hospitalWebsite').value,
+                workingHours: document.getElementById('workingHours').value,
+                emergencyHours: document.getElementById('emergencyHours').value,
+                transportation: document.getElementById('transportation').value,
+                headerContent: document.getElementById('headerContent').value,
+                footerContent: document.getElementById('footerContent').value,
+                enabled: true
+            };
+
+            window.hospitalTemplate = { ...window.hospitalTemplate, ...config };
+            localStorage.setItem('hospital_template', JSON.stringify(window.hospitalTemplate));
+
+            // Sync to KnowledgeBase if available
+            if (window.hospitalKnowledgeBase) {
+                window.hospitalKnowledgeBase.updateKnowledgeBase('hospitalInfo', config);
+            }
+
+            showNotification('配置已保存', 'success');
+        }
+
+        function resetTemplateConfig() {
+            if (confirm('确定清空所有配置？')) {
+                document.querySelectorAll('#template-tab input, #template-tab textarea').forEach(i => i.value = '');
+                saveTemplateConfig();
+            }
+        }
+
+        function loadDefaultConfig() {
+            // Basic defaults
+            document.getElementById('hospitalName').value = "永嘉同安医院";
+            document.getElementById('hospitalSlogan').value = "专业医疗，关爱健康";
+            showNotification('已恢复默认值', 'success');
+        }
+
+        // --- IMAGE LOGIC ---
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.size > 20 * 1024 * 1024) {
+                showNotification('图片过大 (限制20MB)', 'error');
+                return;
+            }
+
+            const statusEl = document.getElementById('uploadStatus');
+            statusEl.textContent = '压缩中...';
+
+            try {
+                // 1. Client-side Compression
+                // We compress regardless of destination to save bandwidth/storage and speed up upload
+                const compressedFile = await new Promise((resolve, reject) => {
+                    compressImage(file, (blob) => {
+                        if (blob) {
+                            const newFile = new File([blob], file.name, { type: blob.type });
+                            resolve(newFile);
+                        } else {
+                            // Fallback to original if compression fails
+                            resolve(file);
+                        }
+                    });
+                });
+
+                statusEl.textContent = '准备上传...';
+
+                // Initialize Uploader
+                const uploader = new Uploader();
+                const ossSettings = getOSSSettings();
+
+                // 2. Upload Logic
+                // Check if any upload method is available via the uploader instance
+                if ((uploader.ossConfig && uploader.ossConfig.isEnabled) || (uploader.wechatConfig && uploader.wechatConfig.isEnabled)) {
+                    statusEl.textContent = '上传中...';
+                    const uploadResult = await uploader.uploadImage(compressedFile);
+
+                    // 适配对象返回格式 (WeChat) 或 字符串返回格式 (OSS)
+                    const url = (typeof uploadResult === 'object' && uploadResult.url) ? uploadResult.url : uploadResult;
+                    const mediaId = (typeof uploadResult === 'object' && uploadResult.mediaId) ? uploadResult.mediaId : '';
+
+                    // Show preview
+                    const preview = document.getElementById('imagePreview');
+                    const img = document.getElementById('previewImg');
+                    const info = document.getElementById('imageInfo');
+
+                    img.src = url;
+
+                    // ✅ 设置 data-media-id（如果有）
+                    if (mediaId) {
+                        img.setAttribute('data-media-id', mediaId);
+                        console.log('✅ 已设置 data-media-id:', mediaId);
+                    }
+
+                    // 🔥 主动触发图片代理（确保预览图片能正常显示）
+                    if (typeof proxyImage === 'function') {
+                        proxyImage(img).catch(err => {
+                            console.warn('图片代理失败，但不影响使用:', err);
+                        });
+                    }
+
+                    preview.style.display = 'block';
+                    window.currentImageData = url;
+                    window.currentMediaId = mediaId; // 🔥 保存 media_id
+
+                    const originalSize = (file.size / 1024).toFixed(0);
+                    const compressedSize = (compressedFile.size / 1024).toFixed(0);
+                    info.textContent = `上传成功 | ${originalSize}KB -> ${compressedSize}KB`;
+
+                    statusEl.textContent = '完成';
+                    document.getElementById('imageUrl').value = url;
+
+                    saveUploadHistory({ url, mediaId }); // 🔥 保存完整对象
+
+                    showNotification('图片上传成功', 'success');
+                } else {
+                    // Fallback using the compressed file directly
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        const preview = document.getElementById('imagePreview');
+                        const img = document.getElementById('previewImg');
+                        const info = document.getElementById('imageInfo');
+
+                        img.src = e.target.result;
+                        preview.style.display = 'block';
+                        window.currentImageData = e.target.result;
+
+                        const kb = Math.round(compressedFile.size / 1024);
+                        info.textContent = `已转为本地编码: ~${kb} KB`;
+                        statusEl.textContent = '完成';
+                        document.getElementById('imageUrl').value = e.target.result.substring(0, 50) + '...';
+
+                        showNotification('图片已转换为本地编码 (未开启图床)', 'info');
+                    };
+                    reader.readAsDataURL(compressedFile);
+                }
+            } catch (error) {
+                console.error('Image handling failed:', error);
+                statusEl.textContent = '失败';
+                showNotification('操作失败: ' + error.message, 'error');
+            }
+        }
+
+        function compressImage(fileOrBlob, callback) {
+            const img = new Image();
+            // Handle both File objects (via createObjectURL) and DataURL strings (legacy)
+            // But now we prefer File objects for easier binary manipulation
+            let src = '';
+            let isObjectUrl = false;
+
+            if (fileOrBlob instanceof Blob || fileOrBlob instanceof File) {
+                src = URL.createObjectURL(fileOrBlob);
+                isObjectUrl = true;
+            } else {
+                src = fileOrBlob; // Assume base64 string
+            }
+
+            img.onload = function () {
+                if (isObjectUrl) URL.revokeObjectURL(src);
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                // Increased Max Resolution for better quality
+                const MAX_WIDTH = 1280;
+                const MAX_HEIGHT = 1280;
+
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                } else {
+                    if (height > MAX_HEIGHT) {
+                        width *= MAX_HEIGHT / height;
+                        height = MAX_HEIGHT;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+
+                // Return Blob
+                canvas.toBlob((blob) => {
+                    callback(blob);
+                }, 'image/jpeg', 0.85);
+            };
+
+            img.onerror = function () {
+                if (isObjectUrl) URL.revokeObjectURL(src);
+                callback(null);
+            }
+            img.src = src;
+        }
+
+        function copyImageCode(type) {
+            if (!window.currentImageData) {
+                showNotification('请先上传图片', 'error');
+                return;
+            }
+
+            // 🔥 优先使用原始微信链接（而非代理链接）
+            const previewImg = document.getElementById('previewImg');
+            let url = window.currentImageData;
+            let mediaId = '';
+
+            // 如果图片被代理了，使用 data-original-src（原始微信链接）
+            if (previewImg && previewImg.dataset.originalSrc) {
+                url = previewImg.dataset.originalSrc;
+                console.log('使用原始微信链接:', url);
+            }
+
+            // 获取 media_id（如果有）
+            if (previewImg && previewImg.dataset.mediaId) {
+                mediaId = previewImg.dataset.mediaId;
+                console.log('找到 media_id:', mediaId);
+            }
+
+            let text = '';
+
+            if (type === 'placeholder') {
+                // For Markdown
+                text = `![image](${url})`;
+            }
+            if (type === 'html') {
+                // ✅ 包含 data-media-id，推送时不会重复上传
+                const mediaIdAttr = mediaId ? ` data-media-id="${mediaId}"` : '';
+                text = `<img src="${url}"${mediaIdAttr} style="max-width: 100%; border-radius: 6px;" alt="image">`;
+            }
+            if (type === 'center') {
+                const mediaIdAttr = mediaId ? ` data-media-id="${mediaId}"` : '';
+                text = `<div align="center"><img src="${url}"${mediaIdAttr} style="max-width: 100%; border-radius: 6px;" alt="image" /></div>`;
+            }
+
+            navigator.clipboard.writeText(text).then(() => showNotification('代码已复制到剪贴板', 'success'));
+        }
+
+        // --- HISTORY LOGIC ---
+        function saveUploadHistory(data) {
+            // 🔥 兼容旧版本：如果传入的是字符串，转为对象
+            if (typeof data === 'string') {
+                data = { url: data, mediaId: '' };
+            }
+
+            if (!data.url || data.url.startsWith('data:')) return; // Don't save base64
+
+            let history = [];
+            try {
+                const saved = localStorage.getItem('hospital_upload_history');
+                if (saved) {
+                    history = JSON.parse(saved);
+                    // 🔥 兼容旧数据：将字符串转为对象
+                    history = history.map(item =>
+                        typeof item === 'string' ? { url: item, mediaId: '' } : item
+                    );
+                }
+            } catch (e) { console.error(e); }
+
+            // Remove if exists (compare by URL)
+            history = history.filter(item => item.url !== data.url);
+            // Add to top
+            history.unshift(data);
+            // Limit to 20
+            if (history.length > 20) history = history.slice(0, 20);
+
+            localStorage.setItem('hospital_upload_history', JSON.stringify(history));
+            loadUploadHistory();
+        }
+
+        function loadUploadHistory() {
+            let history = [];
+            try {
+                const saved = localStorage.getItem('hospital_upload_history');
+                if (saved) history = JSON.parse(saved);
+            } catch (e) { console.error(e); }
+
+            const section = document.getElementById('historySection');
+            const grid = document.getElementById('historyGrid');
+
+            if (!history || history.length === 0) {
+                if (section) section.style.display = 'none';
+                return;
+            }
+
+            if (section) section.style.display = 'block';
+            if (grid) {
+                grid.innerHTML = '';
+                history.forEach(item => {
+                    // 🔥 兼容旧数据
+                    const data = typeof item === 'string' ? { url: item, mediaId: '' } : item;
+
+                    const div = document.createElement('div');
+                    div.style.cssText = 'aspect-ratio: 1; border-radius: 8px; overflow: hidden; cursor: pointer; border: 1.5px solid var(--color-border); transition: all 0.2s; position: relative; background: var(--color-background);';
+                    div.className = 'history-item';
+
+                    if (data.url === window.currentImageData) {
+                        div.style.borderColor = 'var(--primary-color)';
+                        div.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.5)';
+                    }
+
+                    div.onclick = () => selectHistoryImage(data); // 🔥 传递完整对象
+
+                    const img = document.createElement('img');
+                    img.src = data.url; // 🔥 使用 data.url
+                    img.style.cssText = 'width: 100%; height: 100%; object-fit: cover; display: block;';
+
+                    // 🔥 添加错误处理：如果图片加载失败，显示占位符
+                    img.onerror = () => {
+                        img.style.display = 'none';
+                        div.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #999;">加载失败</div>';
+                    };
+
+                    // Delete Button
+                    const delBtn = document.createElement('div');
+                    delBtn.innerHTML = '×';
+                    delBtn.style.cssText = 'position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; background: rgba(0,0,0,0.6); color: white; border-radius: 50%; font-size: 14px; line-height: 16px; text-align: center; cursor: pointer; display: none; z-index: 10;';
+                    delBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        deleteHistoryItem(data); // 🔥 传递完整对象
+                    };
+
+                    div.onmouseenter = () => delBtn.style.display = 'block';
+                    div.onmouseleave = () => delBtn.style.display = 'none';
+
+                    div.appendChild(img);
+                    div.appendChild(delBtn);
+                    grid.appendChild(div);
+                });
+            }
+        }
+
+        function deleteHistoryItem(data) {
+            if (!confirm('确定从历史记录中移除这张图片吗？')) return;
+
+            let history = [];
+            try {
+                const saved = localStorage.getItem('hospital_upload_history');
+                if (saved) {
+                    history = JSON.parse(saved);
+                    // 🔥 兼容旧数据
+                    history = history.map(item =>
+                        typeof item === 'string' ? { url: item, mediaId: '' } : item
+                    );
+                }
+            } catch (e) { console.error(e); }
+
+            // 🔥 按 URL 比较删除
+            const urlToDelete = typeof data === 'string' ? data : data.url;
+            history = history.filter(item => item.url !== urlToDelete);
+
+            localStorage.setItem('hospital_upload_history', JSON.stringify(history));
+            loadUploadHistory();
+            showNotification('已移除历史记录', 'success');
+        }
+
+        function selectHistoryImage(data) {
+            // 🔥 兼容旧数据格式
+            const imageData = typeof data === 'string' ? { url: data, mediaId: '' } : data;
+
+            window.currentImageData = imageData.url;
+            window.currentMediaId = imageData.mediaId || '';
+
+            const preview = document.getElementById('imagePreview');
+            const img = document.getElementById('previewImg');
+            const info = document.getElementById('imageInfo');
+            const uploadStatus = document.getElementById('uploadStatus');
+            const urlInput = document.getElementById('imageUrl');
+
+            if (img) {
+                // 🔥 先清除旧的代理状态
+                img.removeAttribute('data-proxied');
+                img.removeAttribute('data-original-src');
+
+                img.src = imageData.url;
+                // 🔥 设置 data-media-id（如果有）
+                if (imageData.mediaId) {
+                    img.setAttribute('data-media-id', imageData.mediaId);
+                    console.log('✅ 历史记录恢复 media_id:', imageData.mediaId);
+                }
+
+                // 🔥 使用 setTimeout 确保 DOM 更新后再触发代理
+                setTimeout(() => {
+                    if (typeof proxyImage === 'function') {
+                        proxyImage(img).catch(err => {
+                            console.warn('图片代理失败，但不影响使用:', err);
+                        });
+                    }
+                }, 0);
+            }
+            if (preview) preview.style.display = 'block';
+            if (urlInput) urlInput.value = imageData.url;
+
+            if (info) info.textContent = imageData.mediaId ? `✅ 历史记录 (含素材ID)` : `✅ 历史记录`;
+            if (uploadStatus) uploadStatus.textContent = '已选择';
+
+            loadUploadHistory(); // Re-render to update highlight
+        }
+
+        // --- KNOWLEDGE BASE LOGIC ---
+        function loadKnowledgeList() {
+            if (loadDocumentsFromStorage()) {
+                renderDocumentList();
+                return;
+            }
+
+            // Init if empty
+            if (knowledgeDocuments.length === 0) {
+                knowledgeDocuments.push({
+                    id: 'doc_default',
+                    title: '👋 欢迎使用知识库',
+                    content: '# 欢迎\n\n这是一个示例文档。您可以创建新文档来存储医院相关的知识。',
+                    type: 'document',
+                    lastModified: new Date().toISOString(),
+                    size: 100
+                });
+                saveDocumentsToStorage();
+                renderDocumentList();
+            }
+        }
+
+        function renderDocumentList() {
+            const list = document.getElementById('documentList');
+            list.innerHTML = '';
+
+            if (filteredDocuments.length === 0) {
+                list.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">无文档</div>';
+                return;
+            }
+
+            filteredDocuments.forEach(doc => {
+                const div = document.createElement('div');
+                div.className = `document-item ${currentDocumentId === doc.id ? 'active' : ''}`;
+                div.onclick = () => selectDocument(doc.id);
+                div.innerHTML = `
+                        <div style="font-weight:600; font-size:14px; margin-bottom:4px;">${doc.title}</div>
+                        <div style="font-size:11px; color:var(--text-secondary); display:flex; justify-content:space-between;">
+                             <span>${new Date(doc.lastModified).toLocaleDateString()}</span>
+                        </div>
+                    `;
+                list.appendChild(div);
+            });
+        }
+
+        function selectDocument(id) {
+            currentDocumentId = id;
+            renderDocumentList();
+
+            const doc = knowledgeDocuments.find(d => d.id === id);
+            if (!doc) return;
+
+            document.getElementById('currentDocTitle').textContent = doc.title;
+            document.getElementById('currentDocMeta').textContent = `修改时间: ${new Date(doc.lastModified).toLocaleString()}`;
+            document.getElementById('editDocBtn').disabled = false;
+            document.getElementById('deleteDocBtn').disabled = false;
+
+            const display = document.getElementById('contentDisplay');
+            display.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">${doc.content}</pre>`;
+        }
+
+        function addKnowledgeItem() {
+            const title = prompt('输入文档标题:');
+            if (!title) return;
+
+            const newDoc = {
+                id: 'doc_' + Date.now(),
+                title: title,
+                content: '# ' + title + '\n\n',
+                type: 'document',
+                lastModified: new Date().toISOString(),
+                size: 0
+            };
+            knowledgeDocuments.push(newDoc);
+            filteredDocuments = [...knowledgeDocuments];
+            saveDocumentsToStorage();
+            renderDocumentList();
+            selectDocument(newDoc.id);
+        }
+
+        function editCurrentDoc() {
+            if (!currentDocumentId) return;
+            const doc = knowledgeDocuments.find(d => d.id === currentDocumentId);
+            const newContent = prompt('编辑内容 (简单文本编辑):', doc.content);
+            // Note: For a real app, we'd swap the div with a textarea.
+            // For this refactor, let's do a simple textarea swap in place
+
+            const display = document.getElementById('contentDisplay');
+            display.innerHTML = '';
+
+            const textarea = document.createElement('textarea');
+            textarea.style.cssText = 'width:100%; height:100%; border:none; resize:none; padding:20px; font-family:var(--font-family); outline:none; background:transparent; font-size:14px; line-height:1.6;';
+            textarea.value = doc.content;
+
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'btn btn-primary';
+            saveBtn.style.cssText = 'position:absolute; bottom:32px; right:32px; box-shadow:var(--shadow-lg);';
+            saveBtn.textContent = '💾 保存编辑';
+            saveBtn.onclick = () => {
+                doc.content = textarea.value;
+                doc.lastModified = new Date().toISOString();
+                saveDocumentsToStorage();
+                selectDocument(currentDocumentId); // Switch back to view
+                showNotification('文档已更新', 'success');
+            };
+
+            display.appendChild(textarea);
+            display.appendChild(saveBtn);
+            textarea.focus();
+        }
+
+        function deleteCurrentDoc() {
+            if (!confirm('确定删除?')) return;
+            knowledgeDocuments = knowledgeDocuments.filter(d => d.id !== currentDocumentId);
+            filteredDocuments = [...knowledgeDocuments];
+            saveDocumentsToStorage();
+            currentDocumentId = null;
+            renderDocumentList();
+            document.getElementById('contentDisplay').innerHTML = '<div style="text-align:center; padding:50px; color:#999;">请选择文档</div>';
+            document.getElementById('currentDocTitle').textContent = '请选择文档';
+            document.getElementById('editDocBtn').disabled = true;
+            document.getElementById('deleteDocBtn').disabled = true;
+        }
+
+        function searchKnowledge() {
+            const term = document.getElementById('knowledgeSearch').value.toLowerCase();
+            if (!term) filteredDocuments = [...knowledgeDocuments];
+            else filteredDocuments = knowledgeDocuments.filter(d => d.title.toLowerCase().includes(term) || d.content.toLowerCase().includes(term));
+            renderDocumentList();
+        }
+
+        function importKnowledge() {
+            // Simple file import logic
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.txt,.md,.json';
+            input.onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = evt => {
+                    const content = evt.target.result;
+                    const doc = {
+                        id: 'doc_' + Date.now(),
+                        title: file.name,
+                        content: content,
+                        type: 'document',
+                        lastModified: new Date().toISOString(),
+                        size: content.length
+                    };
+                    knowledgeDocuments.push(doc);
+                    filteredDocuments = [...knowledgeDocuments];
+                    saveDocumentsToStorage();
+                    renderDocumentList();
+                    selectDocument(doc.id);
+                    showNotification('导入成功', 'success');
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function exportKnowledge() {
+            const blob = new Blob([JSON.stringify(knowledgeDocuments, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `hospital_knowledge_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+        }
+
+        function showNotification(msg, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `notification ${type}`;
+            div.textContent = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            if (document.getElementById('hospitalName')) {
+                // Try to init existing data
+                if (localStorage.getItem('hospital_template')) {
+                    try {
+                        window.hospitalTemplate = JSON.parse(localStorage.getItem('hospital_template'));
+                        loadTemplateConfig();
+                    } catch (e) { }
+                }
+            }
+            loadKnowledgeList();
+            if (typeof MicroModal !== 'undefined') MicroModal.init();
+
+            // 🎯 统一绑定删除事件，移除 HTML 中的 inline onclick
+            const delBtn = document.getElementById('delLibImgBtn');
+            if (delBtn) {
+                delBtn.addEventListener('click', confirmDeleteLibraryImage);
+            }
+        });
+
+    </script>
+    <script src="../js/image-proxy.js"></script>
+</body>
+
+</html>

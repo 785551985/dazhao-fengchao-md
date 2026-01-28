@@ -1,0 +1,63 @@
+/* Design System Variables */
+:root {
+    /* Colors */
+    --color-primary: #0891B2;
+    /* Cyan-600 */
+    --color-primary-dark: #0E7490;
+    /* Cyan-700 */
+    --color-secondary: #22D3EE;
+    /* Cyan-400 */
+    --color-cta: #059669;
+    /* Emerald-600 */
+    --color-cta-hover: #047857;
+    /* Emerald-700 */
+    --color-warning: #F59E0B;
+    /* Amber-500 */
+    --color-error: #EF4444;
+    /* Red-500 */
+
+    --color-background: #F8FAFC;
+    /* Slate-50 */
+    --color-surface: #FFFFFF;
+    /* White */
+    --color-text: #164E63;
+    /* Cyan-900 */
+    --color-text-muted: #64748B;
+    /* Slate-500 */
+    --color-border: #E2E8F0;
+    /* Slate-200 */
+
+    /* Typography */
+    --font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Spacing */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+
+    /* Radius */
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+    /* Layout */
+    --titlebar-height: 32px;
+    --sidebar-width: 240px;
+}
+
+/* Dark Mode (Optional foundation) */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-background: #0F172A;
+        --color-surface: #1E293B;
+        --color-text: #F1F5F9;
+        --color-text-muted: #94A3B8;
+        --color-border: #334155;
+    }
+}

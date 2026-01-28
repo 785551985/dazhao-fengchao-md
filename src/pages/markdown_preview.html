@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大招科技</title>
+    <style>
+        /* Hide scrollbar but allow scrolling */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        html {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="../lib/marked/marked.min.js"></script>
+    <script type="module">
+        import frontMatter from '../lib/marked/front-matter+esm.js';
+        window.frontMatter = frontMatter;
+    </script>
+    <script src="../lib/highlight/highlight.min.js"></script>
+    <script src="../lib/marked/marked_hljs.umd.min.js"></script>
+    <script>
+        function addContainer(math, doc) {
+            const tag = math.display ? 'section' : 'span';
+            const cls = math.display ? 'block-equation' : 'inline-equation';
+            math.typesetRoot.setAttribute('math', math.math);
+            math.typesetRoot = doc.adaptor.node(tag, { class: cls }, [math.typesetRoot]);
+        }
+        MathJax = {
+            options: {
+                renderActions: {
+                    addContainer: [
+                        190,
+                        (doc) => {
+                            for (const math of doc.math) {
+                                addContainer(math, doc);
+                            }
+                        },
+                        addContainer
+                    ]
+                }
+            },
+            svg: {
+                fontCache: 'none'
+            },
+            tex: {
+                inlineMath: [
+                    ['$', '$'],
+                    ['\\(', '\\)']
+                ],
+                displayMath: [
+                    ['$$', '$$'],
+                    ['\\[', '\\]']
+                ],
+                processEscapes: true
+            }
+        };
+    </script>
+    <script src="../lib/mathjax/tex-svg-full.min.js"></script>
+    <script src="../lib/csstree/csstree.js"></script>
+    <script src="../engine/dazhao-math.js"></script>
+    <script src="../engine/dazhao-styles.js"></script>
+    <script src="../engine/dazhao-core.js"></script>
+    <script src="../engine/dazhao-utils.js"></script>
+    <script src="../engine/dazhao-handler.js"></script>
+</head>
+
+<body>
+    <section id="dazhao" class="preview"></section>
+</body>
+
+</html>

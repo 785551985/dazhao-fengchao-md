@@ -1,0 +1,37 @@
+# 依赖文件
+node_modules/
+package-lock.json
+
+# 第三方库文件
+src/marked/
+src/mathjax/
+src/html2canvas/
+src/codemirror/
+src/micromodal/
+src/highlight/
+src/prettier/
+src/csstree/
+
+# 构建输出
+src-tauri/target/
+src-tauri/gen/
+
+# 临时文件
+*.tmp
+*.temp
+
+# 日志文件
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# IDE文件
+.vscode/
+.idea/
+
+# 测试文件
+src/direct-test.html
+src/simple-test.html
+src/debug-theme.html

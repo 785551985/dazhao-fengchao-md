@@ -1,0 +1,35 @@
+body {
+    margin: 0;
+    padding: 0;
+}
+
+.preview {
+    margin: 0 auto;
+    width: 96%;
+    max-width: 100%;
+    outline: none;
+    box-shadow: none !important;
+    overflow: auto;
+    padding: 20px;
+}
+
+/* 代码块滚动条 */
+#dazhao .hljs::-webkit-scrollbar-track {
+    border-radius: 6px;
+    background-color: #fff;
+}
+
+#dazhao .hljs::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background-color: #90929880;
+}
+
+#dazhao .hljs::-webkit-scrollbar {
+    height: 6px;
+    background-color: #fff;
+}
+
+.invisible {
+    position: absolute;
+    left: -9999px;
+}

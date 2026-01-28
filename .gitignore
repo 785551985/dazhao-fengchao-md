@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-*
+src-tauri/target/
+src-tauri/gen/
+src-tauri/tauri.key
+src-tauri/tauri.key.pub
+.DS_Store
+*.log
+.env
+data.db
+server/node_modules/
+server/.env

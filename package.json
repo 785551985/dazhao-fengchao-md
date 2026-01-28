@@ -1,0 +1,36 @@
+{
+  "name": "dazhaotech",
+  "private": true,
+  "type": "module",
+  "version": "3.2.0",
+  "scripts": {
+    "tauri-dev": "npx tauri dev",
+    "tauri": "npx tauri",
+    "lint": "eslint src/js/*.js src/js/utils/*.js --ignore-path .eslintignore",
+    "lint:fix": "eslint src/js/*.js src/js/utils/*.js --ignore-path .eslintignore --fix",
+    "format": "prettier --write src/",
+    "format:check": "prettier --check src/",
+    "dev": "npm run tauri-dev",
+    "build": "npm run lint && npm run format:check && npm run tauri",
+    "check": "npm run lint && npm run format:check",
+    "test:deepseek": "node test/test-deepseek.js",
+    "test:tongyi": "node test/test-tongyi.js",
+    "test:zimage": "node test/test-zimage.js",
+    "test:models": "node test/test-model-comparison.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.3.1",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.3.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.2.1",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
+    "@tauri-apps/plugin-fs": "^2.2.0",
+    "@tauri-apps/plugin-http": "^2.3.0",
+    "@tauri-apps/plugin-os": "^2.2.0",
+    "@tauri-apps/plugin-shell": "^2.2.1",
+    "@tauri-apps/plugin-sql": "^2.2.0"
+  }
+}

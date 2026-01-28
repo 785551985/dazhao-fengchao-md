@@ -1,0 +1,43 @@
+body {
+    margin: 0;
+    padding: 0;
+}
+
+.preview {
+    position: relative;
+    margin: auto;
+    width: 375px;
+    outline: none;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.1);
+    overflow: auto;
+    padding: 20px;
+}
+
+/* 代码块滚动条 */
+#dazhao .hljs::-webkit-scrollbar-track {
+    border-radius: 6px;
+    background-color: #fff;
+}
+
+#dazhao .hljs::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background-color: #90929880;
+}
+
+#dazhao .hljs::-webkit-scrollbar {
+    height: 6px;
+    background-color: #fff;
+}
+
+.invisible {
+    position: absolute;
+    left: -9999px;
+}
+
+/* 桌面预览模式 - 通过类名切换，避免文件加载失败 */
+.preview.desktop-mode {
+    width: 96% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+}
