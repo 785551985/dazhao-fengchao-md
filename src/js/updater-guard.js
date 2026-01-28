@@ -59,9 +59,9 @@ class UpdaterGuard {
 
         modal.innerHTML = `
             <div style="background: white; padding: 30px; border-radius: 12px; width: 400px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-                <div style="font-size: 48px; margin-bottom: 20px;">🚨</div>
-                <h2 style="margin: 0 0 10px; color: #1e293b;">发现重要安全更新</h2>
-                <p style="color: #64748b; margin-bottom: 20px;">为了您的数据安全，需要升级到 <strong>v${update.version}</strong> 才能继续使用。</p>
+                <div style="font-size: 48px; margin-bottom: 20px;">✨</div>
+                <h2 style="margin: 0 0 10px; color: #1e293b;">发现精彩新版本</h2>
+                <p style="color: #64748b; margin-bottom: 20px;">为了让您体验更稳定的服务与新功能，需要升级到 <strong>v${update.version}</strong> 才能继续使用。</p>
                 <div style="background: #f1f5f9; padding: 15px; border-radius: 6px; text-align: left; margin-bottom: 25px; font-size: 13px; color: #475569; max-height: 100px; overflow-y: auto;">
                     ${update.body || '包含多项安全修复与性能提升。'}
                 </div>
