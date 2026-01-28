@@ -82,4 +82,4 @@ jobs:
         run: |
           # 请根据实际生成的产物路径进行调整 (Tauri v2 默认在 src-tauri/target/release/bundle/...)
           # 以及最重要的 update.json 索引文件
-          ossutil cp -r src-tauri/target/release/bundle/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+          ossutil cp -r src-tauri/target/${{ matrix.platform == 'macos-latest' && 'universal-apple-darwin/release' || 'release' }}/bundle/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
