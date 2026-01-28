@@ -14,7 +14,8 @@
 class SubscriptionGuard {
     constructor(options = {}) {
         // 配置
-        this.apiBase = options.apiBase || 'http://localhost:3002';
+        // Production API URL
+        this.apiBase = options.apiBase || 'https://dzfc.ylglxt.cn';
         this.verifyIntervalDays = options.verifyIntervalDays || 7;
         this.storageKey = 'wechat_activation';
         this.deviceIdKey = 'device_id';

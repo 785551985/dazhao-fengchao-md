@@ -20,7 +20,7 @@ const config = {
     appId: process.env.WECHAT_APP_ID,
     appSecret: process.env.WECHAT_APP_SECRET,
     token: process.env.WECHAT_TOKEN || 'dazhao_verify_token',
-    port: 3002 // Force 3002
+    port: process.env.PORT || 3002
 };
 
 // 内存存储（生产环境应使用 Redis 或数据库）

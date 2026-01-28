@@ -1035,3 +1035,106 @@ async function openHelp(page = 'index') {
 
 // 导出到全局
 window.openHelp = openHelp;
+
+async function exportLongImage() {
+    // 检查html2canvas是否可用
+    if (typeof html2canvas === 'undefined') {
+        alert('图片导出功能不可用：html2canvas库未加载');
+        return;
+    }
+
+    const iframe = document.getElementById('rightFrame');
+    if (!iframe) {
+        alert('找不到预览内容，无法导出图片');
+        return;
+    }
+
+    const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+    if (!iframeDocument) {
+        alert('无法访问预览内容，请检查页面是否完全加载');
+        return;
+    }
+
+    const dazhaoElement = iframeDocument.getElementById('dazhao');
+    if (!dazhaoElement) {
+        alert('找不到预览内容元素，请确保有内容可以导出');
+        return;
+    }
+
+    const clonedDazhao = dazhaoElement.cloneNode(true);
+    const images = clonedDazhao.querySelectorAll('img');
+
+    // 简化图片处理：直接使用原图片
+    const promises = Array.from(images).map(async (img, index) => {
+        try {
+            // 跳过图片下载步骤，直接使用原图片
+            return Promise.resolve();
+        } catch (error) {
+            return Promise.resolve(); // 继续处理其他图片
+        }
+    });
+    const elements = clonedDazhao.querySelectorAll('mjx-container');
+    elements.forEach((element) => {
+        const svg = element.querySelector('svg');
+        if (svg) {
+            svg.style.width = svg.getAttribute('width');
+            svg.style.height = svg.getAttribute('height');
+            svg.removeAttribute('width');
+            svg.removeAttribute('height');
+            const parent = element.parentElement;
+            element.remove();
+            parent.appendChild(svg);
+            if (parent.classList.contains('block-equation')) {
+                parent.setAttribute('style', 'text-align: center; margin-bottom: 1rem;');
+            }
+        }
+    });
+    Promise.all(promises)
+        .then(() => {
+            clonedDazhao.classList.add('invisible');
+            iframeDocument.body.appendChild(clonedDazhao);
+
+            html2canvas(clonedDazhao, {
+                logging: false,
+                useCORS: true,
+                allowTaint: true
+            })
+                .then((canvas) => {
+                    // 将 Canvas 转换为 JPEG 图像数据
+                    canvas.toBlob(
+                        async (blob) => {
+                            try {
+                                const filePath = await save({
+                                    filters: [
+                                        {
+                                            name: 'Image',
+                                            extensions: ['jpeg']
+                                        }
+                                    ]
+                                });
+
+                                if (filePath) {
+                                    const arrayBuffer = await blob.arrayBuffer();
+                                    await writeAsBinary(filePath, arrayBuffer);
+                                    await message('图片导出成功！');
+                                }
+                            } catch (error) {
+                                await message('保存图片失败: ' + error.message);
+                            }
+                        },
+                        'image/jpeg',
+                        0.9
+                    ); // 0.9 表示 JPEG 压缩系数
+                    iframeDocument.body.removeChild(clonedDazhao);
+                })
+                .catch((error) => {
+                    iframeDocument.body.removeChild(clonedDazhao);
+                    message(`${error}`, 'Error capturing with image');
+                });
+        })
+        .catch((error) => {
+            console.error('An error occurred during the image processing:', error);
+            message(`${error}`, 'Error during the image processing');
+        });
+}
+window.exportLongImage = exportLongImage;
