@@ -419,24 +419,25 @@
                                     style="font-size: 14px; color: #334155; margin-bottom: 16px; display: flex; align-items: center; gap: 6px;">
                                     文本 AI 模型</h4>
                                 <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                                    <div class="form-group" style="margin-bottom: 0;">
+                                    <div class="form-group" style="margin-bottom: 0; gap: 6px;">
                                         <label for="ai-provider"
-                                            style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 6px; height: 24px;">
+                                            style="display: flex; justify-content: space-between; align-items: center; width: 100%; height: 24px;">
                                             <span>服务商</span>
                                             <a id="ai-provider-link" href="https://platform.deepseek.com/"
                                                 target="_blank"
                                                 style="color: #64748b; font-size: 11px; font-weight: 400; text-decoration: none;">🔗
                                                 获取 Key</a>
                                         </label>
-                                        <select id="ai-provider" onchange="updateProviderLink()" style="height: 36px;">
+                                        <select id="ai-provider" onchange="updateProviderLink()"
+                                            style="height: 40px; padding: 0 12px; box-sizing: border-box; line-height: 38px;">
                                             <option value="deepseek">DeepSeek (推荐)</option>
                                             <option value="tongyi">通义千问</option>
                                             <option value="zhipu">智谱清言</option>
                                         </select>
                                     </div>
-                                    <div id="api-key-group" class="form-group" style="margin-bottom: 0;">
+                                    <div id="api-key-group" class="form-group" style="margin-bottom: 0; gap: 6px;">
                                         <label for="ai-api-key"
-                                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; height: 24px;">
+                                            style="display: flex; justify-content: space-between; align-items: center; width: 100%; height: 30px;">
                                             <span>API Key</span>
                                             <span class="ai-label-actions">
                                                 <small onclick="testApiKey()" class="action-test">测试</small>
@@ -447,7 +448,7 @@
                                             </span>
                                         </label>
                                         <input type="password" id="ai-api-key" placeholder="填写 API 密钥"
-                                            style="width: 100%; box-sizing: border-box; height: 36px;">
+                                            style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; line-height: 38px;">
                                     </div>
                                 </div>
                             </div>
@@ -458,22 +459,22 @@
                                     style="font-size: 14px; color: #334155; margin-bottom: 16px; display: flex; align-items: center; gap: 6px;">
                                     智能配图来源</h4>
                                 <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                                    <div class="form-group" style="margin-bottom: 0;">
+                                    <div class="form-group" style="margin-bottom: 0; gap: 6px;">
                                         <label for="modal-ai-image-provider"
-                                            style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 6px; height: 24px;">
+                                            style="display: flex; justify-content: space-between; align-items: center; width: 100%; height: 30px;">
                                             <span>配图服务</span>
                                             <a id="modal-ai-image-link" href="https://unsplash.com/developers"
                                                 target="_blank" class="ai-provider-link">🔗 申请密钥</a>
                                         </label>
                                         <select id="modal-ai-image-provider" onchange="updateImageProviderLink()"
-                                            style="height: 36px;">
+                                            style="height: 40px; padding: 0 12px; box-sizing: border-box; line-height: 38px;">
                                             <option value="unsplash">Unsplash (摄影图)</option>
                                             <option value="dashscope">DashScope (AI 绘图)</option>
                                         </select>
                                     </div>
-                                    <div class="form-group" style="margin-bottom: 0;">
+                                    <div class="form-group" style="margin-bottom: 0; gap: 6px;">
                                         <label for="modal-ai-image-key"
-                                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; height: 24px;">
+                                            style="display: flex; justify-content: space-between; align-items: center; width: 100%; height: 30px;">
                                             <span>服务密钥</span>
                                             <span class="ai-label-actions">
                                                 <small
@@ -485,7 +486,7 @@
                                             </span>
                                         </label>
                                         <input type="password" id="modal-ai-image-key" placeholder="填写对应的 Key"
-                                            style="width: 100%; box-sizing: border-box; height: 36px;">
+                                            style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; line-height: 38px;">
                                     </div>
                                 </div>
                             </div>
@@ -509,7 +510,7 @@
                                 }
 
                                 .action-test:hover {
-                                    color: var(--primary, #7c3aed);
+                                    color: var(--primary, #64748b);
                                     transform: translateY(-1px);
                                 }
 
@@ -518,7 +519,7 @@
                                 }
 
                                 .action-toggle:hover {
-                                    color: var(--primary, #7c3aed);
+                                    color: var(--primary, #3ac3ed);
                                 }
 
                                 .action-clear {
