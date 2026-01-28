@@ -2,7 +2,7 @@
   "name": "dazhaotech",
   "private": true,
   "type": "module",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "scripts": {
     "tauri-dev": "npx tauri dev",
     "tauri": "npx tauri",

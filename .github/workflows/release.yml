@@ -61,12 +61,18 @@ jobs:
       - name: install ossutil (macOS)
         if: matrix.platform == 'macos-latest'
         run: |
-          brew install ossutil
+          curl -o ossutil http://gosspublic.alicdn.com/ossutil/1.7.19/ossutilmac64
+          chmod +x ossutil
+          sudo mv ossutil /usr/local/bin/ossutil
 
       - name: install ossutil (Windows)
         if: matrix.platform == 'windows-latest'
+        shell: powershell
         run: |
-          choco install ossutil
+          Invoke-WebRequest -Uri "http://gosspublic.alicdn.com/ossutil/1.7.19/ossutil64.zip" -OutFile "ossutil64.zip"
+          Expand-Archive -Path "ossutil64.zip" -DestinationPath "."
+          Move-Item -Path "ossutil64\ossutil64.exe" -Destination "ossutil.exe"
+          echo "$PWD" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: configure aliyun oss
         run: |
