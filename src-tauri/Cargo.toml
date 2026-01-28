@@ -24,6 +24,7 @@ tauri-plugin-os = "2"
 reqwest = { version = "0.12", features = ["json", "multipart"] }
 log = "0.4"
 base64 = "0.22"
+tauri-plugin-updater = "2.9.0"
 [features]
 # This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]

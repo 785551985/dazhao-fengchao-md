@@ -1,0 +1,135 @@
+/* global tauri */
+// 负责应用启动时的版本检查与强制更新逻辑
+// 依赖 @tauri-apps/plugin-updater, @tauri-apps/plugin-process
+
+class UpdaterGuard {
+    constructor() {
+        this.checkOnStartup();
+    }
+
+    async checkOnStartup() {
+        if (!window.__TAURI__) {
+            console.log('非 Tauri 环境，跳过更新检查');
+            return;
+        }
+
+        try {
+            console.log('🔍 开始检查更新...');
+            const { check } = window.__TAURI__.updater;
+            const update = await check();
+
+            if (update) {
+                console.log(`发现新版本: ${update.version}`);
+
+                // 检查是否为强制更新 (Critical Update)
+                // 约定：在 update.json 的 extra 字段或者 notes 中包含 [CRITICAL] 标记
+                // 或者根据版本号差异策略 (e.g., 主版本号变化)
+
+                // 此处我们假定 update 对象在未来会包含 .critical 字段，
+                // 或者简单解析 notes
+                const isCritical = update.body && update.body.includes('[CRITICAL]');
+
+                if (isCritical) {
+                    this.showBlockingModal(update);
+                } else {
+                    this.showOptionalNotification(update);
+                }
+            } else {
+                console.log('当前已是最新版本');
+            }
+        } catch (error) {
+            console.error('检查更新失败:', error);
+        }
+    }
+
+    showBlockingModal(update) {
+        // 创建一个霸屏的 Modal
+        const modal = document.createElement('div');
+        modal.id = 'critical-update-modal';
+        modal.style.cssText = `
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        `;
+
+        modal.innerHTML = `
+            <div style="background: white; padding: 30px; border-radius: 12px; width: 400px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+                <div style="font-size: 48px; margin-bottom: 20px;">🚨</div>
+                <h2 style="margin: 0 0 10px; color: #1e293b;">发现重要安全更新</h2>
+                <p style="color: #64748b; margin-bottom: 20px;">为了您的数据安全，需要升级到 <strong>v${update.version}</strong> 才能继续使用。</p>
+                <div style="background: #f1f5f9; padding: 15px; border-radius: 6px; text-align: left; margin-bottom: 25px; font-size: 13px; color: #475569; max-height: 100px; overflow-y: auto;">
+                    ${update.body || '包含多项安全修复与性能提升。'}
+                </div>
+                <button id="btn-force-update" style="background: #ef4444; color: white; border: none; padding: 12px 30px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%;">
+                    立即更新并重启
+                </button>
+                <p id="update-status" style="margin-top: 15px; font-size: 12px; color: #94a3b8; display: none;">正在下载更新包...</p>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        // 绑定更新事件
+        const btn = document.getElementById('btn-force-update');
+        const status = document.getElementById('update-status');
+
+        btn.onclick = async () => {
+            try {
+                btn.disabled = true;
+                btn.style.opacity = '0.7';
+                btn.textContent = '正在下载...';
+                status.style.display = 'block';
+
+                let downloaded = 0;
+                let contentLength = 0;
+
+                await update.downloadAndInstall((event) => {
+                    switch (event.event) {
+                        case 'Started':
+                            contentLength = event.data.contentLength;
+                            console.log(`开始下载，大小: ${contentLength}`);
+                            break;
+                        case 'Progress':
+                            downloaded += event.data.chunkLength;
+                            const percent = contentLength > 0 ? Math.floor((downloaded / contentLength) * 100) : 0;
+                            status.textContent = `正在下载更新包... ${percent}%`;
+                            break;
+                        case 'Finished':
+                            status.textContent = '下载完成，正在安装...';
+                            break;
+                    }
+                });
+
+                // 重启应用
+                const { relaunch } = window.__TAURI__.process;
+                await relaunch();
+
+            } catch (e) {
+                console.error('更新失败:', e);
+                status.textContent = '更新失败: ' + e.message;
+                status.style.color = '#ef4444';
+                btn.disabled = false;
+                btn.textContent = '重试';
+                btn.style.opacity = '1';
+            }
+        };
+    }
+
+    showOptionalNotification(update) {
+        // 非强制更新，只显示一个小通知
+        // 假设 showNotification 全局可用 (from ai-writer.js or utils.js)
+        if (window.showNotification) {
+            window.showNotification(`🚀 发现新版本 v${update.version}，建议前往设置更新`, 'info');
+        } else {
+            console.log(`发现新版本 v${update.version}`);
+        }
+    }
+}
+
+// 启动守卫
+window.updaterGuard = new UpdaterGuard();
