@@ -82,4 +82,19 @@ jobs:
         run: |
           # 请根据实际生成的产物路径进行调整 (Tauri v2 默认在 src-tauri/target/release/bundle/...)
           # 以及最重要的 update.json 索引文件
-          ossutil cp -r src-tauri/target/${{ matrix.platform == 'macos-latest' && 'universal-apple-darwin/release' || 'release' }}/bundle/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+          # Windows output: src-tauri/target/release/bundle/nsis
+          # macOS output: src-tauri/target/universal-apple-darwin/release/bundle/dmg (universal) or normal release
+          
+          if [ "${{ matrix.platform }}" == "windows-latest" ]; then
+            ossutil cp -r src-tauri/target/release/bundle/nsis/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+          elif [ "${{ matrix.platform }}" == "macos-latest" ]; then
+            # Check for universal binary path first
+            if [ -d "src-tauri/target/universal-apple-darwin/release/bundle/dmg" ]; then
+               ossutil cp -r src-tauri/target/universal-apple-darwin/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+            else
+               ossutil cp -r src-tauri/target/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+            fi
+            # Also upload .app.tar.gz or updater files if needed, but usually dmg is enough for manual download
+            # For auto-updater, verify where update.json/installers are.
+            # Tauri action usually handles the JSON, but uploading the bundle is key.
+          fi
