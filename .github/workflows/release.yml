@@ -83,12 +83,80 @@ jobs:
         shell: powershell
         run: |
           ossutil cp -r src-tauri/target/release/bundle/nsis/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+          # Upload .sig file to GitHub Artifacts for next job
+          $sigPath = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.sig" | Select-Object -ExpandProperty FullName
+          echo "Found Sig: $sigPath"
+          Copy-Item $sigPath -Destination "win.sig"
 
       - name: upload to aliyun (macOS)
         if: matrix.platform == 'macos-latest'
         run: |
           if [ -d "src-tauri/target/universal-apple-darwin/release/bundle/dmg" ]; then
              ossutil cp -r src-tauri/target/universal-apple-darwin/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+             # Cp signature for next job
+             cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.sig mac.sig
           else
              ossutil cp -r src-tauri/target/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+             cp src-tauri/target/release/bundle/dmg/*.sig mac.sig
           fi
+
+      - name: Upload Signature Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: signatures-${{ matrix.platform }}
+          path: |
+            win.sig
+            mac.sig
+          if-no-files-found: ignore
+
+  finalize:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Download Windows Signature
+        uses: actions/download-artifact@v4
+        with:
+          name: signatures-windows-latest
+          path: sigs
+          
+      - name: Download macOS Signature
+        uses: actions/download-artifact@v4
+        with:
+          name: signatures-macos-latest
+          path: sigs
+
+      - name: Rename signatures
+        run: |
+          # Artifacts are downloaded into subfolders or just flat if we are careful? 
+          # download-artifact path: sigs -> sigs/win.sig (if it was flat in upload)
+          ls -R sigs
+          mv sigs/win.sig sigs/win.sig.final || true
+          mv sigs/mac.sig sigs/mac.sig.final || true
+
+      - name: Generate update.json
+        run: |
+          node scripts/generate-update-json.js
+        env:
+          WIN_SIG_PATH: sigs/win.sig.final
+          MAC_SIG_PATH: sigs/mac.sig.final
+
+      - name: install ossutil
+        run: |
+           curl -o ossutil https://gosspublic.alicdn.com/ossutil/1.7.16/ossutil64
+           chmod +x ossutil
+           sudo mv ossutil /usr/local/bin/ossutil
+
+      - name: configure aliyun oss
+        run: |
+          ossutil config -e ${{ secrets.OSS_ENDPOINT }} -i ${{ secrets.OSS_ACCESS_KEY_ID }} -k ${{ secrets.OSS_ACCESS_KEY_SECRET }} -L CH
+
+      - name: Upload update.json
+        run: |
+          ossutil cp update.json oss://${{ secrets.OSS_BUCKET }}/releases/update.json -f
