@@ -141,8 +141,11 @@
 <body>
     <div class="sidebar">
         <div class="nav-item active" onclick="loadDoc('index', this)">快速入门</div>
+        <div class="nav-item" onclick="loadDoc('system-requirements', this)">💾 系统要求</div>
+        <div class="nav-item" onclick="loadDoc('general-guide', this)">通用/企业指南</div>
         <div class="nav-item" onclick="loadDoc('image-host', this)">图床配置</div>
         <div class="nav-item" onclick="loadDoc('codeblock', this)">代码美化</div>
+        <div class="nav-item" onclick="loadDoc('themes', this)">主题配置</div>
         <div class="nav-item" onclick="loadDoc('footnotes', this)">脚注转换</div>
         <div class="nav-item" onclick="loadDoc('ai-writer', this)">AI 创作助手</div>
     </div>
@@ -191,9 +194,65 @@
                 }
 
                 if (markdownContent) {
-                    // 配置 marked 渲染器以处理图片路径
+                    // pre-process for GFM alerts
+                    // Syntax: > [!NOTE] content...
+                    const alertRegex = /^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*?)(?=(\n>|$))/gim;
+
+                    // Simple regex replacement is tricky for multi-line blockquotes because marked needs to parse the markdown inside.
+                    // Better approach: Let marked parse first, then post-process OR use a tokenizer.
+                    // But for simplicity with current setup, we can replace the specific syntax with HTML *before* parsing, 
+                    // provided we handle the markdown inside carefully. 
+                    // Actually, modifying the blockquote renderer is safer.
+
                     const renderer = new marked.Renderer();
 
+                    // Custom Blockquote Renderer for Alerts
+                    renderer.blockquote = function (token) {
+                        // Marked v14 passes a token object, not a string. 
+                        // We need to parse the inner tokens to get the HTML content.
+                        const quote = this.parser.parse(token.tokens);
+
+                        const cleanQuote = quote.replace(/<p>|<\/p>/g, '').trim();
+                        const match = cleanQuote.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
+
+                        if (match) {
+                            const type = match[1].toUpperCase();
+                            const content = quote.replace(`<p>[!${type}]`, '<p>').replace(`[!${type}]`, ''); // Remove the tag
+
+                            const icons = {
+                                NOTE: '<span style="margin-right:8px">ℹ️</span>',
+                                TIP: '<span style="margin-right:8px">💡</span>',
+                                IMPORTANT: '<span style="margin-right:8px">💜</span>',
+                                WARNING: '<span style="margin-right:8px">⚠️</span>',
+                                CAUTION: '<span style="margin-right:8px">🚨</span>'
+                            };
+
+                            const colors = {
+                                NOTE: { bg: '#eff6ff', border: '#3b82f6', text: '#1e3a8a' },
+                                TIP: { bg: '#f0fdf4', border: '#22c55e', text: '#14532d' },
+                                IMPORTANT: { bg: '#f5f3ff', border: '#8b5cf6', text: '#4c1d95' },
+                                WARNING: { bg: '#fffbeb', border: '#f59e0b', text: '#78350f' },
+                                CAUTION: { bg: '#fef2f2', border: '#ef4444', text: '#7f1d1d' }
+                            };
+
+                            const style = colors[type];
+                            return `
+                                <div style="margin: 16px 0; padding: 16px; background: ${style.bg}; border-left: 4px solid ${style.border}; border-radius: 4px; color: ${style.text};">
+                                    <div style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center;">
+                                        ${icons[type]}${type}
+                                    </div>
+                                    <div style="font-size: 14px; opacity: 0.9;">
+                                        ${content}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        // Default blockquote
+                        return `<blockquote>${quote}</blockquote>`;
+                    };
+
+                    // 配置 marked 渲染器以处理图片路径
                     // 兼容不同版本的 marked (v7+ 使用对象参数，旧版使用多参数)
                     renderer.image = function (arg1, arg2, arg3) {
                         let href, title, text;

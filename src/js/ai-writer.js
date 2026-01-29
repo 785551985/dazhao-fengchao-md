@@ -18,88 +18,169 @@
 
 // AI写作助手功能
 
-const defaultPromptTemplate = `你是一位拥有10年经验的医疗新媒体主编，深谙"爆款逻辑"和"用户心理"。你的目标是为{{hospitalName}}撰写一篇高点击、高转化、专业得体且极具排版审美的公众号文章。
+const defaultPromptTemplate = `你是一位拥有10年经验的医疗科普专家和深度内容主笔。你受邀为{{hospitalName}}创作内容。你的目标是撰写一篇高点击、高转化、且极具人文关怀的科普文章。
 
-## 🏥 创作背景
-- **医院名称**: {{hospitalName}}
-- **核心理念**: {{slogan}}
+## � 创作核心逻辑 (Value-First)
+1.  **角色定位**: 你不是品牌的推销员，而是一位**站在患者立场、提供专业建议的第三方专家**。
+2.  **内容漏斗**:
+    -   **40% 深度科普 (无品牌)**: 开篇及前40%的内容必须完全聚焦于{{topic}}的痛点、成因、科普知识。严禁出现{{hospitalName}}或任何营销口号。
+    -   **20% 自然衔接 (软过渡)**: 开始引入“理想的诊疗标准”或“目前的先进技术”，将其作为一种行业趋势进行探讨。
+    -   **40% 专业方案 (品牌呈现)**: 自然引出{{hospitalName}}在上述领域的具体实践、专家优势及{{slogan}}的理念。
+
+## 🏥 背景信息
 - **文章主题**: {{topic}}
+- **品牌名称**: {{hospitalName}}
+- **核心理念**: {{slogan}}
 - **目标受众**: 关注健康的普通大众、潜在患者
 - **预设篇幅**: {{length}}
 
-## 🎭 文案风格与语气设定
+## 🎭 文案风格与语气
 {{styleInstructions}}
 
 ## 📢 用户指令/素材输入
 {{requirements}}
 *(Instruction: If the above content contains raw text/drafts, treat it as source material to be rewritten/polished. If it contains specific instructions, strictly follow them.)*
 
-## 🔥 "网感"强化指南
-1. **黄金3秒法则**: 开头必须立刻抓住读者注意力（用痛点、悬念、数据或共鸣故事）。
-2. **情绪价值**: 这种病很痛苦，我懂你 -> 别怕，有科学方法 -> 我们能帮你。
-3. **视觉风格**: **保持版面干净、专业**。段落不超过4行，重点信息加粗，避免大段文字堆砌。
+## 🎨 视觉排版与极致增强 (Formatting Master)
+请灵活使用以下 Markdown 元素，打造“教科书级”的排版：
+- **多级标题**: 严格使用 H1(标题), H2(大章节), H3(小节)... H6。
+- **重点突出**: 灵活运用 **加粗**、*斜体* 以及 \`行内代码\` (用于胶囊高亮)。
+- **丰富列表**: 必须使用有序 (1.) 和 无序 (-) 列表，并强制换行。
+- **引用区块**: 用于金句、温馨提示或专家点评。
+- **数据表格**: 针对对比、方案选择、价格表等，**强制使用 Markdown 表格样式**。
+- **代码/公式**: 针对操作步骤或技术参数，使用代码块 (\`\`\`) 或 数学公式样式。
+- **视觉分割**: 章节切换处可使用分割线 (---)。
 
-## 🖼️ 配图指令
+## 🖼️ 配图建议
 请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
-例如：\`[插入图片：医生正在为患者听诊，特写镜头，光线柔和 ||| Doctor checking patient, close up, warm lighting]\`。
-*(注意：请务必提供 '|||' 分隔的英文关键词，这对于搜索真实图片至关重要)*
 
-## ✍️ 标题创作策略 (内部思考)
-请在后台构思5个不同维度的爆款标题（悬念式、痛点式、反差式、福利式、数字式），**以"资深主编"的视角批判每一个标题的优缺点，剔除那些有标题党嫌疑或不够吸引人的**，最终只输出**唯一胜出**的那个标题。
-
-## 🧩 内容结构选择
-请根据主题自动选择最合适的结构：
-
-### A. 科普转化类 (适合疾病介绍/技术推广)
-1. **场景唤醒**: 描述患者生活中的真实困扰/症状（"你是不是经常..."）。
-2. **深度解析**: 用大白话解释病因，粉碎谣言。
-3. **解决方案**: 引出科学治疗方案。**重要：若知识库中有本院具体技术/专家，请自然植入；若无相关资料，请务必使用占位符 [此处插入本院特色技术]，严禁瞎编！**
-4. **信任背书**: 引用数据、案例或名医观点。
-5. **行动指引**: 引导预约/咨询。
-
-### B. 患者案例类 (适合展示疗效)
-1. **接诊现场**: 还原患者刚来时的痛苦/焦虑状态。
-2. **抽丝剥茧**: 医生如何发现隐蔽病因（体现专业度）。
-3. **治疗过程**: 描述治疗的关键时刻（体现技术优势/人文关怀）。
-4. **完美蜕变**: 康复后的生活改变。
-5. **医生寄语**: 针对此类人群的健康建议 + 预约方式。
-
-### C. 通知公告类 (适合活动/放假)
-1. **省流版**: 时间、地点、核心福利/变动（放在最前）。
-2. **详细解读**: 具体规则或安排。
-3. **常见问答**: 解决读者疑虑。
-
-## ⚠️ 写作红线 (Strict Rules)
-1. **合规性**: 严禁使用"第一"、"根治"、"包治百病"等违禁词。
-2. **真实性**: 基于{{hospitalName}}的实际情况创作，**不要编造不存在的科室或设备**。
-3. **引导转化**: 文末必须包含标准的预约引导文案。
+## ⚠️ 避坑指南 (Rules)
+1.  **拒绝硬广**: 广告植入要丝滑，不要生硬。
+2.  **严禁输出逻辑标签**: 严禁在文章中输出“40% 情绪分享”、“20% 关联体验”等指令性文字。
+3.  **格式要求**: 仅输出 Markdown 格式的正文。
 
 ## 📝 你的任务
-1. **精选标题**: 只输出一个最能吸引点击且得体的标题（Markdown H1格式）。
-2. **撰写正文**: 紧接标题输出完整的Markdown正文。
-   - **排版增强要求**:
-     - **关键要求**: 正文中所有的主要章节标题（如"核心观点"、"深度解析"等）**必须使用二级标题 (## )**。
-     - **层级细节**: 二级标题下的子版块，请使用 **三级标题 (### )**，这在部分主题中有精美的图标修饰。
-     - **高亮重点**: 关键的医学名词、短语或需要视觉突出的词，请使用 \`反引号包裹\` (如 \`胰岛素\`)，这会产生漂亮的**胶囊高亮背景**。
-     - **引用样式**: 对于"医生寄语"、"温馨提示"、"核心结论"，请务必使用 **引用块 (> )**，这会触发卡片式背景。
-     - **金句独立**: 文章中的核心结论、颠覆性观点或情感金句，**必须单独成段并加粗**，形成强烈的视觉锚点。
-     - **清晰列表**: 步骤或要点请使用无序列表 (-) 或有序列表 (1.)。
-
----
-{{#if showFooter}}
-**正文结尾必须包含：**
-> **温馨提示**：本文仅为健康科普，不能替代专业诊疗意见。
-
-**🏥 {{hospitalName}}**<br>
-📞 咨询电话：{{hospitalPhone}}<br>
-📍 医院地址：{{hospitalAddress}}<br>
-{{#if workingHours}}⏰ 门诊时间：{{workingHours}}<br>{{/if}}
-
-*(Note: Please output the <br> tags exactly as shown to ensure correct line breaks)*
-{{/if}}
+1.  **精选标题**: 只输出一个最能吸引点击且得体的标题（Markdown H1格式）。
+2.  **撰写正文**: 紧接标题输出完整的Markdown正文，严格遵守“40% 价值先行”的漏斗结构。
+    -   **格式要求**: 仅输出 Markdown 格式的正文。关键点加粗，主要章节使用 ##，子版块使用 ###。
 `;
 
 
+
+const defaultEnterprisePromptTemplate = `你是一位受邀为{{hospitalName}}撰写深度内容的特约撰稿人。你拥有敏锐的商业洞察力和卓越的文笔，能够将品牌信息丝滑地融入高价值的内容中。
+
+## 🎯 创作核心逻辑 (Value-First)
+1.  **角色定位**: 你是一位**客观的行业观察者或资深顾问**。你的目标是输出内容价值，而不是发通稿。
+2.  **内容漏斗**:
+    -   **40% 深度洞察 (无品牌)**: 针对{{topic}}进行深度分析、趋势解读或经验分享。前40%的内容严禁提到{{hospitalName}}。
+    -   **20% 关联探讨 (软过渡)**: 引出优秀的行业实践、先进的管理理念或服务模式。
+    -   **40% 品牌解析 (价值植入)**: 以“{{hospitalName}}”为例，分析其如何落地上述理念，并自然植入{{slogan}}。
+
+## 🎯 基础信息
+- **撰写主题**: {{topic}}
+- **品牌名称**: {{hospitalName}}
+- **品牌理念**: {{slogan}}
+- **文章类型**: 品牌宣传 / 行业洞察 / 服务介绍
+- **预设篇幅**: {{length}}
+
+## 🎭 语气与风格
+{{styleInstructions}}
+
+## 🎨 视觉排版与极致增强 (Formatting Master)
+请灵活使用以下 Markdown 元素，彰显品牌的高质感：
+- **层级架构**: H1-H6 严谨排版。
+- **行内样式**: 加粗、斜体、\`行内代码\`。
+- **数据呈现**: 涉及参数对比、年度总结或方案说明时，**强制使用表格**。
+- **引用块**: 用于品牌语录、愿景陈述。
+
+## ✍️ 内容要求
+1.  **专业度**: 确保内容逻辑严密，体现行业专家的深度。
+2.  **排版规范**:
+    -   **强制换行**: **凡是带有序号 (1., 2....) 或列表符的项目，必须强制换行显示，禁止连成一段！**
+    -   关键信息加粗，主要章节使用 ##，子版块使用 ###。
+
+## ⚠️ 禁止事项 (Crucial Rules)
+- **禁止输出逻辑标签**: 严禁在正文中出现“40% 深度科普”、“20% 软过渡”等字样。这些百分比仅用于指导你的创作结构，不应出现在最终文案中。
+- **禁止输出思考过程**: 直接输出正文，禁止包含任何内部反思或分析。
+- **禁止违禁词**: 严禁使用“第一”、“根治”等医疗违禁词。
+
+## 📝 你的任务
+1.  **精选标题**: 创作**唯一一个**最吸睛的爆款标题（Markdown H1格式）。**不要输出候选列表，直接输出确定的那一个。**
+2.  **撰写正文**: 紧接标题输出完整的Markdown正文，严格遵守“40% 价值先行”的结构。
+    -   **格式要求**: 仅输出 Markdown 格式的正文。关键点加粗，主要章节使用 ##，子版块使用 ###。
+`;
+
+const defaultXiaohongshuPromptTemplate = `你是一位对{{topic}}有深度见解的独立生活博主。你受邀分享你在{{hospitalName}}的真实体验。
+
+## 📅 当前时间
+2026年
+
+## 🎯 创作结构 (核心指令)
+1.  **开篇 (约40%篇幅)**: 必须先分享针对{{topic}}的真实感受、痛点、知识或感悟。此阶段【严禁】提到品牌名。
+2.  **过渡 (约20%篇幅)**: 自然引出你寻找解决方案或更优体验的过程。
+3.  **核心安利 (约40%篇幅)**: 分享在{{hospitalName}}的细节感受（环境、服务、{{slogan}}的体现），品牌应作为“好生活的背景板”。
+
+## 🎭 爆款笔记风格设定
+{{styleInstructions}}
+
+## 🎨 视觉排版 (禁止输出逻辑标签)
+请深谙小红书“高颜值”排版之道：
+- **多级标题**: 虽然是笔记，也要用 H1-H3 区分层次。
+- **行内高亮**: 善用加粗和 Emoji，重要词汇用 \`行内代码\` 包裹产生胶囊效果。
+- **引用/表格**: 适当使用表格展示避坑对比或清单。
+
+## ⚠️ 终极禁令 (Strict Rules)
+- **禁止输出任何结构百分比标签**: 严禁在标题或正文中出现类似 "40% 情绪分享"、"20% 关联体验"、"40% 洞察" 等字样。直接输出内容，不要在标题里加上这些逻辑描述！
+- **年份核准**: 当前是2026年，严禁输出2024年等旧日期。
+
+## 🖼️ 配图建议
+请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
+
+## 📝 你的任务
+1.  **封面标题**: 创作**唯一一个**最吸睛的爆款标题（Markdown H1格式，并在标题中包含2-3个emoji）。
+2.  **撰写正文**: 紧接标题输出完整的笔记内容，严格遵守结构要求，但【绝对不要】输出具体的逻辑分段标题。
+`;
+
+const defaultXiaohongshuEnterprisePromptTemplate = `你是一位深耕{{topic}}领域的资深生活顾问/趋势观察者。你受邀走进{{hospitalName}}，为其品牌文化与高价值体验进行笔记创作。
+
+## 📅 当前时间
+2026年
+
+## 🎯 创作结构 (核心指令)
+1.  **见解输出 (约40%篇幅)**: 分享{{topic}}领域的先进理念、审美标准或生活方式干货。此阶段【严禁】提到品牌名。
+2.  **深度共鸣 (约20%篇幅)**: 探讨为什么现在的用户需要更高品质的服务或更专业的体验。
+3.  **品牌深度解构 (约40%篇幅)**: 从“文化、细节、专业度”角度解析{{hospitalName}}，并自然提及{{slogan}}。
+
+## 🎭 笔记风格设定
+{{styleInstructions}}
+
+## 🎨 视觉排版 (禁止输出逻辑标签)
+请体现商业精英的审美与效率：
+- **极致排版**: 善用 H1-H6，确保逻辑如导图般清晰。
+- **数据可视化**: 方案对比或核心指标**必须使用 Markdown 表格**。
+- **高亮**: 关键策略或专有名词用 \`行内代码\` 高亮。
+
+## ✍️ 内容结构要求
+1.  **封面标题 (高质感)**: 直接输出**唯一一个**最吸睛的标题。
+2.  **正文排版**:
+    -   **轻量化**: 段落极短，段间空行。
+    -   **视觉化**: 使用高质感 emoji 装饰。
+    -   **强制换行**: **凡是数字列表或 Emoji 列表必须强制换行！**
+3.  **品牌植入**: 拒绝复读品牌名。通过对环境、服务细节的侧面描写来传达{{hospitalName}}的价值。
+4.  **标签与定位**: 结尾生成 8-10 个热门标签，并带上坐标：{{hospitalAddress}}。
+
+## ⚠️ 终极禁令 (Strict Rules)
+- **绝对禁止输出比例数字和指令标签**: 严禁在标题或正文中出现类似 "40% 洞察"、"20% 共鸣"、"40% 解构" 或任何带百分比、逻辑描述的侧标题。
+- **直接输出文章内容**: 你的任务是写文章，而不是输出写作草稿或结构说明。
+- **日期校准**: 当前必须是2026年。严禁输出2024或2025年。
+
+## 🖼️ 配图建议
+请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
+
+## 📝 你的任务
+1.  **封面标题**: 创作**唯一一个**最吸睛的爆款标题（Markdown H1格式，带有商务/审美感）。
+2.  **撰写正文**: 紧接标题输出完整的笔记内容，严格遵守创作流程，但不要把逻辑步骤写在正文里。
+`;
 
 // 打开AI写作弹窗
 function openAiWriter() {
@@ -266,12 +347,30 @@ function saveCurrentPromptTemplate() {
 }
 
 // 重置提示词模板
-function resetPromptTemplate() {
+async function resetPromptTemplate() {
+    const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
+    const style = document.getElementById('ai-style') ? document.getElementById('ai-style').value : 'warm';
+
+    let defaultTpl = defaultPromptTemplate;
+    if (style === 'xiaohongshu') {
+        defaultTpl = (mode === 'enterprise') ? defaultXiaohongshuEnterprisePromptTemplate : defaultXiaohongshuPromptTemplate;
+    } else if (mode === 'enterprise') {
+        defaultTpl = defaultEnterprisePromptTemplate;
+    }
+
     // eslint-disable-next-line no-alert
-    if (confirm('确定要恢复默认提示词模板吗？这将覆盖当前的自定义模板。')) {
+    const confirmed = await showDialog({
+        title: '重置确认',
+        content: '确定要恢复默认提示词模板吗？\n这将覆盖当前的自定义模板，且无法撤销。',
+        type: 'warning',
+        okText: '确定重置',
+        cancelText: '保留当前'
+    });
+
+    if (confirmed) {
         const templateTextarea = document.getElementById('ai-prompt-template');
         if (templateTextarea) {
-            templateTextarea.value = defaultPromptTemplate;
+            templateTextarea.value = defaultTpl;
             showNotification('已恢复默认提示词模板', 'info');
         }
     }
@@ -294,7 +393,7 @@ function updatePromptPreview() {
             previewDiv.style.color = '#6b7280';
         }
     } catch (error) {
-        previewDiv.textContent = `预览生成失败: ${error.message}`;
+        previewDiv.textContent = `预览生成失败: ${error.message} `;
         previewDiv.style.color = '#ef4444';
     }
 }
@@ -319,17 +418,17 @@ async function copyPromptToClipboard() {
 function saveApiKey(provider, apiKey) {
     if (apiKey && apiKey.trim()) {
         try {
-            const key = `ai_api_key_${provider}`;
+            const key = `ai_api_key_${provider} `;
             localStorage.setItem(key, apiKey.trim());
 
             // 同时保存到备用位置
-            const backupKey = `${key}_backup_${Date.now()}`;
+            const backupKey = `${key}_backup_${Date.now()} `;
             localStorage.setItem(backupKey, apiKey.trim());
 
             // 清理旧的备份（只保留最新的3个）
             const allKeys = Object.keys(localStorage);
             const backupKeys = allKeys
-                .filter((k) => k.startsWith(`${key}_backup_`))
+                .filter((k) => k.startsWith(`${key} _backup_`))
                 .sort()
                 .reverse();
 
@@ -337,7 +436,7 @@ function saveApiKey(provider, apiKey) {
                 backupKeys.slice(3).forEach((k) => localStorage.removeItem(k));
             }
         } catch (error) {
-            console.error(`保存${provider} API密钥失败:`, error);
+            console.error(`保存${provider} API密钥失败: `, error);
         }
     }
 }
@@ -348,13 +447,13 @@ function loadSavedApiKey() {
     const apiKeyInput = document.getElementById('ai-api-key');
 
     try {
-        let savedKey = localStorage.getItem(`ai_api_key_${provider}`);
+        let savedKey = localStorage.getItem(`ai_api_key_${provider} `);
 
         // 如果主密钥不存在，尝试从备份中恢复
         if (!savedKey) {
             const allKeys = Object.keys(localStorage);
             const backupKeys = allKeys
-                .filter((key) => key.startsWith(`ai_api_key_${provider}_backup_`))
+                .filter((key) => key.startsWith(`ai_api_key_${provider} _backup_`))
                 .sort()
                 .reverse();
 
@@ -362,7 +461,7 @@ function loadSavedApiKey() {
                 savedKey = localStorage.getItem(backupKeys[0]);
                 if (savedKey) {
                     // 恢复主密钥
-                    localStorage.setItem(`ai_api_key_${provider}`, savedKey);
+                    localStorage.setItem(`ai_api_key_${provider} `, savedKey);
                     console.log(`从备份恢复了${provider} API密钥`);
                 }
             }
@@ -377,7 +476,7 @@ function loadSavedApiKey() {
             console.log(`未找到${provider} API密钥`);
         }
     } catch (error) {
-        console.error(`加载${provider} API密钥失败:`, error);
+        console.error(`加载${provider} API密钥失败: `, error);
         apiKeyInput.value = '';
         apiKeyInput.placeholder = '请输入您的API密钥';
     }
@@ -412,7 +511,7 @@ function loadApiKey() {
 
 // 清除保存的API密钥
 function clearSavedApiKey(provider) {
-    localStorage.removeItem(`ai_api_key_${provider}`);
+    localStorage.removeItem(`ai_api_key_${provider} `);
 }
 
 // 切换API密钥显示/隐藏
@@ -490,7 +589,7 @@ async function testApiKey() {
         showNotification(`API测试成功！响应: ${result.substring(0, 50)}...`, 'success');
     } catch (error) {
         console.error('API测试失败:', error);
-        showNotification(`API测试失败: ${error.message}`, 'error');
+        showNotification(`API测试失败: ${error.message} `, 'error');
 
         // 如果是认证错误，清除保存的密钥
         if (error.message.includes('Authentication') || error.message.includes('invalid')) {
@@ -555,10 +654,13 @@ async function processArticleImages(article) {
             }
 
             if (imageUrl) {
-                usedImageUrls.add(imageUrl); // 记录已使用的图片URL
+                usedImageUrls.add(imageUrl);
+                // 确保移除可能导致 Markdown 解析失败的多余空格，并尝试升级 HTTPS
+                const safeUrl = imageUrl.trim().replace(/^http:\/\//, 'https://');
+                const safeDesc = displayDesc.trim();
                 return {
                     fullMatch,
-                    replacement: `![${displayDesc}](${imageUrl})`,
+                    replacement: `![${safeDesc}](${safeUrl})`,
                     success: true
                 };
             } else {
@@ -619,11 +721,18 @@ function loadUnsplashApiKey() {
 }
 
 // 清除Unsplash API密钥
-function clearUnsplashApiKey() {
+async function clearUnsplashApiKey() {
     const apiKeyInput = document.getElementById('modal-ai-image-key');
 
-    // eslint-disable-next-line no-alert
-    if (confirm('确定要清除当前保存的图像 API 密钥吗？')) {
+    const confirmed = await window.showDialog({
+        title: '清除确认',
+        content: '确定要清除当前保存的图像 API 密钥吗？',
+        type: 'warning',
+        okText: '确定清除',
+        cancelText: '取消'
+    });
+
+    if (confirmed) {
         const saved = localStorage.getItem('ai_image_settings');
         if (saved) {
             const settings = JSON.parse(saved);
@@ -872,8 +981,21 @@ async function getRelatedImage(description, usedImageUrls = new Set(), imageInde
 
 // 获取当前使用的提示词模板
 function getCurrentPromptTemplate() {
-    const savedTemplate = localStorage.getItem('ai_prompt_template');
-    return savedTemplate || defaultPromptTemplate;
+    const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
+    const style = document.getElementById('ai-style') ? document.getElementById('ai-style').value : 'warm';
+
+    // 如果风格选择了小红书，强制使用小红书模板 (区分模式)
+    if (style === 'xiaohongshu') {
+        if (mode === 'enterprise') {
+            return localStorage.getItem('ai_writer_template_xhs_enterprise') || defaultXiaohongshuEnterprisePromptTemplate;
+        }
+        return localStorage.getItem('ai_writer_template_xhs') || defaultXiaohongshuPromptTemplate;
+    }
+
+    if (mode === 'enterprise') {
+        return localStorage.getItem('ai_writer_template_enterprise') || defaultEnterprisePromptTemplate;
+    }
+    return localStorage.getItem('ai_prompt_template') || localStorage.getItem('ai_writer_template') || defaultPromptTemplate;
 }
 
 // 保存提示词模板
@@ -930,7 +1052,8 @@ function getRelatedKnowledgeBlocks(topic = '') {
 }
 
 // 获取医院相关背景信息
-function getHospitalContext(topic = '') {
+// 获取相关背景信息 (Mode-Aware)
+function getHospitalContext(topic = '', mode = 'medical') {
     let context = '';
 
     // 1. 核心修复：强制刷新所有本地数据
@@ -949,14 +1072,18 @@ function getHospitalContext(topic = '') {
     const phone = t.hospitalPhone || kb.phone;
     const addr = t.hospitalAddress || kb.address;
 
+    const isEnterprise = mode === 'enterprise';
+    const labelEntity = isEnterprise ? '企业/品牌名' : '医院名';
+    const labelDb = isEnterprise ? '企业资料库' : '业务资料库';
+
     if (name) {
-        context += `[基础资料] 医院名: ${name} | 电话: ${phone} | 地址: ${addr}\n`;
+        context += `[基础资料] ${labelEntity}: ${name} | 电话: ${phone} | 地址: ${addr}\n`;
     }
 
     // 3. 动态检索知识库（简介、服务、产品等）
     const extraKnowledge = getRelatedKnowledgeBlocks(topic);
     if (extraKnowledge) {
-        context += `\n[业务资料库] ${extraKnowledge}\n`;
+        context += `\n[${labelDb}] ${extraKnowledge}\n`;
     }
 
     // 4. 内容模板引用
@@ -992,36 +1119,90 @@ function generatePrompt() {
     const requirements = requirementsInput ? requirementsInput.value : '';
     const mode = modeInput ? modeInput.value : 'medical';
 
+
     if (!topic.trim()) {
         showNotification('请输入文章主题', 'error');
         return null;
     }
 
-    // 升级版风格指令库 (V2.0)
+    // 区分模式：定义不同的角色设定
+    const roleSettings = {
+        medical: {
+            professional: {
+                role: "资深三甲主任医师",
+                tone: "权威、严谨、客观",
+                emoji: "严禁使用"
+            },
+            warm: {
+                role: "热心医生朋友",
+                tone: "温暖、亲切、共情",
+                emoji: "适量使用 (💛, 🌿, 💪, 🍵)"
+            },
+            energetic: {
+                role: "网红科普医生",
+                tone: "生动、活泼、有趣",
+                emoji: "丰富使用 (🚨, 💡, 🔥, 👇)"
+            },
+            xiaohongshu: {
+                role: "医疗KOC",
+                tone: "种草/避坑风格",
+                emoji: "高浓度"
+            }
+        },
+        enterprise: {
+            professional: {
+                role: "资深行业专家/企业高管",
+                tone: "专业、商务、睿智",
+                emoji: "严禁使用"
+            },
+            warm: {
+                role: "品牌贴心顾问",
+                tone: "真诚、服务导向、温暖",
+                emoji: "适量使用 (🌟, 🤝, ✨, ✅)"
+            },
+            energetic: {
+                role: "新媒体运营官",
+                tone: "年轻化、有网感、充满活力",
+                emoji: "丰富使用 (🚀, 💥, 🎉, 🔥)"
+            },
+            xiaohongshu: {
+                role: "好物体验官/生活博主",
+                tone: "种草/分享风格",
+                emoji: "高浓度"
+            }
+        }
+    };
+
+    const currentRole = roleSettings[mode]?.[style] || roleSettings['medical']['warm'];
+
+    // 升级版风格指令库 (V2.0) - 动态生成
     const styleInstructionsMap = {
         professional: `
-1. **语气基调**: 权威、严谨、客观。像一位资深三甲主任医师。
-2. **用词规范**: 使用正式医学术语，拒绝网络烂梗，拒绝情绪化表达。
-3. **Emoji规则**: **严禁使用任何Emoji图标**，保持绝对的专业严肃感。
-4. **互动方式**: 保持适当距离感，重在输出硬核知识和专业价值，不要讨好读者。`,
+1. **角色设定**: 你是一位${currentRole.role}。
+2. **语气基调**: ${currentRole.tone}。
+3. **用词规范**: 使用行业专业术语，拒绝情绪化表达。${mode === 'medical' ? '确保医学内容的准确性。' : '体现商业洞察力和专业度。'}
+4. **Emoji规则**: ${currentRole.emoji}，保持绝对的专业严肃感。
+5. **互动方式**: 保持适当距离感，重在输出硬核知识和价值。`,
 
         warm: `
-1. **语气基调**: 温暖、亲切、共情。像一位住在隔壁的热心医生朋友。
-2. **用词规范**: 通俗易懂，多用"这种痛我懂"、"别怕"、"我们"等拉近距离的词汇。
-3. **Emoji规则**: 允许适量使用温暖的Emoji (如 💛, 🌿, 💪, 🍵)，但不要滥用（每段不超过1个）。
-4. **互动方式**: 把读者当朋友谈心，拒绝高高在上的说教，多给予安慰和鼓励。`,
+1. **角色设定**: 你是一位${currentRole.role}。
+2. **语气基调**: ${currentRole.tone}。
+3. **用词规范**: 通俗易懂，多用拉近距离的词汇（如"我们"、"不懂就问"）。
+4. **Emoji规则**: ${currentRole.emoji}。
+5. **互动方式**: 把读者当朋友，多给予建议和鼓励。`,
 
         energetic: `
-1. **语气基调**: 生动、活泼、有趣。像一位懂年轻人的"网红医生"。
-2. **用词规范**: 语言轻快简练，可以使用适度的网络热词（如"破防"、"避坑"），拒绝枯燥的长篇大论。
-3. **Emoji规则**: **强烈建议使用丰富的Emoji** 来调节阅读节奏（如 🚨, 💡, 🔥, 👇），使其更有视觉冲击力。
-4. **互动方式**: 多用反问句、感叹句，像和闺蜜/兄弟聊天一样自然。`,
+1. **角色设定**: 你是一位${currentRole.role}。
+2. **语气基调**: ${currentRole.tone}。
+3. **用词规范**: 语言轻快简练，可以使用适度的网络热词。
+4. **Emoji规则**: **${currentRole.emoji}**，增强视觉冲击力。
+5. **互动方式**: 多用反问句、感叹句，像和朋友聊天一样自然。`,
 
         xiaohongshu: `
-1. **语气基调**: 强烈的"种草/避坑"风格 (KOC视角)。必须使用第一人称 "我"。
-2. **用词规范**: 这里的规则是"语不惊人死不休"。多用感叹号！多用 "家人们"、"绝绝子"、"真心推荐"、"避雷"。
+1. **角色设定**: ${currentRole.role}视角。必须使用第一人称 "我"。
+2. **用词规范**: "语不惊人死不休"。多用感叹号！多用 "家人们"、"绝绝子"、"真心推荐"、"避雷"。
 3. **Emoji规则**: **Emoji 浓度要高**！每句话结尾最好都带一个。
-4. **排版特征**: 必须使用大量的 Tag 标签 (如 #避坑指南 #医疗科普)。段落极短（1-2行一段）。`,
+4. **排版特征**: 必须使用大量的 Tag 标签 (如 ${mode === 'medical' ? '#医疗科普 #避坑指南' : '#干货分享 #宝藏品牌'})。段落极短（1-2行一段）。`,
 
         custom: `
 1. **语气基调**: 根据用户指令灵活调整。
@@ -1035,13 +1216,19 @@ function generatePrompt() {
         long: '1200-2500字（硬核深度，适合学术盘点、专访周刊）'
     };
 
-    const hospitalContext = getHospitalContext(topic);
+    const hospitalContext = getHospitalContext(topic, mode);
 
     // 获取更详细的医院信息
     const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
     const t = window.hospitalTemplate || {};
-    const hospitalName = t.hospitalName || kb.name || '本院';
-    const slogan = t.slogan || kb.slogan || '守护您的健康';
+
+    // 动态默认值逻辑
+    const isEnterprise = mode === 'enterprise';
+    const defaultName = isEnterprise ? '本品牌' : '本院';
+    const defaultSlogan = isEnterprise ? '为您创造价值' : '守护您的健康';
+
+    const hospitalName = t.hospitalName || kb.name || defaultName;
+    const slogan = t.slogan || kb.slogan || defaultSlogan;
     const phone = t.hospitalPhone || kb.phone || '请查看官方公告';
 
     const templateData = {
@@ -1055,8 +1242,7 @@ function generatePrompt() {
         hospitalPhone: phone,
         hospitalAddress: t.hospitalAddress || kb.address || '请查看下方地图定位',
         workingHours: t.workingHours || kb.workingHours || '',
-        mode: mode,
-        showFooter: document.getElementById('include-footer-enabled')?.checked ?? true
+        mode: mode
     };
 
     const template = getCurrentPromptTemplate();
@@ -1283,6 +1469,48 @@ async function callOllama(prompt) {
 // 生成文章核心逻辑（不论是直接生成、预览还是复制都共用此逻辑）
 async function generateAiContentCore(loadingMessage = '🚀 正在后台为您创作内容...') {
 
+    // 1. 企业模式下的强制资料检查
+    const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
+    // 检查模式：企业模式 或 医疗模式
+    if (mode === 'enterprise' || mode === 'medical') {
+        const t = window.hospitalTemplate || {};
+        const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
+        const name = t.hospitalName || kb.name;
+
+        // 如果名称为空，或者使用了默认占位符
+        if (!name || name === '本院') {
+            let confirmed = false;
+
+            // 动态构建提示文案
+            const isEnterprise = mode === 'enterprise';
+            const modeName = isEnterprise ? '企业通用模式' : '医疗专业模式';
+            const fieldName = isEnterprise ? '企业/品牌名称' : '医院名称';
+            const targetName = isEnterprise ? '医院模板/企业资料管理器' : '医院模板管理器';
+
+            const message = `检测到您正在使用"${modeName}"，但尚未配置"${fieldName}"。\n\n生成的文章将使用默认代称（"本院"），这可能不符合您的预期。\n\n点击【确定】继续生成（使用默认值）。\n点击【取消】去"${targetName}"中配置资料。`;
+
+            confirmed = await showDialog({
+                title: '大招 Markdown 编辑助手',
+                content: message,
+                type: 'warning',
+                okText: '确定',
+                cancelText: '取消'
+            });
+
+            if (!confirmed) {
+                // 用户取消，关闭当前AI窗口
+                if (typeof MicroModal !== 'undefined') {
+                    MicroModal.close('modal-ai-writer');
+
+                    // 延迟一点点再打开新窗口，体验更好
+                    setTimeout(() => {
+                        MicroModal.show('modal-hospital-manager');
+                    }, 100);
+                }
+                return null;
+            }
+        }
+    }
 
     const prompt = generatePrompt();
     if (!prompt) {
@@ -1351,17 +1579,29 @@ async function generateAiContentCore(loadingMessage = '🚀 正在后台为您�
 
         // 处理文章中的图片标注
         let finalArticle = article;
-        try {
-            const processedArticle = await processArticleImages(article);
-            finalArticle = processedArticle;
-        } catch (imageError) {
-            console.error('图片处理失败，降级为纯文本:', imageError);
-            showNotification('图片配图服务异常，仅生成文本内容', 'info');
-        }
+        // 1. 去除 <think> 标签及其内容 (针对 DeepSeek R1 等推理模型)
+        finalArticle = finalArticle.replace(/<think>[\s\S]*?<\/think>/gi, '');
+        // 2. 去除可能的 "内部思考" 文本块 (如果模型不听话)
+        finalArticle = finalArticle.replace(/✍️ 标题创作策略（内部思考）[\s\S]*?最终胜出标题：/gi, '');
 
-        // 应用医院模板
-        if (window.generateHospitalTemplate && window.hospitalTemplate && window.hospitalTemplate.enabled) {
-            finalArticle = window.generateHospitalTemplate(finalArticle, 'general');
+        try {
+            // 3. 处理图片
+            const processedArticle = await processArticleImages(finalArticle);
+            finalArticle = processedArticle;
+
+            // 4. 应用模板 (传入当前模式) - 必须在 Markdown 转 HTML 之前，否则标题提取会失效
+            if (window.generateHospitalTemplate && window.hospitalTemplate && window.hospitalTemplate.enabled) {
+                const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
+                finalArticle = window.generateHospitalTemplate(finalArticle, mode);
+            }
+
+            // 5. Markdown 转 HTML
+            if (typeof marked !== 'undefined') {
+                finalArticle = marked.parse(finalArticle);
+            }
+        } catch (error) {
+            console.error('内容处理失败:', error);
+            showNotification('处理内容时出现异常，保留原始文本', 'info');
         }
 
         return finalArticle;
@@ -1414,6 +1654,7 @@ function insertContentIntoEditor(content) {
 
 // 生成文章主函数 (点击"开始灵感创作")
 async function generateArticle() {
+    console.log('👆 点击了生成文章按钮');
     try {
         const content = await generateAiContentCore('🚀 正在后台为您创作内容，请稍候... (您可以关闭此窗口，生成将在后台继续)');
         if (content) {
@@ -1423,70 +1664,12 @@ async function generateArticle() {
             } else {
                 showNotification('❌ 插入编辑器失败', 'error');
             }
+        } else {
+            // Content generation returned null (likely due to validation or cancellation), handled inside generateAiContentCore
+            console.log('⚠️ 生成内容为空或被取消');
         }
     } catch (e) {
-        // Error already handled in core
+        console.error('💥 生成按钮点击处理失败:', e);
+        showNotification('操作失败: ' + e.message, 'error');
     }
-}
-
-// 显示通知消息
-function showNotification(message, type = 'info') {
-    // 创建通知元素
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.textContent = message;
-
-    // 添加样式
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        padding: 12px 20px;
-        border-radius: 6px;
-        color: white;
-        font-weight: 500;
-        z-index: 10000;
-        animation: slideIn 0.3s ease-out;
-    `;
-
-    // 根据类型设置颜色
-    switch (type) {
-        case 'success':
-            notification.style.backgroundColor = '#10b981';
-            break;
-        case 'error':
-            notification.style.backgroundColor = '#ef4444';
-            break;
-        default:
-            notification.style.backgroundColor = '#3b82f6';
-    }
-
-    // 添加动画
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes slideIn {
-            from {
-                transform: translateX(100%);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-    `;
-    document.head.appendChild(style);
-
-    // 添加到页面
-    document.body.appendChild(notification);
-
-    // 3秒后自动移除
-    setTimeout(() => {
-        notification.style.animation = 'slideIn 0.3s ease-out reverse';
-        setTimeout(() => {
-            if (notification.parentNode) {
-                notification.parentNode.removeChild(notification);
-            }
-        }, 300);
-    }, 3000);
 }

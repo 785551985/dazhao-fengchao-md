@@ -627,7 +627,7 @@
 
             // 基础校验：拦截报错内容的误粘贴
             if (uKey.includes('TypeError') || uKey.includes('at ai-writer')) {
-                alert('警告：检测到 Unsplash Key 输入框内包含报错信息，请先清空并填入正确的密钥后再保存！');
+                showNotification('警告：检测到 Unsplash Key 包含报错信息，请先清空并填入正确的密钥！', 'warning');
                 return;
             }
 
@@ -638,7 +638,7 @@
             };
 
             localStorage.setItem('ai_image_settings', JSON.stringify(aiSettings));
-            alert('设置已保存');
+            showNotification('设置已保存', 'success');
         }
 
         function togglePasswordVisibility(id) {

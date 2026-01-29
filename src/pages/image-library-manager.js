@@ -184,7 +184,7 @@ async function handleFiles(files) {
 
     for (let file of files) {
         if (!file.type.startsWith('image/')) {
-            alert(`${file.name} 不是图片文件`);
+            showNotification(`${file.name} 不是图片文件`, 'warning');
             continue;
         }
 
@@ -224,7 +224,7 @@ async function handleFiles(files) {
             console.log('✅ 图片已添加:', file.name);
         } catch (error) {
             console.error('上传失败:', file.name, error);
-            alert(`上传失败: ${file.name}`);
+            showNotification(`上传失败: ${file.name}`, 'error');
         }
     }
 
@@ -317,12 +317,12 @@ async function runAIRecognition() {
             document.getElementById('detailTags').value = image.tags.join(', ');
             document.getElementById('detailDescription').value = image.description;
             document.getElementById('detailCategory').value = image.category;
-            alert('AI 识别完成并更新了标签和描述！');
+            showNotification('AI 识别完成并更新了标签和描述！', 'success');
         } else {
-            alert('AI 识别未能返回有效结果，请检查 API 配置。');
+            showNotification('AI 识别未能返回有效结果，请检查 API 配置。', 'warning');
         }
     } catch (error) {
-        alert('识别出错: ' + error.message);
+        showNotification('识别出错: ' + error.message, 'error');
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -371,7 +371,14 @@ async function deleteImage(event) {
 
     if (!currentImageId) return;
 
-    const confirmed = await window.confirm('确定要删除这张图片吗？');
+    const confirmed = await showDialog({
+        title: '删除确认',
+        content: '确定要删除这张图片吗？此操作不可撤销。',
+        type: 'warning',
+        okText: '确定删除',
+        cancelText: '取消'
+    });
+
     if (confirmed !== true) return;
 
     const btn = document.getElementById('delImgBtn');

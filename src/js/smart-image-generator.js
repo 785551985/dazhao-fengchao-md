@@ -38,8 +38,8 @@ class SmartImageGenerator {
     }
 
     // 主要的图片获取方法 (全自动四级瀑布流: 本地 -> Unsplash -> AI生成 -> 占位)
-    async getRelatedImage(description, imageIndex = 0, searchKeyword = null) {
-        console.log(`🚀 [智能配图] "${description.substring(0, 20)}..."`);
+    async getRelatedImage(description, imageIndex = 0, searchKeyword = null, mode = 'medical') {
+        console.log(`🚀 [智能配图] "${description.substring(0, 20)}..." (Mode: ${mode})`);
 
         const aiSettings = this.getAiImageSettings();
 
@@ -64,8 +64,16 @@ class SmartImageGenerator {
             if (typeof window.getRelatedImage === 'function') {
                 const image = await window.getRelatedImage(searchKeyword || description, this.usedImageUrls, imageIndex);
                 if (image && !image.startsWith('data:image/svg+xml')) {
+                    console.log('✅ Unsplash Image Found, uploading to WeChat...');
+                    // Fix: 必须上传到微信才能显示 (Use the same logic as AI images)
+                    const wechatUrl = await this.downloadAndUploadToWechat(image);
+                    if (wechatUrl) {
+                        this.usedImageUrls.add(wechatUrl);
+                        this.recordSearchHistory(description, 'unsplash', true);
+                        return wechatUrl;
+                    }
+                    // Fallback if upload fails (though downloadAndUploadToWechat handles fallback)
                     this.usedImageUrls.add(image);
-                    this.recordSearchHistory(description, 'unsplash', true);
                     return image;
                 }
             }
@@ -76,7 +84,7 @@ class SmartImageGenerator {
         if (dashscopeKey && dashscopeKey.startsWith('sk-')) {
             let optimizedDescription = description;
             try {
-                const deepseekPrompt = await this.optimizePromptWithDeepSeek(description);
+                const deepseekPrompt = await this.optimizePromptWithDeepSeek(description, mode);
                 if (deepseekPrompt) optimizedDescription = deepseekPrompt;
             } catch (error) { /* Ignore */ }
 
@@ -95,7 +103,7 @@ class SmartImageGenerator {
     }
 
     // 使用 DeepSeek 优化文生图 Prompt
-    async optimizePromptWithDeepSeek(description) {
+    async optimizePromptWithDeepSeek(description, mode = 'medical') {
         try {
             const deepseekKey = localStorage.getItem('ai_api_key_deepseek') ||
                 localStorage.getItem('ai_writer_api_key');
@@ -112,7 +120,7 @@ class SmartImageGenerator {
 1. **画面风格**：追求"非完美"的真实感。使用诸如"生活化抓拍"、"手持相机拍摄"、"微微的动态模糊"、"自然的室内采光"、"胶片颗粒感"等词汇。
 2. **拒绝完美主义**：严禁出现"高度详细"、"8k"、"大师作"、"摄影棚布光"等诱发 AI 塑料感的过度修饰词。追求"原始、未修饰"的质感。
 3. **真实肉感**：强调人物真实的皮肤纹理（如细微毛孔、自然的肤色不均、非完美磨皮）、自然的乱发、符合国情的褶皱衣物。
-4. **中国实景**：环境必须是实景感极强的国内医院。要有生活气息，背景可以有轻微的杂乱感（如贴在墙上的告示、角落的医用推车），避开过于空旷或过于科幻的实验室感。
+4. **环境背景**：${mode === 'enterprise' ? '环境应符合现代商业、办公室、城市生活或行业实景，追求真实的公司/社会氛围。' : '环境必须是实景感极强的国内医院。要有生活气息，背景可以有轻微的杂乱感（如贴在墙上的告示、角落的医用推车），避开过于空旷或过于科幻的实验室感。'}
 5. **色彩影调**：采用自然中性的色彩，避免高饱和度或过度的滤镜美感。
 6. 输出为一段短小精悍、富有视觉张力的英文描述（约 100 词内），不要任何前缀。`;
 

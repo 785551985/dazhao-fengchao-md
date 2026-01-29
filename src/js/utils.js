@@ -16,7 +16,7 @@
  */
 
 // 兼容性处理：支持在Tauri应用内和浏览器测试环境中运行
-let tauriFetch, readTextFile, writeFile, openShell, Database;
+var tauriFetch, readTextFile, writeFile, openShell, Database;
 
 try {
     // Priority: use local window.__TAURI__ first to ensure Channel callbacks work in this frame
@@ -190,16 +190,16 @@ async function getProxiedImageUrl(url) {
 // 导出到全局供其他脚本使用
 window.getProxiedImageUrl = getProxiedImageUrl;
 
-const imgType = ['image/bmp', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4'];
-const serif = "ui-serif, Georgia, Cambria, 'Noto Serif', 'Times New Roman', serif";
-const sansSerif =
+var imgType = ['image/bmp', 'image/png', 'image/jpeg', 'image/gif', 'video/mp4'];
+var serif = "ui-serif, Georgia, Cambria, 'Noto Serif', 'Times New Roman', serif";
+var sansSerif =
     "ui-sans-serif, system-ui, 'Apple Color Emoji', 'Segoe UI', 'Segoe UI Symbol', 'Noto Sans', 'Roboto', sans-serif";
-const monospace =
+var monospace =
     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Roboto Mono', 'Courier New', 'Microsoft YaHei', monospace";
-let dbInstance = null;
-let loadingPromise = null;
+var dbInstance = null;
+var loadingPromise = null;
 
-const highlightThemes = [
+var highlightThemes = [
     {
         id: 'atom-one-dark'
     },
@@ -229,7 +229,7 @@ const highlightThemes = [
     }
 ];
 
-const gzhImageHost = {
+var gzhImageHost = {
     type: 'gzh',
     appId: '',
     appSecret: '',
@@ -237,7 +237,7 @@ const gzhImageHost = {
     expireTime: 0,
     isEnabled: false
 };
-const ossImageHost = {
+var ossImageHost = {
     type: 'oss',
     region: '',
     bucket: '',
@@ -246,16 +246,16 @@ const ossImageHost = {
     customDomain: '',
     isEnabled: false
 };
-const defaultImageHosts = [gzhImageHost];
+var defaultImageHosts = [gzhImageHost];
 
-const defaultCodeblockSettings = {
+var defaultCodeblockSettings = {
     isMacStyle: false,
     hightlightTheme: 'github',
     fontSize: '12px',
     fontFamily: null
 };
 
-const defaultParagraphSettings = {
+var defaultParagraphSettings = {
     isEnabled: false,
     fontSize: '16px',
     fontType: 'sans', // serif, sans, mono
@@ -265,7 +265,7 @@ const defaultParagraphSettings = {
     paragraphSpacing: '1em'
 };
 
-const cache = {};
+var cache = {};
 
 function setCache(key, value) {
     cache[key] = value;
@@ -536,3 +536,224 @@ function saveParagraphSettings(paragraphSettings) {
         console.error('保存段落设置失败:', error);
     }
 }
+
+/**
+ * 显示美观的通知提示
+ * @param {string} message - 提示消息
+ * @param {string} type - 类型: 'success', 'error', 'info', 'warning'
+ * @param {number} duration - 显示时长(ms)
+ */
+function showNotification(message, type = 'info', duration = 3000) {
+    // 移除已有的相同位置通知，防止重叠
+    const existingNotifications = document.querySelectorAll('.dazhao-notification');
+    existingNotifications.forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+    });
+
+    const notification = document.createElement('div');
+    notification.className = `dazhao-notification dazhao-notification-${type}`;
+
+    // 设置图标
+    let icon = 'ℹ️';
+    if (type === 'success') icon = '✅';
+    if (type === 'error') icon = '❌';
+    if (type === 'warning') icon = '⚠️';
+
+    notification.innerHTML = `
+        <div class="notification-content">
+            <span class="notification-icon">${icon}</span>
+            <span class="notification-message">${message}</span>
+        </div>
+    `;
+
+    // 核心样式
+    notification.style.cssText = `
+        position: fixed;
+        top: 40px;
+        right: 24px;
+        padding: 12px 24px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        color: #1e293b;
+        font-weight: 500;
+        font-size: 14px;
+        z-index: 99999;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        opacity: 0;
+        transform: translateX(40px);
+        display: flex;
+        align-items: center;
+        pointer-events: none;
+    `;
+
+    // 类型特定边框
+    if (type === 'success') notification.style.borderLeft = '4px solid #10b981';
+    else if (type === 'error') notification.style.borderLeft = '4px solid #ef4444';
+    else if (type === 'warning') notification.style.borderLeft = '4px solid #f59e0b';
+    else notification.style.borderLeft = '4px solid #3b82f6';
+
+    document.body.appendChild(notification);
+
+    // 强制重绘
+    notification.offsetHeight;
+
+    // 进场动画
+    notification.style.opacity = '1';
+    notification.style.transform = 'translateX(0)';
+
+    // 定时移除
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transform = 'translateX(20px)';
+        setTimeout(() => {
+            if (notification.parentNode) notification.parentNode.removeChild(notification);
+        }, 400);
+    }, duration);
+}
+
+// 导出到全局
+window.showNotification = showNotification;
+
+/**
+ * 显示交互式对话框 (Premium Modal)
+ * @param {Object} options - 配置项
+ * @returns {Promise<boolean>} 用户点击确定返回 true，取消返回 false
+ */
+function showDialog(options = {}) {
+    const {
+        title = '提示',
+        content = '',
+        type = 'info', // info, warning, error, success
+        okText = '确定',
+        cancelText = '取消',
+        isConfirm = true,
+        isPrompt = false,
+        placeholder = '',
+        defaultValue = ''
+    } = options;
+
+    return new Promise((resolve) => {
+        // 创建容器
+        const overlay = document.createElement('div');
+        overlay.id = 'dazhao-dialog-overlay';
+        overlay.style.cssText = `
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        `;
+
+        // 设置图标
+        let iconHtml = 'ℹ️';
+        let accentColor = '#3b82f6';
+        if (type === 'warning') {
+            iconHtml = '⚠️';
+            accentColor = '#f59e0b';
+        } else if (type === 'error') {
+            iconHtml = '🚫';
+            accentColor = '#ef4444';
+        } else if (type === 'success') {
+            iconHtml = '✅';
+            accentColor = '#10b981';
+        }
+
+        const modal = document.createElement('div');
+        modal.className = 'dazhao-dialog-modal';
+        modal.style.cssText = `
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            width: 420px;
+            max-width: 90%;
+            padding: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        `;
+
+        modal.innerHTML = `
+            <div style="font-size: 48px; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
+                ${iconHtml}
+            </div>
+            <h3 style="margin: 0 0 16px; font-size: 20px; font-weight: 700; color: #0f172a;">${title}</h3>
+            <div style="margin-bottom: 24px; font-size: 15px; color: #475569; line-height: 1.6; white-space: pre-wrap; text-align: center;">${content}</div>
+            
+            ${isPrompt ? `
+                <div style="margin-bottom: 24px;">
+                    <input type="text" id="dialog-input" value="${defaultValue}" placeholder="${placeholder}" 
+                        style="width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px; outline: none; transition: border-color 0.2s;" />
+                </div>
+            ` : ''}
+
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                ${isConfirm || isPrompt ? `<button id="dialog-cancel" style="padding: 10px 24px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s;">${cancelText}</button>` : ''}
+                <button id="dialog-ok" style="padding: 10px 32px; border-radius: 12px; border: none; background: ${accentColor}; color: white; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px ${accentColor}40;">${okText}</button>
+            </div>
+        `;
+
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        const input = modal.querySelector('#dialog-input');
+        if (input) {
+            input.onfocus = () => input.style.borderColor = accentColor;
+            input.onblur = () => input.style.borderColor = '#e2e8f0';
+            setTimeout(() => input.focus(), 100);
+
+            // 回车提交
+            input.onkeydown = (e) => {
+                if (e.key === 'Enter') close(isPrompt ? input.value : true);
+            };
+        }
+
+        // 进场动画
+        requestAnimationFrame(() => {
+            overlay.style.opacity = '1';
+            modal.style.transform = 'scale(1) translateY(0)';
+        });
+
+        const close = (result) => {
+            overlay.style.opacity = '0';
+            modal.style.transform = 'scale(0.9) translateY(10px)';
+            setTimeout(() => {
+                overlay.remove();
+                resolve(result);
+            }, 300);
+        };
+
+        modal.querySelector('#dialog-ok').onclick = () => {
+            if (isPrompt) {
+                close(input.value);
+            } else {
+                close(true);
+            }
+        };
+
+        if (isConfirm || isPrompt) {
+            modal.querySelector('#dialog-cancel').onclick = () => close(null);
+        }
+
+        // 按钮悬停效果
+        const btns = modal.querySelectorAll('button');
+        btns.forEach(btn => {
+            btn.onmouseover = () => btn.style.transform = 'translateY(-1px)';
+            btn.onmouseout = () => btn.style.transform = 'translateY(0)';
+        });
+    });
+}
+
+window.showDialog = showDialog;

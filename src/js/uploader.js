@@ -109,7 +109,7 @@ class Uploader {
 
         } catch (error) {
             console.error('WeChat Upload Error:', error);
-            alert(`上传失败: ${error.message}`);
+            showNotification(`上传失败: ${error.message}`, 'error');
 
             if (error.message.includes('40001') || error.message.includes('42001')) {
                 this.wechatConfig.accessToken = '';

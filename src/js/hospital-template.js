@@ -258,30 +258,34 @@ function generateTemplateFooter(template, hospitalInfo) {
         footerHtml += template.footerContent + '\n\n';
     } else {
         // 默认底部内容
-        footerHtml += `### 联系我们\n\n`;
+        // 简单判断逻辑：如果传入了 templateType='enterprise' 或者 模板名称不含"院/医"且含"公司/品牌"
+        const isEnterprise = templateType === 'enterprise' ||
+            (template.hospitalName && !template.hospitalName.includes('院') && !template.hospitalName.includes('医'));
+
+        footerHtml += `### ${isEnterprise ? '关于我们' : '联系我们'}\n\n`;
 
         if (template.hospitalAddress) {
-            footerHtml += `**地址：** ${template.hospitalAddress}\n\n`;
+            footerHtml += `**${isEnterprise ? '地址' : '地址'}：** ${template.hospitalAddress}\n\n`;
         }
 
         if (template.hospitalPhone) {
-            footerHtml += `**电话：** ${template.hospitalPhone}\n\n`;
+            footerHtml += `**${isEnterprise ? '联系电话' : '挂号/咨询'}：** ${template.hospitalPhone}\n\n`;
         }
 
         if (template.hospitalWebsite) {
-            footerHtml += `**官网：** ${template.hospitalWebsite}\n\n`;
+            footerHtml += `**${isEnterprise ? '官方网站' : '官网'}：** ${template.hospitalWebsite}\n\n`;
         }
 
         if (template.workingHours) {
-            footerHtml += `**门诊时间：** ${template.workingHours}\n\n`;
+            footerHtml += `**${isEnterprise ? '营业时间' : '门诊时间'}：** ${template.workingHours}\n\n`;
         }
 
-        if (template.emergencyHours) {
+        if (template.emergencyHours && !isEnterprise) {
             footerHtml += `**急诊时间：** ${template.emergencyHours}\n\n`;
         }
 
         if (template.transportation) {
-            footerHtml += `**交通指南：** ${template.transportation}\n\n`;
+            footerHtml += `**${isEnterprise ? '交通指引' : '来院路线'}：** ${template.transportation}\n\n`;
         }
     }
 
@@ -535,7 +539,7 @@ function showTemplateNotification(message, type = 'info') {
         showNotification(message, type);
     } else {
         // eslint-disable-next-line no-alert
-        alert(message);
+        showNotification(message, 'info');
     }
 }
 

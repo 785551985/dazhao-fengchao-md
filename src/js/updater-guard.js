@@ -38,6 +38,11 @@ class UpdaterGuard {
                 console.log('当前已是最新版本');
             }
         } catch (error) {
+            // 忽略未发布新版本时的 404 错误
+            if (error.toString().includes('Could not fetch a valid release JSON')) {
+                console.log('ℹ️ 未检测到新版本配置 (正常，若未发布新版)');
+                return;
+            }
             console.error('检查更新失败:', error);
         }
     }
@@ -120,13 +125,49 @@ class UpdaterGuard {
         };
     }
 
-    showOptionalNotification(update) {
-        // 非强制更新，只显示一个小通知
-        // 假设 showNotification 全局可用 (from ai-writer.js or utils.js)
-        if (window.showNotification) {
-            window.showNotification(`🚀 发现新版本 v${update.version}，建议前往设置更新`, 'info');
-        } else {
-            console.log(`发现新版本 v${update.version}`);
+    async checkManualUpdate() {
+        if (!window.__TAURI__) {
+            console.warn('非 Tauri 环境，无法检查更新');
+            return;
+        }
+
+        try {
+            console.log('🔍 手动检查更新...');
+            const { check } = window.__TAURI__.updater;
+            const update = await check();
+
+            if (update) {
+                console.log(`发现新版本: ${update.version}`);
+                this.showBlockingModal(update);
+            } else {
+                console.log('当前已是最新版本');
+                const version = await window.__TAURI__.app.getVersion();
+                if (window.showNotification) {
+                    window.showNotification(`✨ 当前已是最新版本 (v${version})`, 'success');
+                } else {
+                    alert(`当前已是最新版本 (v${version})`);
+                }
+            }
+        } catch (error) {
+            const errorMsg = error?.message || error?.toString() || '未知错误';
+
+            // 如果是常规的 404 或解析失败（通常意味着没有发布新版本），视为“已是最新版”
+            if (errorMsg.includes('Could not fetch a valid release JSON') || errorMsg.includes('404')) {
+                const version = await window.__TAURI__.app.getVersion();
+                if (window.showNotification) {
+                    window.showNotification(`✨ 当前已是最新版本 (v${version})`, 'success');
+                } else {
+                    alert(`当前已是最新版本 (v${version})`);
+                }
+                return;
+            }
+
+            console.error('手动检查更新失败:', error);
+            if (window.showNotification) {
+                window.showNotification('检查更新失败: ' + errorMsg, 'error');
+            } else {
+                showNotification('检查更新失败，请稍后再试: ' + errorMsg, 'error');
+            }
         }
     }
 }

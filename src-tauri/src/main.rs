@@ -59,7 +59,7 @@ fn create_about_window(app_handle: &tauri::AppHandle) -> Result<(), Box<dyn std:
         WebviewUrl::App("pages/about.html".into()),
     )
     .title("关于")
-    .inner_size(350.0, 200.0)
+    .inner_size(400.0, 300.0)
     .resizable(false) // 禁用窗口大小调整
     .minimizable(false) // 禁用最小化按钮
     .maximizable(false) // 禁用最大化按钮

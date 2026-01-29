@@ -12,7 +12,7 @@
 
 ## 2. 阿里云 OSS
 
-适合多平台通用分发场景，图片可以独立管理。
+适合多平台通用分发场景，图片可以独立管理。[前往阿里云 OSS 控制台](https://oss.console.aliyun.com/overview)
 
 * **所需参数**：包含 `Region` (区域)、`Bucket` (存储空间)、`AccessKeyId` 和 `AccessKeySecret`。
 * **安全建议**：建议单独为图床建立子账号，并仅授予 OSS 读写权限。

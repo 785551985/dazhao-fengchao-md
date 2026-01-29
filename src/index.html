@@ -54,11 +54,11 @@
     </style>
     <!-- 🔥 解决微信图片防盗链无法显示的问题 -->
     <meta name="referrer" content="no-referrer">
-    <title>大招</title>
+    <title>大招编辑器</title>
     <script src="lib/html2canvas/html2canvas.min.js"></script>
     <script src="lib/micromodal/micromodal.min.js"></script>
+    <script src="lib/marked/marked.min.js"></script>
     <script src="js/updater-guard.js"></script>
-    <script src="js/main.js"></script>
     <script src="js/subscription-guard.js"></script>
 </head>
 
@@ -67,7 +67,8 @@
         <div class="titlebar">
             <div class="titlebar-left">
                 <div class="titlebar-title" id="titlebar-title" style="cursor: pointer;">
-                    <img src="assets/icon/logo.png" style="height: 18px; margin-right: 8px;">
+                    <img src="assets/icon/logo_pure.png"
+                        style="height: 20px; margin-right: 8px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));">
                     大招科技
                 </div>
                 <!-- Platform Selector -->
@@ -81,6 +82,9 @@
                     </button>
                     <button class="platform-btn" id="zhihu-button" title="知乎">
                         <img src="assets/icon/zhihu.svg" alt="zhihu" />
+                    </button>
+                    <button class="platform-btn" id="xhs-button" title="小红书">
+                        <img src="assets/icon/xhs.svg" width="20" height="20">
                     </button>
                     <button class="platform-btn" id="juejin-button" title="掘金">
                         <img src="assets/icon/juejin.svg" alt="juejin" />
@@ -372,7 +376,7 @@
                                         <option value="professional">权威专家风 (严谨)</option>
                                         <option value="warm" selected>邻家朋友风 (亲切)</option>
                                         <option value="energetic">热点吃瓜风 (活泼)</option>
-                                        <option value="xiaohongshu">✨ 种草体验风 (网红)</option>
+                                        <option value="xiaohongshu">种草体验风 (网红)</option>
                                         <option value="custom">🛠️ 自定义 (在下方填写)</option>
                                     </select>
                                 </div>
@@ -398,11 +402,6 @@
                                         <input type="checkbox" id="fast-mode-enabled">
                                         <label for="fast-mode-enabled"
                                             style="margin: 0; color: #334155; font-size: 14px;">极速生成模式</label>
-                                    </div>
-                                    <div class="checkbox-group" style="display: flex; align-items: center; gap: 8px;">
-                                        <input type="checkbox" id="include-footer-enabled" checked>
-                                        <label for="include-footer-enabled"
-                                            style="margin: 0; color: #334155; font-size: 14px;">自动添加文末落款</label>
                                     </div>
                                 </div>
                                 <p style="font-size: 11px; color: #64748b; margin-top: 10px; margin-bottom: 0;">

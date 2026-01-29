@@ -6,7 +6,63 @@ var DazhaoStyles = (function (e) {
     background-repeat: no-repeat;
     width: 100%;
     height: 16px;
-}`, s = [{ id: "default", name: "Default", description: "A clean, classic layout ideal for long-form reading.", appName: "默认", author: "" }, { id: "orangeheart", name: "OrangeHeart", description: "A vibrant and elegant theme in warm orange tones.", appName: "暖心橙", author: "evgo2017" }, { id: "rainbow", name: "Rainbow", description: "A colorful, lively theme with a clean layout.", appName: "彩虹", author: "thezbm" }, { id: "lapis", name: "Lapis", description: "A minimal and refreshing theme in cool blue tones.", appName: "青金石", author: "YiNN" }, { id: "pie", name: "Pie", description: "Inspired by sspai.com and Misty — modern, sharp, and stylish.", appName: "派", author: "kevinzhao2233" }, { id: "maize", name: "Maize", description: "A crisp, light theme with a soft maize palette.", appName: "玉米黄", author: "BEATREE" }, { id: "purple", name: "Purple", description: "Clean and minimalist, with a subtle purple accent.", appName: "紫罗兰", author: "hliu202" }, { id: "phycat", name: "Phycat", description: "物理猫-薄荷：a mint-green theme with clear structure and hierarchy.", appName: "物理猫-薄荷", author: "sumruler" }], r = Object.assign({ "./themes/default.css": () => Promise.resolve().then(() => b).then(n => n.default), "./themes/juejin_default.css": () => Promise.resolve().then(() => w).then(n => n.default), "./themes/lapis.css": () => Promise.resolve().then(() => f).then(n => n.default), "./themes/maize.css": () => Promise.resolve().then(() => y).then(n => n.default), "./themes/medium_default.css": () => Promise.resolve().then(() => u).then(n => n.default), "./themes/orangeheart.css": () => Promise.resolve().then(() => x).then(n => n.default), "./themes/phycat.css": () => Promise.resolve().then(() => j).then(n => n.default), "./themes/pie.css": () => Promise.resolve().then(() => k).then(n => n.default), "./themes/purple.css": () => Promise.resolve().then(() => v).then(n => n.default), "./themes/rainbow.css": () => Promise.resolve().then(() => z).then(n => n.default), "./themes/toutiao_default.css": () => Promise.resolve().then(() => _).then(n => n.default), "./themes/zhihu_default.css": () => Promise.resolve().then(() => M).then(n => n.default) }); function d(n) { const l = `./themes/${n.id}.css`, o = r[l]; return o ? { ...n, getCss: o } : (console.warn(`[Themes] CSS file not found for theme: ${n.id}`), null) } const t = Object.fromEntries(s.map(n => d(n)).filter(n => n !== null).map(n => [n.id, n])); function h() { return Object.values(t) } const c = Object.fromEntries(["juejin_default", "medium_default", "toutiao_default", "zhihu_default"].map(n => [n, { id: n, name: "", description: "", appName: "", author: "", getCss: r[`./themes/${n}.css`] }])), p = [{ id: "atom-one-dark" }, { id: "atom-one-light" }, { id: "dracula" }, { id: "github-dark" }, { id: "github" }, { id: "monokai" }, { id: "solarized-dark" }, { id: "solarized-light" }, { id: "xcode" }], m = Object.assign({ "./highlight/styles/atom-one-dark.min.css": () => Promise.resolve().then(() => T).then(n => n.default), "./highlight/styles/atom-one-light.min.css": () => Promise.resolve().then(() => O).then(n => n.default), "./highlight/styles/dracula.min.css": () => Promise.resolve().then(() => S).then(n => n.default), "./highlight/styles/github-dark.min.css": () => Promise.resolve().then(() => I).then(n => n.default), "./highlight/styles/github.min.css": () => Promise.resolve().then(() => P).then(n => n.default), "./highlight/styles/monokai.min.css": () => Promise.resolve().then(() => D).then(n => n.default), "./highlight/styles/solarized-dark.min.css": () => Promise.resolve().then(() => N).then(n => n.default), "./highlight/styles/solarized-light.min.css": () => Promise.resolve().then(() => A).then(n => n.default), "./highlight/styles/xcode.min.css": () => Promise.resolve().then(() => L).then(n => n.default) }), a = {}; for (const n of p) { const l = `./highlight/styles/${n.id}.min.css`, o = m[l]; o ? a[n.id] = { ...n, getCss: o } : console.warn(`[Highlight Themes] CSS file not found for theme: ${n.id}`) } function g() { return Object.values(a) } (function (n) { n.macStyleCss = i, n.themes = t, n.hlThemes = a })(typeof window < "u" ? window : void 0); const b = Object.freeze(Object.defineProperty({
+}`, s = [{ id: "default", name: "Default", description: "A clean, classic layout ideal for long-form reading.", appName: "默认", author: "" }, { id: "orangeheart", name: "OrangeHeart", description: "A vibrant and elegant theme in warm orange tones.", appName: "暖心橙", author: "evgo2017" }, { id: "rainbow", name: "Rainbow", description: "A colorful, lively theme with a clean layout.", appName: "彩虹", author: "thezbm" }, { id: "lapis", name: "Lapis", description: "A minimal and refreshing theme in cool blue tones.", appName: "青金石", author: "YiNN" }, { id: "pie", name: "Pie", description: "Inspired by sspai.com and Misty — modern, sharp, and stylish.", appName: "派", author: "kevinzhao2233" }, { id: "maize", name: "Maize", description: "A crisp, light theme with a soft maize palette.", appName: "玉米黄", author: "BEATREE" }, { id: "purple", name: "Purple", description: "Clean and minimalist, with a subtle purple accent.", appName: "紫罗兰", author: "hliu202" }, { id: "phycat", name: "Phycat", description: "物理猫-薄荷：a mint-green theme with clear structure and hierarchy.", appName: "物理猫-薄荷", author: "sumruler" }], r = Object.assign({ "./themes/default.css": () => Promise.resolve().then(() => b).then(n => n.default), "./themes/juejin_default.css": () => Promise.resolve().then(() => w).then(n => n.default), "./themes/lapis.css": () => Promise.resolve().then(() => f).then(n => n.default), "./themes/maize.css": () => Promise.resolve().then(() => y).then(n => n.default), "./themes/medium_default.css": () => Promise.resolve().then(() => u).then(n => n.default), "./themes/orangeheart.css": () => Promise.resolve().then(() => x).then(n => n.default), "./themes/phycat.css": () => Promise.resolve().then(() => j).then(n => n.default), "./themes/pie.css": () => Promise.resolve().then(() => k).then(n => n.default), "./themes/purple.css": () => Promise.resolve().then(() => v).then(n => n.default), "./themes/rainbow.css": () => Promise.resolve().then(() => z).then(n => n.default), "./themes/toutiao_default.css": () => Promise.resolve().then(() => _).then(n => n.default), "./themes/zhihu_default.css": () => Promise.resolve().then(() => M).then(n => n.default), "./themes/xhs_default.css": () => Promise.resolve().then(() => xhsStyle).then(n => n.default) }); function d(n) { const l = `./themes/${n.id}.css`, o = r[l]; return o ? { ...n, getCss: o } : (console.warn(`[Themes] CSS file not found for theme: ${n.id}`), null) } const t = Object.fromEntries(s.map(n => d(n)).filter(n => n !== null).map(n => [n.id, n])); function h() { return Object.values(t) } const c = Object.fromEntries(["juejin_default", "medium_default", "toutiao_default", "zhihu_default", "xhs_default"].map(n => [n, { id: n, name: "", description: "", appName: "", author: "", getCss: r[`./themes/${n}.css`] }])), p = [{ id: "atom-one-dark" }, { id: "atom-one-light" }, { id: "dracula" }, { id: "github-dark" }, { id: "github" }, { id: "monokai" }, { id: "solarized-dark" }, { id: "solarized-light" }, { id: "xcode" }], m = Object.assign({ "./highlight/styles/atom-one-dark.min.css": () => Promise.resolve().then(() => T).then(n => n.default), "./highlight/styles/atom-one-light.min.css": () => Promise.resolve().then(() => O).then(n => n.default), "./highlight/styles/dracula.min.css": () => Promise.resolve().then(() => S).then(n => n.default), "./highlight/styles/github-dark.min.css": () => Promise.resolve().then(() => I).then(n => n.default), "./highlight/styles/github.min.css": () => Promise.resolve().then(() => P).then(n => n.default), "./highlight/styles/monokai.min.css": () => Promise.resolve().then(() => D).then(n => n.default), "./highlight/styles/solarized-dark.min.css": () => Promise.resolve().then(() => N).then(n => n.default), "./highlight/styles/solarized-light.min.css": () => Promise.resolve().then(() => A).then(n => n.default), "./highlight/styles/xcode.min.css": () => Promise.resolve().then(() => L).then(n => n.default) }), a = {}; for (const n of p) { const l = `./highlight/styles/${n.id}.min.css`, o = m[l]; o ? a[n.id] = { ...n, getCss: o } : console.warn(`[Highlight Themes] CSS file not found for theme: ${n.id}`) } function g() { return Object.values(a) } (function (n) { n.macStyleCss = i, n.themes = t, n.hlThemes = a })(typeof window < "u" ? window : void 0); const xhsStyle = Object.freeze(Object.defineProperty({
+        __proto__: null, default: `/* XHS Theme */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+    color: #333;
+    font-size: 16px;
+    background-color: #fff;
+}
+#dazhao h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 16px 0 12px;
+    line-height: 1.4;
+    text-align: left;
+}
+#dazhao h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 14px 0 10px;
+    padding-left: 10px;
+    border-left: 4px solid #ff2442;
+    line-height: 1.4;
+}
+#dazhao p {
+    margin: 0 0 12px;
+    letter-spacing: 0.5px;
+    text-align: justify;
+}
+#dazhao img {
+    border-radius: 8px;
+    margin: 12px auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    max-width: 100%;
+}
+#dazhao blockquote {
+    background: #f8f8f8;
+    border-left: 3px solid #ff2442;
+    padding: 10px;
+    margin: 12px 0;
+    color: #666;
+    font-size: 14px;
+    border-radius: 4px;
+}
+#dazhao strong {
+    color: #333;
+    font-weight: 700;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 20px;
+    margin: 10px 0;
+}
+#dazhao li {
+    margin-bottom: 5px;
+}
+`
+    }, Symbol.toStringTag, { value: "Module" })); const b = Object.freeze(Object.defineProperty({
         __proto__: null, default: `/**
  * 欢迎使用自定义主题功能，使用教程：
  * https://babyno.top/posts/2024/11/wenyan-supports-customized-themes/

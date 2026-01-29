@@ -154,17 +154,17 @@ class ErrorHandler {
                 }
             }, duration);
         } else {
-            // 降级到alert
-            // eslint-disable-next-line no-alert
-            alert(message);
+            // 降级使用 console
+            console.warn('通知系统不可用:', message);
         }
 
-        // 如果有Tauri的message函数，也调用它
-        if (typeof message === 'function' && options.useSystemDialog) {
+        // 如果有Tauri的message函数，由于我们要避免系统弹窗，这里不再调用原生 message
+        // 除非明确需要阻塞性弹窗，否则使用 showDialog
+        if (options.useSystemDialog) {
             try {
-                await window.message(message);
+                await showDialog({ title: options.title || '系统提示', content: message, type: type });
             } catch (e) {
-                console.warn('系统对话框显示失败:', e);
+                console.warn('对话框显示失败:', e);
             }
         }
     }

@@ -57,6 +57,19 @@ if (window.__TAURI__) {
         console.log('Window: Close');
         appWindow.close();
     });
+
+    // Listen for help events from secondary windows (e.g., About)
+    const { listen: tauriListen } = window.__TAURI__.event;
+    tauriListen('open-help', (event) => {
+        console.log('Received open-help event:', event.payload);
+        openHelp(event.payload.page || 'index');
+    });
+
+    tauriListen('manual-update-check', () => {
+        if (window.updaterGuard) {
+            window.updaterGuard.checkManualUpdate();
+        }
+    });
 }
 
 const builtinThemes = DazhaoStyles.getAllThemes();
@@ -102,7 +115,7 @@ window.addEventListener('message', async (event) => {
             customThemeContent = event.data.value;
             updateThemePreview();
         } else if (event.data.type === 'onError') {
-            await message(event.data.value);
+            showNotification(event.data.value, 'info');
         } else if (event.data.type === 'onHighlightChange') {
             codeblockSettings = event.data.value;
             onUpdate();
@@ -165,7 +178,7 @@ async function load() {
             onUpdate();
         } catch (error) {
             console.error('Error reading file:', error);
-            await message(`${error}`, 'Error reading file');
+            showDialog({ title: 'Error reading file', content: `${error}`, type: 'error' });
         }
     }
 }
@@ -269,11 +282,13 @@ async function onCopy(button) {
         htmlValue = iframeWindow.getPostprocessMarkdown();
     } else if (platform === 'medium') {
         htmlValue = iframeWindow.getContentForMedium();
+    } else if (platform === 'xhs') {
+        htmlValue = await getContentForXhs(iframeWindow);
     } else {
         htmlValue = iframeWindow.getContent();
     }
     // console.log(htmlValue);
-    if (platform === 'juejin') {
+    if (platform === 'juejin' || platform === 'xhs') {
         await writeText(htmlValue);
     } else {
         await writeHtml(htmlValue);
@@ -290,7 +305,16 @@ async function onCopy(button) {
  */
 async function pushCurrentToWeChat(button) {
     if (platform !== 'gzh') {
-        alert('推送功能目前仅支持公众号平台。');
+        if (window.showDialog) {
+            window.showDialog({
+                title: '系统提示',
+                content: '推送功能目前仅支持公众号平台。',
+                type: 'info',
+                isConfirm: false
+            });
+        } else {
+            showNotification('推送功能目前仅支持公众号平台。', 'warning');
+        }
         return;
     }
 
@@ -483,7 +507,11 @@ async function pushCurrentToWeChat(button) {
 
         const mediaId = await uploader.pushToWeChatDraft(finalHtml, title, thumbMediaId);
 
-        alert(`🎉 推送成功！\n\n文章已存入微信草稿箱。\n您可以登录公众平台进行最终查阅和发布。`);
+        showDialog({
+            title: '🎉 推送成功！',
+            content: '文章已存入微信草稿箱。\n您可以登录公众平台进行最终查阅和发布。',
+            type: 'info'
+        });
 
         // 恢复按钮
         button.innerHTML = `
@@ -503,7 +531,7 @@ async function pushCurrentToWeChat(button) {
 
     } catch (error) {
         console.error('Push to WeChat Error:', error);
-        alert(`推送失败: ${error.message}`);
+        showNotification(`推送失败: ${error.message}`, 'error');
         button.disabled = false;
         button.innerHTML = `
             <svg width="20" height="20" fill="none">
@@ -745,12 +773,12 @@ async function exportLongImage() {
                 .catch((error) => {
                     console.error('Error capturing with html2canvas:', error);
                     iframeDocument.body.removeChild(clonedDazhao);
-                    message(`${error}`, 'Error capturing with image');
+                    showDialog({ title: 'Error capturing with image', content: `${error}`, type: 'error' });
                 });
         })
         .catch((error) => {
             console.error('An error occurred during the image processing:', error);
-            message(`${error}`, 'Error during the image processing');
+            showDialog({ title: 'Error capturing with image', content: `${error}`, type: 'error' });
         });
 }
 
@@ -948,7 +976,7 @@ async function openMarkdownFile() {
             iframeWindow.setContent(fileContent);
         } catch (error) {
             console.error("Error reading file:", error);
-            await message(`${error}`, '文件读取失败');
+            showNotification('文件读取失败: ' + error, 'error');
         }
     }
 }
@@ -972,7 +1000,7 @@ async function openCssFile() {
             iframeWindow.loadCss(fileContent);
         } catch (error) {
             console.error("Error reading file:", error);
-            await message(`${error}`, '文件读取失败');
+            showNotification('文件读取失败: ' + error, 'error');
         }
     }
 }
@@ -984,7 +1012,7 @@ function calcHeight(customThemeCount) {
 async function saveSettings() {
     const iframe = document.getElementById("settingsFrame");
     await iframe.contentWindow.saveSettings();
-    await message("保存成功");
+    showNotification("保存成功", "success");
 }
 
 function setLastArticle(content) {
@@ -1039,25 +1067,25 @@ window.openHelp = openHelp;
 async function exportLongImage() {
     // 检查html2canvas是否可用
     if (typeof html2canvas === 'undefined') {
-        alert('图片导出功能不可用：html2canvas库未加载');
+        showNotification('图片导出功能不可用：html2canvas库未加载', 'warning');
         return;
     }
 
     const iframe = document.getElementById('rightFrame');
     if (!iframe) {
-        alert('找不到预览内容，无法导出图片');
+        showNotification('找不到预览内容，无法导出图片', 'warning');
         return;
     }
 
     const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
     if (!iframeDocument) {
-        alert('无法访问预览内容，请检查页面是否完全加载');
+        showNotification('无法访问预览内容，请检查页面是否完全加载', 'warning');
         return;
     }
 
     const dazhaoElement = iframeDocument.getElementById('dazhao');
     if (!dazhaoElement) {
-        alert('找不到预览内容元素，请确保有内容可以导出');
+        showNotification('找不到预览内容元素，请确保有内容可以导出', 'warning');
         return;
     }
 
@@ -1116,10 +1144,10 @@ async function exportLongImage() {
                                 if (filePath) {
                                     const arrayBuffer = await blob.arrayBuffer();
                                     await writeAsBinary(filePath, arrayBuffer);
-                                    await message('图片导出成功！');
+                                    showNotification('图片导出成功！', 'success');
                                 }
                             } catch (error) {
-                                await message('保存图片失败: ' + error.message);
+                                showNotification('保存图片失败: ' + error.message, 'error');
                             }
                         },
                         'image/jpeg',
@@ -1129,12 +1157,37 @@ async function exportLongImage() {
                 })
                 .catch((error) => {
                     iframeDocument.body.removeChild(clonedDazhao);
-                    message(`${error}`, 'Error capturing with image');
+                    showDialog({ title: 'Error capturing with image', content: `${error}`, type: 'error' });
                 });
         })
         .catch((error) => {
             console.error('An error occurred during the image processing:', error);
-            message(`${error}`, 'Error during the image processing');
+            showDialog({
+                title: 'Error during the image processing',
+                content: `${error}`,
+                type: 'error'
+            });
         });
 }
+
 window.exportLongImage = exportLongImage;
+
+async function getContentForXhs(iframeWindow) {
+    const content = iframeWindow.getContent();
+    const temp = document.createElement('div');
+    temp.innerHTML = content;
+    const images = temp.querySelectorAll('img');
+    images.forEach(img => img.remove());
+    let text = temp.innerText || temp.textContent;
+    text = "✨ " + text.trim();
+    text += "\n\n#小红书 #爆款文案 #日常分享 #创作灵感";
+    return text;
+}
+
+// Ensure DOM is ready before attaching listener
+document.addEventListener('DOMContentLoaded', () => {
+    const xhsButton = document.getElementById('xhs-button');
+    if (xhsButton) {
+        xhsButton.addEventListener('click', () => changePlatform('xhs'));
+    }
+});

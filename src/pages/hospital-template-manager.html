@@ -632,23 +632,31 @@
                     基本信息
                     <small style="color: var(--text-secondary); font-weight: normal;">用于生成模板的基础信息</small>
                 </div>
+
+                <!-- 💡 Enterprise Mode Tip -->
+                <div
+                    style="background: #f0f9ff; border: 1px solid #bae6fd; color: #0369a1; padding: 12px; border-radius: 6px; margin-bottom: 24px; font-size: 13px; line-height: 1.5;">
+                    💡 <strong>提示：</strong> 如果您使用的是 <strong>企业通用模式</strong>，系统会自动将以下信息映射为企业对应内容（例如：医院名称 -> 企业名称，门诊时间 ->
+                    营业时间）。请放心填写。
+                </div>
+
                 <div class="grid">
                     <div>
                         <div class="form-group">
-                            <label for="hospitalName">医院名称</label>
-                            <input type="text" id="hospitalName" placeholder="例如：示例医院" />
+                            <label for="hospitalName">名称 (医院/企业)</label>
+                            <input type="text" id="hospitalName" placeholder="例如：示例医院 / 大招科技" />
                         </div>
                         <div class="form-group">
-                            <label for="hospitalSlogan">宣传口号</label>
-                            <input type="text" id="hospitalSlogan" placeholder="例如：专业医疗，关爱健康" />
+                            <label for="hospitalSlogan">宣传口号 (Slogan)</label>
+                            <input type="text" id="hospitalSlogan" placeholder="例如：专业医疗，关爱健康 / 科技改变生活" />
                         </div>
                         <div class="form-group">
-                            <label for="hospitalAddress">医院地址</label>
-                            <input type="text" id="hospitalAddress" placeholder="医院具体地址" />
+                            <label for="hospitalAddress">地址</label>
+                            <input type="text" id="hospitalAddress" placeholder="具体运营地址" />
                         </div>
                         <div class="form-group">
                             <label for="hospitalPhone">联系电话</label>
-                            <input type="text" id="hospitalPhone" placeholder="咨询/预约电话" />
+                            <input type="text" id="hospitalPhone" placeholder="咨询/预约/客服电话" />
                         </div>
                     </div>
                     <div>
@@ -657,16 +665,16 @@
                             <input type="text" id="hospitalWebsite" placeholder="https://..." />
                         </div>
                         <div class="form-group">
-                            <label for="workingHours">门诊时间</label>
-                            <input type="text" id="workingHours" placeholder="例如：8:00 - 17:00" />
+                            <label for="workingHours">工作/营业时间</label>
+                            <input type="text" id="workingHours" placeholder="例如：门诊 8:00-17:00 / 周一至周五 9:00-18:00" />
                         </div>
                         <div class="form-group">
-                            <label for="emergencyHours">急诊时间</label>
-                            <input type="text" id="emergencyHours" placeholder="例如：24小时" />
+                            <label for="emergencyHours">急诊/其他时间</label>
+                            <input type="text" id="emergencyHours" placeholder="例如：急诊24小时 / 周末双休" />
                         </div>
                         <div class="form-group">
-                            <label for="transportation">交通指南</label>
-                            <input type="text" id="transportation" placeholder="公交/地铁路线" />
+                            <label for="transportation">交通/位置指南</label>
+                            <input type="text" id="transportation" placeholder="公交/地铁路线/停车指引" />
                         </div>
                     </div>
                 </div>
@@ -959,6 +967,9 @@
         }
 
         function setupLibListeners() {
+            // 🔥 防止重复绑定：如果已经设置过监听器，就不要再设一次
+            if (window.__libListenersSetup) return;
+
             // 搜索监听
             const searchInput = document.getElementById('libSearchInput');
             if (searchInput) {
@@ -1002,6 +1013,10 @@
             if (delBtn) {
                 delBtn.addEventListener('click', confirmDeleteLibraryImage);
             }
+
+            // 标记已设置
+            window.__libListenersSetup = true;
+            console.log('✅ 素材库事件监听器初始化完成 (单次有效)');
         }
 
         function renderLibCategories() {
@@ -1179,12 +1194,17 @@
                 return;
             }
 
-            // 🎯 全力阻断：强制使用原生阻塞式 confirm
-            // 如果环境被注入了异步 Polyfill，显式通过异步等待还原同步感
-            const confirmed = await window.confirm('确定要从素材库中永久删除这个素材吗？\n该操作不可撤销。');
+            // 🎯 全力阻断：使用自定义高级对话框
+            const confirmed = await window.showDialog({
+                title: '删除确认',
+                content: '确定要从素材库中永久删除这个素材吗？\n该操作不可撤销。',
+                type: 'warning',
+                okText: '确定删除',
+                cancelText: '取消'
+            });
 
             // 只有真正在弹窗点击了“确定”（返回 true）才继续
-            if (confirmed !== true) {
+            if (!confirmed) {
                 console.log('🚫 用户取消了删除');
                 return;
             }
@@ -1299,8 +1319,15 @@
             showNotification('配置已保存', 'success');
         }
 
-        function resetTemplateConfig() {
-            if (confirm('确定清空所有配置？')) {
+        async function resetTemplateConfig() {
+            const confirmed = await window.showDialog({
+                title: '重置确认',
+                content: '确定清空所有配置？此操作无法撤销。',
+                type: 'warning',
+                okText: '确定清空',
+                cancelText: '取消'
+            });
+            if (confirmed) {
                 document.querySelectorAll('#template-tab input, #template-tab textarea').forEach(i => i.value = '');
                 saveTemplateConfig();
             }
@@ -1610,8 +1637,15 @@
             }
         }
 
-        function deleteHistoryItem(data) {
-            if (!confirm('确定从历史记录中移除这张图片吗？')) return;
+        async function deleteHistoryItem(data) {
+            const confirmed = await window.showDialog({
+                title: '移除确认',
+                content: '确定从历史记录中移除这张图片吗？',
+                type: 'warning',
+                okText: '确定移除',
+                cancelText: '取消'
+            });
+            if (!confirmed) return;
 
             let history = [];
             try {
@@ -1738,8 +1772,14 @@
             display.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit; line-height: 1.6;">${doc.content}</pre>`;
         }
 
-        function addKnowledgeItem() {
-            const title = prompt('输入文档标题:');
+        async function addKnowledgeItem() {
+            const title = await showDialog({
+                title: '新建文档',
+                content: '请输入文档标题：',
+                isPrompt: true,
+                placeholder: '例如：科室介绍',
+                type: 'info'
+            });
             if (!title) return;
 
             const newDoc = {
@@ -1757,13 +1797,9 @@
             selectDocument(newDoc.id);
         }
 
-        function editCurrentDoc() {
+        async function editCurrentDoc() {
             if (!currentDocumentId) return;
             const doc = knowledgeDocuments.find(d => d.id === currentDocumentId);
-            const newContent = prompt('编辑内容 (简单文本编辑):', doc.content);
-            // Note: For a real app, we'd swap the div with a textarea.
-            // For this refactor, let's do a simple textarea swap in place
-
             const display = document.getElementById('contentDisplay');
             display.innerHTML = '';
 
@@ -1788,8 +1824,15 @@
             textarea.focus();
         }
 
-        function deleteCurrentDoc() {
-            if (!confirm('确定删除?')) return;
+        async function deleteCurrentDoc() {
+            const confirmed = await showDialog({
+                title: '删除确认',
+                content: '确定要删除当前文档吗？此操作不可撤销。',
+                type: 'warning',
+                okText: '确定删除',
+                cancelText: '取消'
+            });
+            if (!confirmed) return;
             knowledgeDocuments = knowledgeDocuments.filter(d => d.id !== currentDocumentId);
             filteredDocuments = [...knowledgeDocuments];
             saveDocumentsToStorage();
@@ -1848,13 +1891,7 @@
             a.click();
         }
 
-        function showNotification(msg, type = 'info') {
-            const div = document.createElement('div');
-            div.className = `notification ${type}`;
-            div.textContent = msg;
-            document.body.appendChild(div);
-            setTimeout(() => div.remove(), 3000);
-        }
+        // showNotification is now provided by utils.js
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
@@ -1878,6 +1915,7 @@
         });
 
     </script>
+    <script src="../js/utils.js"></script>
     <script src="../js/image-proxy.js"></script>
 </body>
 

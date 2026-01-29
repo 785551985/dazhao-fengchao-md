@@ -181,11 +181,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (debugBtn) {
         debugBtn.addEventListener('click', async () => {
             if (!currentSceneStr) {
-                alert('二维码尚未生成，请稍候...');
+                window.showNotification('二维码尚未生成，请稍候...', 'warning');
                 return;
             }
 
-            if (confirm('确定要模拟微信扫码成功吗？\n(仅用于本地开发测试)')) {
+            const confirmed = await window.showDialog({
+                title: '测试确认',
+                content: '确定要模拟微信扫码成功吗？\n(仅用于本地开发测试)',
+                type: 'info',
+                okText: '确定模拟',
+                cancelText: '取消'
+            });
+
+            if (confirmed) {
                 try {
                     const xml = `<xml><ToUserName><![CDATA[gh_debug]]></ToUserName><FromUserName><![CDATA[o_debug_${Date.now()}]]></FromUserName><CreateTime>${Math.floor(Date.now() / 1000)}</CreateTime><MsgType><![CDATA[event]]></MsgType><Event><![CDATA[SCAN]]></Event><EventKey><![CDATA[${currentSceneStr}]]></EventKey></xml>`;
 
@@ -196,9 +204,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     });
 
                     console.log('模拟回调发送成功');
-                    // Notification handled by polling
                 } catch (e) {
-                    alert('发送模拟请求失败: ' + e.message);
+                    window.showNotification('发送模拟请求失败: ' + e.message, 'error');
                 }
             }
         });
