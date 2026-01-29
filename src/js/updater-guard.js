@@ -27,13 +27,10 @@ class UpdaterGuard {
 
                 // 此处我们假定 update 对象在未来会包含 .critical 字段，
                 // 或者简单解析 notes
-                const isCritical = update.body && update.body.includes('[CRITICAL]');
-
-                if (isCritical) {
-                    this.showBlockingModal(update);
-                } else {
-                    this.showOptionalNotification(update);
-                }
+                // 强制更新策略：只要发现新版本，必须强制更新
+                // 不再区分 notify 或 modal，统一使用 BlockingModal
+                console.log('强制更新策略生效: Blocking usage');
+                this.showBlockingModal(update);
             } else {
                 console.log('当前已是最新版本');
             }
