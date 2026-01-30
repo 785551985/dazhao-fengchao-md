@@ -46,6 +46,7 @@
             "icons/icon.ico"
         ],
         "resources": [
+            "resources/example.md",
             "../docs/安装说明.txt"
         ],
         "copyright": "© 2026 大招科技. All rights reserved.",
