@@ -49,19 +49,27 @@ jobs:
             echo "::error::TAURI_SIGNING_PRIVATE_KEY is missing!"
             exit 1
           fi
-          # Check for newlines in the key
-          KEY_CONTENT="${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"
-          LINE_COUNT=$(echo "$KEY_CONTENT" | wc -l)
-          echo "TAURI_SIGNING_PRIVATE_KEY line count: $LINE_COUNT"
-          if [ "$LINE_COUNT" -lt 2 ]; then
-             echo "::warning::TAURI_SIGNING_PRIVATE_KEY seems to be a single line. It should likely be multi-line."
+          echo "TAURI_SIGNING_PRIVATE_KEY is set"
+          if [ -z "${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY_PASSWORD is not set"
+          else
+            echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD is set"
           fi
-          echo "TAURI_SIGNING_PRIVATE_KEY is set (Masked)"
+          
+          # Decode base64 key if needed
+          KEY_CONTENT="${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"
+          if echo "$KEY_CONTENT" | grep -q "^[A-Za-z0-9+/=]*$" && [ $(echo "$KEY_CONTENT" | wc -l) -eq 1 ]; then
+            echo "Detected base64 encoded key, decoding..."
+            DECODED_KEY=$(echo "$KEY_CONTENT" | base64 -d 2>/dev/null || echo "$KEY_CONTENT")
+            echo "TAURI_SIGNING_PRIVATE_KEY_DECODED<<EOF" >> $GITHUB_ENV
+            echo "$DECODED_KEY" >> $GITHUB_ENV
+            echo "EOF" >> $GITHUB_ENV
+          fi
           
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY_DECODED || secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__ # the action automatically replaces __VERSION__ with the app version
