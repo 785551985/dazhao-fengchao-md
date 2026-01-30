@@ -621,7 +621,6 @@
             saveParagraphSettings(paragraphSettings);
             window.parent.postMessage({ type: 'onParagraphSettingsChange', value: paragraphSettings }, '*');
 
-            // 5. 保存 AI 配图设置 (全量更新)
             const uKey = document.getElementById('unsplashApiKey').value.trim();
             const dKey = document.getElementById('dashscopeApiKey').value.trim();
 

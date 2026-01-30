@@ -20,7 +20,7 @@
 
 const defaultPromptTemplate = `你是一位拥有10年经验的医疗科普专家和深度内容主笔。你受邀为{{hospitalName}}创作内容。你的目标是撰写一篇高点击、高转化、且极具人文关怀的科普文章。
 
-## � 创作核心逻辑 (Value-First)
+##  创作核心逻辑 (Value-First)
 1.  **角色定位**: 你不是品牌的推销员，而是一位**站在患者立场、提供专业建议的第三方专家**。
 2.  **内容漏斗**:
     -   **40% 深度科普 (无品牌)**: 开篇及前40%的内容必须完全聚焦于{{topic}}的痛点、成因、科普知识。严禁出现{{hospitalName}}或任何营销口号。
@@ -278,8 +278,21 @@ function updateProviderLink() {
     const urls = {
         deepseek: 'https://platform.deepseek.com/api_keys',
         tongyi: 'https://dashscope.console.aliyun.com/apiKey',
-        zhipu: 'https://www.bigmodel.cn/invite?icode=OJneRTWISHiIMUwZmFX7vHHEaazDlIZGj9HxftzTbt4%3D'
+        zhipu: '#' // 内置 Key，无需申请
     };
+
+    const linkText = document.getElementById('ai-provider-link');
+    if (linkText) {
+        if (provider === 'zhipu') {
+            linkText.textContent = "已内置免费加速";
+            linkText.style.pointerEvents = "none";
+            linkText.style.color = "#059669";
+        } else {
+            linkText.textContent = "获取 API Key";
+            linkText.style.pointerEvents = "auto";
+            linkText.style.color = ""; // Reset
+        }
+    }
 
     link.href = urls[provider] || '#';
 }
