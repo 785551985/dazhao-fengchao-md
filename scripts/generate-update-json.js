@@ -70,7 +70,7 @@ const macSig = readSignature(macSigPath);
 
 if (macSig) {
     // Universal cover both archs
-    const macUrl = `${OSS_BASE_URL}/大招编辑器_${version}_universal.dmg`;
+    const macUrl = `${OSS_BASE_URL}/大招编辑器_${version}_universal.app.tar.gz`;
 
     updateData.platforms['darwin-x86_64'].signature = macSig;
     updateData.platforms['darwin-x86_64'].url = macUrl;

@@ -131,55 +131,132 @@ jobs:
         if: matrix.platform == 'windows-latest'
         shell: powershell
         run: |
-          # Dynamically search for the installer directory
-          $nsisDir = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/" -Directory -ErrorAction SilentlyContinue
-          if (-not $nsisDir) { 
-            $nsisDir = Get-ChildItem -Path "src-tauri/target/*/release/bundle/nsis/" -Directory | Select-Object -First 1
+          $ErrorActionPreference = "Stop"
+
+          $bundleDir = "src-tauri/target/release/bundle"
+          if (-not (Test-Path $bundleDir)) {
+            $bundleDirItem = Get-ChildItem -Path "src-tauri/target/*/release/bundle" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($bundleDirItem) { $bundleDir = $bundleDirItem.FullName } else { $bundleDir = $null }
           }
-          
-          if ($nsisDir) {
-             echo "Found NSIS directory: $($nsisDir.FullName)"
-             ossutil cp -r "$($nsisDir.FullName)/" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
-             
-             $sigFiles = Get-ChildItem -Path "$($nsisDir.FullName)/*.sig"
-             if ($sigFiles) {
-                 $sigPath = $sigFiles[0].FullName
-                 echo "Found Sig: $sigPath"
-                 Copy-Item $sigPath -Destination "win.sig"
-             } else {
-                 echo "Error: No signature file found in $($nsisDir.FullName)! Signing failed."
-                 exit 1
-             }
+
+          if (-not $bundleDir) {
+            echo "Error: Could not find bundle directory!"
+            ls -R src-tauri/target
+            exit 1
+          }
+
+          echo "Bundle directory: $bundleDir"
+
+          $nsisDir = Join-Path $bundleDir "nsis"
+          if (-not (Test-Path $nsisDir)) {
+            $nsisDirItem = Get-ChildItem -Path "src-tauri/target/*/release/bundle/nsis" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($nsisDirItem) { $nsisDir = $nsisDirItem.FullName } else { $nsisDir = $null }
+          }
+
+          if (-not $nsisDir) {
+            echo "Error: Could not find NSIS bundle directory!"
+            ls -R src-tauri/target
+            exit 1
+          }
+
+          echo "Found NSIS directory: $nsisDir"
+          ossutil cp -r "$nsisDir/" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+
+          $setupExe = Get-ChildItem -Path $nsisDir -File -Filter "*setup*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $setupExe) {
+            $setupExe = Get-ChildItem -Path $nsisDir -File -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+
+          $sigCandidates = Get-ChildItem -Path $bundleDir -Recurse -File -Filter "*.sig" -ErrorAction SilentlyContinue
+          $selectedSig = $null
+
+          if ($setupExe) {
+            $expectedSigPath = "$($setupExe.FullName).sig"
+            if (Test-Path $expectedSigPath) {
+              $selectedSig = Get-Item $expectedSigPath
+            }
+          }
+
+          if (-not $selectedSig) {
+            if ($sigCandidates.Count -eq 1) {
+              $selectedSig = $sigCandidates[0]
+            } elseif ($sigCandidates.Count -gt 1) {
+              echo "Error: Multiple .sig files found; can't decide which one to use."
+              $sigCandidates | ForEach-Object { echo $_.FullName }
+              exit 1
+            }
+          }
+
+          if ($selectedSig) {
+            echo "Found Sig: $($selectedSig.FullName)"
+            Copy-Item $selectedSig.FullName -Destination "win.sig"
           } else {
-             echo "Error: Could not find NSIS bundle directory!"
-             ls -R src-tauri/target
-             exit 1
+            echo "Error: No signature file found under $bundleDir! Signing failed."
+            ls -R $bundleDir
+            exit 1
           }
 
       - name: upload to aliyun (macOS)
         if: matrix.platform == 'macos-latest'
         run: |
-          # Use find to locate the DMG directory regardless of architecture subpath
-          DMG_DIR=$(find src-tauri/target -type d -path "*/release/bundle/dmg" | head -n 1)
-          
+          set -euo pipefail
+
+          VERSION=$(node -p "require('./package.json').version")
+
+          # Prefer universal-apple-darwin bundle dir (contains both installer + updater artifacts)
+          BUNDLE_DIR=$(find src-tauri/target -type d -path "*/universal-apple-darwin/release/bundle" | head -n 1)
+          if [ -z "$BUNDLE_DIR" ]; then
+            BUNDLE_DIR=$(find src-tauri/target -type d -path "*/release/bundle" | head -n 1)
+          fi
+
+          if [ -z "$BUNDLE_DIR" ]; then
+            echo "Error: Could not find bundle directory!"
+            ls -R src-tauri/target
+            exit 1
+          fi
+
+          echo "Bundle directory: $BUNDLE_DIR"
+
+          # Upload DMG (installer) if present
+          DMG_DIR=$(find "$BUNDLE_DIR" -type d -path "*/dmg" | head -n 1)
           if [ -n "$DMG_DIR" ]; then
-             echo "Found DMG directory: $DMG_DIR"
-             ls -R "$DMG_DIR"
-             ossutil cp -r "$DMG_DIR/" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
-             
-             # Locate signature
-             SIG_FILE=$(find "$DMG_DIR" -name "*.sig" | head -n 1)
-             if [ -n "$SIG_FILE" ]; then
-                echo "Found Sig: $SIG_FILE"
-                cp "$SIG_FILE" mac.sig
-             else
-                echo "Error: No signature file found in $DMG_DIR! Signing failed."
-                exit 1
-             fi
+            echo "Found DMG directory: $DMG_DIR"
+            ls -R "$DMG_DIR"
+            ossutil cp -r "$DMG_DIR/" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
           else
-             echo "Error: Could not find DMG bundle directory!"
-             ls -R src-tauri/target
-             exit 1
+            echo "Warning: DMG directory not found under $BUNDLE_DIR"
+          fi
+
+          # Tauri updater artifacts for macOS are generated as .tar.gz + .sig (not inside dmg/)
+          MAC_ARCHIVE=$(find "$BUNDLE_DIR" -type f -name "*.app.tar.gz" | head -n 1)
+          if [ -z "$MAC_ARCHIVE" ]; then
+            MAC_ARCHIVE=$(find "$BUNDLE_DIR" -type f -name "*.tar.gz" ! -name "*.sig" | head -n 1)
+          fi
+
+          if [ -z "$MAC_ARCHIVE" ]; then
+            echo "Error: Could not find macOS updater archive (*.tar.gz) under $BUNDLE_DIR"
+            ls -R "$BUNDLE_DIR"
+            exit 1
+          fi
+
+          echo "Found macOS updater archive: $MAC_ARCHIVE"
+
+          STANDARD_MAC_ARCHIVE="大招编辑器_${VERSION}_universal.app.tar.gz"
+          cp "$MAC_ARCHIVE" "$STANDARD_MAC_ARCHIVE"
+          ossutil cp "$STANDARD_MAC_ARCHIVE" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+
+          SIG_FILE="${MAC_ARCHIVE}.sig"
+          if [ ! -f "$SIG_FILE" ]; then
+            SIG_FILE=$(find "$BUNDLE_DIR" -type f -name "*.sig" | head -n 1)
+          fi
+
+          if [ -n "$SIG_FILE" ] && [ -f "$SIG_FILE" ]; then
+            echo "Found Sig: $SIG_FILE"
+            cp "$SIG_FILE" mac.sig
+          else
+            echo "Error: No signature file found under $BUNDLE_DIR! Signing failed."
+            ls -R "$BUNDLE_DIR"
+            exit 1
           fi
 
       - name: Upload Signature Artifacts
