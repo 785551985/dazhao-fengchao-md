@@ -49,8 +49,15 @@ jobs:
             echo "::error::TAURI_SIGNING_PRIVATE_KEY is missing!"
             exit 1
           fi
-          echo "TAURI_SIGNING_PRIVATE_KEY is set (Mashed)"
-
+          # Check for newlines in the key
+          KEY_CONTENT="${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"
+          LINE_COUNT=$(echo "$KEY_CONTENT" | wc -l)
+          echo "TAURI_SIGNING_PRIVATE_KEY line count: $LINE_COUNT"
+          if [ "$LINE_COUNT" -lt 2 ]; then
+             echo "::warning::TAURI_SIGNING_PRIVATE_KEY seems to be a single line. It should likely be multi-line."
+          fi
+          echo "TAURI_SIGNING_PRIVATE_KEY is set (Masked)"
+          
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
