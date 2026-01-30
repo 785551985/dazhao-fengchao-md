@@ -82,47 +82,53 @@ jobs:
         if: matrix.platform == 'windows-latest'
         shell: powershell
         run: |
-          ossutil cp -r src-tauri/target/release/bundle/nsis/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
-          # Upload .sig file to GitHub Artifacts for next job
-          $sigFiles = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.sig"
-          if ($sigFiles) {
-              $sigPath = $sigFiles[0].FullName
-              echo "Found Sig: $sigPath"
-              Copy-Item $sigPath -Destination "win.sig"
+          # Dynamically search for the installer directory
+          $nsisDir = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/" -Directory -ErrorAction SilentlyContinue
+          if (-not $nsisDir) { 
+            $nsisDir = Get-ChildItem -Path "src-tauri/target/*/release/bundle/nsis/" -Directory | Select-Object -First 1
+          }
+          
+          if ($nsisDir) {
+             echo "Found NSIS directory: $($nsisDir.FullName)"
+             ossutil cp -r "$($nsisDir.FullName)/" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+             
+             $sigFiles = Get-ChildItem -Path "$($nsisDir.FullName)/*.sig"
+             if ($sigFiles) {
+                 $sigPath = $sigFiles[0].FullName
+                 echo "Found Sig: $sigPath"
+                 Copy-Item $sigPath -Destination "win.sig"
+             } else {
+                 echo "Error: No signature file found in $($nsisDir.FullName)! Signing failed."
+                 exit 1
+             }
           } else {
-              echo "Error: No signature file found for Windows build! Signing likely failed."
-              ls -R src-tauri/target
-              exit 1
+             echo "Error: Could not find NSIS bundle directory!"
+             ls -R src-tauri/target
+             exit 1
           }
 
       - name: upload to aliyun (macOS)
         if: matrix.platform == 'macos-latest'
         run: |
-          if [ -d "src-tauri/target/universal-apple-darwin/release/bundle/dmg" ]; then
-             echo "Found universal dmg directory"
-             ls -R src-tauri/target/universal-apple-darwin/release/bundle/dmg
-             ossutil cp -r src-tauri/target/universal-apple-darwin/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
-             # Cp signature for next job
-             if ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.sig 1> /dev/null 2>&1; then
-                cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.sig mac.sig
+          # Use find to locate the DMG directory regardless of architecture subpath
+          DMG_DIR=$(find src-tauri/target -type d -path "*/release/bundle/dmg" | head -n 1)
+          
+          if [ -n "$DMG_DIR" ]; then
+             echo "Found DMG directory: $DMG_DIR"
+             ls -R "$DMG_DIR"
+             ossutil cp -r "$DMG_DIR/" oss://${{ secrets.OSS_BUCKET }}/releases/ -f
+             
+             # Locate signature
+             SIG_FILE=$(find "$DMG_DIR" -name "*.sig" | head -n 1)
+             if [ -n "$SIG_FILE" ]; then
+                echo "Found Sig: $SIG_FILE"
+                cp "$SIG_FILE" mac.sig
              else
-                echo "Error: No signature file found for universal build!"
-                ls -R src-tauri/target
-                exit 1
-             fi
-          elif [ -d "src-tauri/target/release/bundle/dmg" ]; then
-             echo "Found x86_64 dmg directory"
-             ls -R src-tauri/target/release/bundle/dmg
-             ossutil cp -r src-tauri/target/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
-             if ls src-tauri/target/release/bundle/dmg/*.sig 1> /dev/null 2>&1; then
-                cp src-tauri/target/release/bundle/dmg/*.sig mac.sig
-             else
-                echo "Error: No signature file found for x86_64 build!"
-                ls -R src-tauri/target
+                echo "Error: No signature file found in $DMG_DIR! Signing failed."
                 exit 1
              fi
           else
-             echo "Error: DMG directory not found!"
+             echo "Error: Could not find DMG bundle directory!"
              ls -R src-tauri/target
              exit 1
           fi
