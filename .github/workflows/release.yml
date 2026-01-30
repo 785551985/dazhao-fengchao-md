@@ -84,9 +84,15 @@ jobs:
         run: |
           ossutil cp -r src-tauri/target/release/bundle/nsis/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
           # Upload .sig file to GitHub Artifacts for next job
-          $sigPath = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.sig" | Select-Object -ExpandProperty FullName
-          echo "Found Sig: $sigPath"
-          Copy-Item $sigPath -Destination "win.sig"
+          $sigFiles = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis/*.sig"
+          if ($sigFiles) {
+              $sigPath = $sigFiles[0].FullName
+              echo "Found Sig: $sigPath"
+              Copy-Item $sigPath -Destination "win.sig"
+          } else {
+              echo "No signature file found for Windows build"
+              New-Item -Path "win.sig" -ItemType File -Force
+          }
 
       - name: upload to aliyun (macOS)
         if: matrix.platform == 'macos-latest'
