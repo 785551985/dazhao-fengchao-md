@@ -65,8 +65,6 @@ const defaultPromptTemplate = `你是一位拥有10年经验的医疗科普专�
     -   **格式要求**: 仅输出 Markdown 格式的正文。关键点加粗，主要章节使用 ##，子版块使用 ###。
 `;
 
-
-
 const defaultEnterprisePromptTemplate = `你是一位受邀为{{hospitalName}}撰写深度内容的特约撰稿人。你拥有敏锐的商业洞察力和卓越的文笔，能够将品牌信息丝滑地融入高价值的内容中。
 
 ## 🎯 创作核心逻辑 (Value-First)
@@ -235,7 +233,7 @@ function loadModalImageSettings() {
     }
 
     if (keyEl) {
-        const currentProvider = providerEl ? providerEl.value : (settings.provider || 'unsplash');
+        const currentProvider = providerEl ? providerEl.value : settings.provider || 'unsplash';
         keyEl.value = settings[currentProvider === 'dashscope' ? 'dashscopeKey' : 'unsplashKey'] || '';
     }
 }
@@ -353,7 +351,7 @@ async function resetPromptTemplate() {
 
     let defaultTpl = defaultPromptTemplate;
     if (style === 'xiaohongshu') {
-        defaultTpl = (mode === 'enterprise') ? defaultXiaohongshuEnterprisePromptTemplate : defaultXiaohongshuPromptTemplate;
+        defaultTpl = mode === 'enterprise' ? defaultXiaohongshuEnterprisePromptTemplate : defaultXiaohongshuPromptTemplate;
     } else if (mode === 'enterprise') {
         defaultTpl = defaultEnterprisePromptTemplate;
     }
@@ -602,8 +600,6 @@ async function testApiKey() {
 
 // 处理文章中的图片标注，自动获取相关图片
 async function processArticleImages(article) {
-
-
     // 检查是否启用快速模式
     const fastModeEnabled = document.getElementById('fast-mode-enabled')?.checked;
     if (fastModeEnabled) {
@@ -624,7 +620,6 @@ async function processArticleImages(article) {
         return article;
     }
 
-
     let processedArticle = article;
 
     // 用于跟踪已使用的图片URL，避免重复
@@ -641,7 +636,6 @@ async function processArticleImages(article) {
         const searchKeyword = parts.length > 1 ? parts[1].trim() : displayDesc; // 用于搜索的关键词
 
         try {
-
             // 优先使用 SmartImageGenerator (如果可用)
             let imageUrl;
             if (window.smartImageGenerator) {
@@ -665,9 +659,9 @@ async function processArticleImages(article) {
                 };
             } else {
                 // 如果 Unsplash 和 AI 都没找到，产生描述性的占位图而不是红叉
-                const placeholder = window.smartImageGenerator ?
-                    window.smartImageGenerator.generateSmartPlaceholder(displayDesc, i) :
-                    `https://placehold.co/800x400/e2e8f0/64748b?text=${encodeURIComponent(displayDesc.substring(0, 10))}`;
+                const placeholder = window.smartImageGenerator
+                    ? window.smartImageGenerator.generateSmartPlaceholder(displayDesc, i)
+                    : `https://placehold.co/800x400/e2e8f0/64748b?text=${encodeURIComponent(displayDesc.substring(0, 10))}`;
 
                 return {
                     fullMatch,
@@ -906,7 +900,6 @@ async function getRelatedImage(description, usedImageUrls = new Set(), imageInde
                 finalKey = finalKey.substring(10).trim();
             }
 
-
             const response = await fetch(
                 `https://api.unsplash.com/search/photos?query=${encodeURIComponent(searchKeyword)}&per_page=20&orientation=landscape&page=1`,
                 {
@@ -1033,16 +1026,16 @@ function getRelatedKnowledgeBlocks(topic = '') {
         if (!Array.isArray(docs)) return '';
 
         // 提取关键词（简单分词：根据空格和常见符号）
-        const keywords = topic.split(/[/#\s,，.。]/).filter(k => k.length >= 2);
+        const keywords = topic.split(/[/#\s,，.。]/).filter((k) => k.length >= 2);
 
         // 查找匹配的文档
-        const matchedDocs = docs.filter(doc => {
+        const matchedDocs = docs.filter((doc) => {
             const searchField = (doc.title + doc.content).toLowerCase();
-            return keywords.some(k => searchField.includes(k.toLowerCase()));
+            return keywords.some((k) => searchField.includes(k.toLowerCase()));
         });
 
         // 挑选前 2 篇最相关的（限制 Token 消耗）
-        matchedDocs.slice(0, 2).forEach(doc => {
+        matchedDocs.slice(0, 2).forEach((doc) => {
             relatedContent += `\n--- 知识库参考: 《${doc.title}》 ---\n${doc.content.substring(0, 800)}\n`;
         });
     } catch (e) {
@@ -1097,7 +1090,8 @@ function getHospitalContext(topic = '', mode = 'medical') {
     // 5. 时间背景
     const now = new Date();
     const month = now.getMonth() + 1;
-    let season = (month >= 3 && month <= 5) ? '春季' : (month >= 6 && month <= 8) ? '夏季' : (month >= 9 && month <= 11) ? '秋季' : '冬季';
+    let season =
+        month >= 3 && month <= 5 ? '春季' : month >= 6 && month <= 8 ? '夏季' : month >= 9 && month <= 11 ? '秋季' : '冬季';
     context += `\n[时令背景] 当前为${season}\n`;
 
     return context.trim();
@@ -1119,7 +1113,6 @@ function generatePrompt() {
     const requirements = requirementsInput ? requirementsInput.value : '';
     const mode = modeInput ? modeInput.value : 'medical';
 
-
     if (!topic.trim()) {
         showNotification('请输入文章主题', 'error');
         return null;
@@ -1129,46 +1122,46 @@ function generatePrompt() {
     const roleSettings = {
         medical: {
             professional: {
-                role: "资深三甲主任医师",
-                tone: "权威、严谨、客观",
-                emoji: "严禁使用"
+                role: '资深三甲主任医师',
+                tone: '权威、严谨、客观',
+                emoji: '严禁使用'
             },
             warm: {
-                role: "热心医生朋友",
-                tone: "温暖、亲切、共情",
-                emoji: "适量使用 (💛, 🌿, 💪, 🍵)"
+                role: '热心医生朋友',
+                tone: '温暖、亲切、共情',
+                emoji: '适量使用 (💛, 🌿, 💪, 🍵)'
             },
             energetic: {
-                role: "网红科普医生",
-                tone: "生动、活泼、有趣",
-                emoji: "丰富使用 (🚨, 💡, 🔥, 👇)"
+                role: '网红科普医生',
+                tone: '生动、活泼、有趣',
+                emoji: '丰富使用 (🚨, 💡, 🔥, 👇)'
             },
             xiaohongshu: {
-                role: "医疗KOC",
-                tone: "种草/避坑风格",
-                emoji: "高浓度"
+                role: '医疗KOC',
+                tone: '种草/避坑风格',
+                emoji: '高浓度'
             }
         },
         enterprise: {
             professional: {
-                role: "资深行业专家/企业高管",
-                tone: "专业、商务、睿智",
-                emoji: "严禁使用"
+                role: '资深行业专家/企业高管',
+                tone: '专业、商务、睿智',
+                emoji: '严禁使用'
             },
             warm: {
-                role: "品牌贴心顾问",
-                tone: "真诚、服务导向、温暖",
-                emoji: "适量使用 (🌟, 🤝, ✨, ✅)"
+                role: '品牌贴心顾问',
+                tone: '真诚、服务导向、温暖',
+                emoji: '适量使用 (🌟, 🤝, ✨, ✅)'
             },
             energetic: {
-                role: "新媒体运营官",
-                tone: "年轻化、有网感、充满活力",
-                emoji: "丰富使用 (🚀, 💥, 🎉, 🔥)"
+                role: '新媒体运营官',
+                tone: '年轻化、有网感、充满活力',
+                emoji: '丰富使用 (🚀, 💥, 🎉, 🔥)'
             },
             xiaohongshu: {
-                role: "好物体验官/生活博主",
-                tone: "种草/分享风格",
-                emoji: "高浓度"
+                role: '好物体验官/生活博主',
+                tone: '种草/分享风格',
+                emoji: '高浓度'
             }
         }
     };
@@ -1252,8 +1245,6 @@ function generatePrompt() {
 // 调用DeepSeek API
 async function callDeepSeek(prompt, apiKey) {
     try {
-
-
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -1273,8 +1264,6 @@ async function callDeepSeek(prompt, apiKey) {
                 stream: false
             })
         });
-
-
 
         if (!response.ok) {
             let errorMessage = `HTTP ${response.status}`;
@@ -1379,7 +1368,7 @@ async function callTongyi(prompt, apiKey) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
+            Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
             model: 'qwen-plus',
@@ -1412,7 +1401,7 @@ async function callZhipu(prompt, apiKey) {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
+            Authorization: `Bearer ${apiKey}`
         },
         body: JSON.stringify({
             model: 'glm-4',
@@ -1468,7 +1457,6 @@ async function callOllama(prompt) {
 // 生成文章主函数
 // 生成文章核心逻辑（不论是直接生成、预览还是复制都共用此逻辑）
 async function generateAiContentCore(loadingMessage = '🚀 正在后台为您创作内容...') {
-
     // 1. 企业模式下的强制资料检查
     const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
     // 检查模式：企业模式 或 医疗模式
@@ -1517,12 +1505,8 @@ async function generateAiContentCore(loadingMessage = '🚀 正在后台为您�
         return null;
     }
 
-
-
     const provider = document.getElementById('ai-provider').value;
     const apiKey = document.getElementById('ai-api-key').value;
-
-
 
     // 验证API密钥
     if (provider !== 'local' && !apiKey.trim()) {
@@ -1605,7 +1589,6 @@ async function generateAiContentCore(loadingMessage = '🚀 正在后台为您�
         }
 
         return finalArticle;
-
     } catch (error) {
         console.error('生成核心流程失败:', error);
         let errorMessage = error.message;

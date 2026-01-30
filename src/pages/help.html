@@ -1,242 +1,239 @@
 <!doctype html>
 <html lang="zh">
-
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>使用指南</title>
-    <link rel="stylesheet" href="../css/variables.css">
-    <style>
-        :root {
-            --sidebar-width: 200px;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            display: flex;
-            height: 100vh;
-            background-color: var(--color-background);
-            font-family: var(--font-family);
-            color: var(--color-text);
-            overflow: hidden;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: var(--sidebar-width);
-            background-color: var(--color-surface);
-            padding: 24px 12px;
-            border-right: 1px solid var(--color-border);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .nav-item {
-            padding: 10px 12px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--color-text-muted);
-            border-radius: var(--radius-md);
-            transition: all 0.2s;
-            user-select: none;
-        }
-
-        .nav-item:hover {
-            background: rgba(0, 0, 0, 0.03);
-            color: var(--color-text);
-        }
-
-        .nav-item.active {
-            background-color: rgba(8, 145, 178, 0.1);
-            color: var(--color-primary);
-            font-weight: 600;
-        }
-
-        /* Content Area */
-        .content {
-            flex: 1;
-            padding: 40px 60px;
-            overflow-y: auto;
-            background: var(--color-surface);
-        }
-
-        .markdown-body {
-            max-width: 720px;
-            margin: 0 auto;
-            line-height: 1.6;
-            font-size: 15px;
-        }
-
-        .markdown-body h1 {
-            font-size: 24px;
-            margin-bottom: 24px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--color-border);
-            color: var(--color-text);
-        }
-
-        .markdown-body h2 {
-            font-size: 20px;
-            margin: 32px 0 16px;
-            color: var(--color-text);
-        }
-
-        .markdown-body p {
-            margin-bottom: 16px;
-            color: #4b5563;
-        }
-
-        .markdown-body ul,
-        .markdown-body ol {
-            margin-bottom: 16px;
-            padding-left: 20px;
-        }
-
-        .markdown-body li {
-            margin-bottom: 8px;
-            color: #4b5563;
-        }
-
-        .markdown-body code {
-            background: #f1f5f9;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: var(--font-mono);
-            font-size: 0.9em;
-        }
-
-        .markdown-body hr {
-            margin: 32px 0;
-            border: 0;
-            border-top: 1px solid var(--color-border);
-        }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="sidebar">
-        <div class="nav-item active" onclick="loadDoc('index', this)">快速入门</div>
-        <div class="nav-item" onclick="loadDoc('system-requirements', this)">💾 系统要求</div>
-        <div class="nav-item" onclick="loadDoc('general-guide', this)">通用/企业指南</div>
-        <div class="nav-item" onclick="loadDoc('image-host', this)">图床配置</div>
-        <div class="nav-item" onclick="loadDoc('codeblock', this)">代码美化</div>
-        <div class="nav-item" onclick="loadDoc('themes', this)">主题配置</div>
-        <div class="nav-item" onclick="loadDoc('footnotes', this)">脚注转换</div>
-        <div class="nav-item" onclick="loadDoc('ai-writer', this)">AI 创作助手</div>
-    </div>
-
-    <div class="content">
-        <div id="doc-content" class="markdown-body">
-            正在加载文档...
-        </div>
-    </div>
-
-    <script src="../lib/marked/marked.min.js"></script>
-    <script src="../js/utils.js"></script>
-    <script>
-        const { resolveResource } = window.__TAURI__ ? window.__TAURI__.path : { resolveResource: null };
-
-        async function loadDoc(name, element) {
-            // UI state
-            if (element) {
-                document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-                element.classList.add('active');
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>使用指南</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <style>
+            :root {
+                --sidebar-width: 200px;
             }
 
-            const contentEl = document.getElementById('doc-content');
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
 
-            try {
-                let markdownContent = '';
+            body {
+                display: flex;
+                height: 100vh;
+                background-color: var(--color-background);
+                font-family: var(--font-family);
+                color: var(--color-text);
+                overflow: hidden;
+            }
 
-                // 优先尝试从前端静态资源目录获取 (这种方式在开发和打包模式下都更可靠)
-                try {
-                    const response = await fetch(`../resources/docs/${name}.md`);
-                    if (response.ok) {
-                        markdownContent = await response.text();
-                    } else {
-                        throw new Error(`HTTP ${response.status}`);
-                    }
-                } catch (fetchError) {
-                    console.warn('Fetch failed, trying Tauri Resource fallback:', fetchError);
-                    // 如果 fetch 失败且在 Tauri 环境中，尝试从系统资源加载
-                    if (window.__TAURI__) {
-                        const { resolveResource } = window.__TAURI__.path;
-                        const path = await resolveResource(`resources/docs/${name}.md`);
-                        markdownContent = await window.__TAURI__.fs.readTextFile(path);
-                    } else {
-                        throw fetchError;
-                    }
+            /* Sidebar */
+            .sidebar {
+                width: var(--sidebar-width);
+                background-color: var(--color-surface);
+                padding: 24px 12px;
+                border-right: 1px solid var(--color-border);
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .nav-item {
+                padding: 10px 12px;
+                cursor: pointer;
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--color-text-muted);
+                border-radius: var(--radius-md);
+                transition: all 0.2s;
+                user-select: none;
+            }
+
+            .nav-item:hover {
+                background: rgba(0, 0, 0, 0.03);
+                color: var(--color-text);
+            }
+
+            .nav-item.active {
+                background-color: rgba(8, 145, 178, 0.1);
+                color: var(--color-primary);
+                font-weight: 600;
+            }
+
+            /* Content Area */
+            .content {
+                flex: 1;
+                padding: 40px 60px;
+                overflow-y: auto;
+                background: var(--color-surface);
+            }
+
+            .markdown-body {
+                max-width: 720px;
+                margin: 0 auto;
+                line-height: 1.6;
+                font-size: 15px;
+            }
+
+            .markdown-body h1 {
+                font-size: 24px;
+                margin-bottom: 24px;
+                padding-bottom: 12px;
+                border-bottom: 1px solid var(--color-border);
+                color: var(--color-text);
+            }
+
+            .markdown-body h2 {
+                font-size: 20px;
+                margin: 32px 0 16px;
+                color: var(--color-text);
+            }
+
+            .markdown-body p {
+                margin-bottom: 16px;
+                color: #4b5563;
+            }
+
+            .markdown-body ul,
+            .markdown-body ol {
+                margin-bottom: 16px;
+                padding-left: 20px;
+            }
+
+            .markdown-body li {
+                margin-bottom: 8px;
+                color: #4b5563;
+            }
+
+            .markdown-body code {
+                background: #f1f5f9;
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-family: var(--font-mono);
+                font-size: 0.9em;
+            }
+
+            .markdown-body hr {
+                margin: 32px 0;
+                border: 0;
+                border-top: 1px solid var(--color-border);
+            }
+
+            /* Scrollbar */
+            ::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 3px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="sidebar">
+            <div class="nav-item active" onclick="loadDoc('index', this)">快速入门</div>
+            <div class="nav-item" onclick="loadDoc('system-requirements', this)">💾 系统要求</div>
+            <div class="nav-item" onclick="loadDoc('general-guide', this)">通用/企业指南</div>
+            <div class="nav-item" onclick="loadDoc('image-host', this)">图床配置</div>
+            <div class="nav-item" onclick="loadDoc('codeblock', this)">代码美化</div>
+            <div class="nav-item" onclick="loadDoc('themes', this)">主题配置</div>
+            <div class="nav-item" onclick="loadDoc('footnotes', this)">脚注转换</div>
+            <div class="nav-item" onclick="loadDoc('ai-writer', this)">AI 创作助手</div>
+        </div>
+
+        <div class="content">
+            <div id="doc-content" class="markdown-body">正在加载文档...</div>
+        </div>
+
+        <script src="../lib/marked/marked.min.js"></script>
+        <script src="../js/utils.js"></script>
+        <script>
+            const { resolveResource } = window.__TAURI__ ? window.__TAURI__.path : { resolveResource: null };
+
+            async function loadDoc(name, element) {
+                // UI state
+                if (element) {
+                    document.querySelectorAll('.nav-item').forEach((item) => item.classList.remove('active'));
+                    element.classList.add('active');
                 }
 
-                if (markdownContent) {
-                    // pre-process for GFM alerts
-                    // Syntax: > [!NOTE] content...
-                    const alertRegex = /^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*?)(?=(\n>|$))/gim;
+                const contentEl = document.getElementById('doc-content');
 
-                    // Simple regex replacement is tricky for multi-line blockquotes because marked needs to parse the markdown inside.
-                    // Better approach: Let marked parse first, then post-process OR use a tokenizer.
-                    // But for simplicity with current setup, we can replace the specific syntax with HTML *before* parsing, 
-                    // provided we handle the markdown inside carefully. 
-                    // Actually, modifying the blockquote renderer is safer.
+                try {
+                    let markdownContent = '';
 
-                    const renderer = new marked.Renderer();
+                    // 优先尝试从前端静态资源目录获取 (这种方式在开发和打包模式下都更可靠)
+                    try {
+                        const response = await fetch(`../resources/docs/${name}.md`);
+                        if (response.ok) {
+                            markdownContent = await response.text();
+                        } else {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                    } catch (fetchError) {
+                        console.warn('Fetch failed, trying Tauri Resource fallback:', fetchError);
+                        // 如果 fetch 失败且在 Tauri 环境中，尝试从系统资源加载
+                        if (window.__TAURI__) {
+                            const { resolveResource } = window.__TAURI__.path;
+                            const path = await resolveResource(`resources/docs/${name}.md`);
+                            markdownContent = await window.__TAURI__.fs.readTextFile(path);
+                        } else {
+                            throw fetchError;
+                        }
+                    }
 
-                    // Custom Blockquote Renderer for Alerts
-                    renderer.blockquote = function (token) {
-                        // Marked v14 passes a token object, not a string. 
-                        // We need to parse the inner tokens to get the HTML content.
-                        const quote = this.parser.parse(token.tokens);
+                    if (markdownContent) {
+                        // pre-process for GFM alerts
+                        // Syntax: > [!NOTE] content...
+                        const alertRegex = /^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(.*?)(?=(\n>|$))/gim;
 
-                        const cleanQuote = quote.replace(/<p>|<\/p>/g, '').trim();
-                        const match = cleanQuote.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
+                        // Simple regex replacement is tricky for multi-line blockquotes because marked needs to parse the markdown inside.
+                        // Better approach: Let marked parse first, then post-process OR use a tokenizer.
+                        // But for simplicity with current setup, we can replace the specific syntax with HTML *before* parsing,
+                        // provided we handle the markdown inside carefully.
+                        // Actually, modifying the blockquote renderer is safer.
 
-                        if (match) {
-                            const type = match[1].toUpperCase();
-                            const content = quote.replace(`<p>[!${type}]`, '<p>').replace(`[!${type}]`, ''); // Remove the tag
+                        const renderer = new marked.Renderer();
 
-                            const icons = {
-                                NOTE: '<span style="margin-right:8px">ℹ️</span>',
-                                TIP: '<span style="margin-right:8px">💡</span>',
-                                IMPORTANT: '<span style="margin-right:8px">💜</span>',
-                                WARNING: '<span style="margin-right:8px">⚠️</span>',
-                                CAUTION: '<span style="margin-right:8px">🚨</span>'
-                            };
+                        // Custom Blockquote Renderer for Alerts
+                        renderer.blockquote = function (token) {
+                            // Marked v14 passes a token object, not a string.
+                            // We need to parse the inner tokens to get the HTML content.
+                            const quote = this.parser.parse(token.tokens);
 
-                            const colors = {
-                                NOTE: { bg: '#eff6ff', border: '#3b82f6', text: '#1e3a8a' },
-                                TIP: { bg: '#f0fdf4', border: '#22c55e', text: '#14532d' },
-                                IMPORTANT: { bg: '#f5f3ff', border: '#8b5cf6', text: '#4c1d95' },
-                                WARNING: { bg: '#fffbeb', border: '#f59e0b', text: '#78350f' },
-                                CAUTION: { bg: '#fef2f2', border: '#ef4444', text: '#7f1d1d' }
-                            };
+                            const cleanQuote = quote.replace(/<p>|<\/p>/g, '').trim();
+                            const match = cleanQuote.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
 
-                            const style = colors[type];
-                            return `
+                            if (match) {
+                                const type = match[1].toUpperCase();
+                                const content = quote.replace(`<p>[!${type}]`, '<p>').replace(`[!${type}]`, ''); // Remove the tag
+
+                                const icons = {
+                                    NOTE: '<span style="margin-right:8px">ℹ️</span>',
+                                    TIP: '<span style="margin-right:8px">💡</span>',
+                                    IMPORTANT: '<span style="margin-right:8px">💜</span>',
+                                    WARNING: '<span style="margin-right:8px">⚠️</span>',
+                                    CAUTION: '<span style="margin-right:8px">🚨</span>'
+                                };
+
+                                const colors = {
+                                    NOTE: { bg: '#eff6ff', border: '#3b82f6', text: '#1e3a8a' },
+                                    TIP: { bg: '#f0fdf4', border: '#22c55e', text: '#14532d' },
+                                    IMPORTANT: { bg: '#f5f3ff', border: '#8b5cf6', text: '#4c1d95' },
+                                    WARNING: { bg: '#fffbeb', border: '#f59e0b', text: '#78350f' },
+                                    CAUTION: { bg: '#fef2f2', border: '#ef4444', text: '#7f1d1d' }
+                                };
+
+                                const style = colors[type];
+                                return `
                                 <div style="margin: 16px 0; padding: 16px; background: ${style.bg}; border-left: 4px solid ${style.border}; border-radius: 4px; color: ${style.text};">
                                     <div style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center;">
                                         ${icons[type]}${type}
@@ -246,87 +243,86 @@
                                     </div>
                                 </div>
                             `;
-                        }
+                            }
 
-                        // Default blockquote
-                        return `<blockquote>${quote}</blockquote>`;
-                    };
+                            // Default blockquote
+                            return `<blockquote>${quote}</blockquote>`;
+                        };
 
-                    // 配置 marked 渲染器以处理图片路径
-                    // 兼容不同版本的 marked (v7+ 使用对象参数，旧版使用多参数)
-                    renderer.image = function (arg1, arg2, arg3) {
-                        let href, title, text;
-                        if (typeof arg1 === 'object' && arg1 !== null) {
-                            href = arg1.href;
-                            title = arg1.title;
-                            text = arg1.text;
-                        } else {
-                            href = arg1;
-                            title = arg2;
-                            text = arg3;
-                        }
+                        // 配置 marked 渲染器以处理图片路径
+                        // 兼容不同版本的 marked (v7+ 使用对象参数，旧版使用多参数)
+                        renderer.image = function (arg1, arg2, arg3) {
+                            let href, title, text;
+                            if (typeof arg1 === 'object' && arg1 !== null) {
+                                href = arg1.href;
+                                title = arg1.title;
+                                text = arg1.text;
+                            } else {
+                                href = arg1;
+                                title = arg2;
+                                text = arg3;
+                            }
 
-                        let finalSrc = href || '';
-                        if (typeof finalSrc === 'string' && finalSrc.startsWith('./')) {
-                            // 将相对路径转换为相对于 help.html 的路径
-                            const fileName = finalSrc.substring(2);
-                            finalSrc = encodeURI(`../resources/docs/${fileName}`);
-                        }
+                            let finalSrc = href || '';
+                            if (typeof finalSrc === 'string' && finalSrc.startsWith('./')) {
+                                // 将相对路径转换为相对于 help.html 的路径
+                                const fileName = finalSrc.substring(2);
+                                finalSrc = encodeURI(`../resources/docs/${fileName}`);
+                            }
 
-                        // 特殊处理 Logo：使其适中且清晰
-                        const isLogo = finalSrc && finalSrc.toLowerCase().includes('logo');
-                        const containerMargin = isLogo ? '12px 0 24px 0' : '24px 0';
-                        const imgStyle = isLogo
-                            ? 'max-width: 420px; max-height: 140px; object-fit: contain; display: block; margin: 0 auto;'
-                            : 'max-width: 100%; border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); display: block; margin: 0 auto;';
+                            // 特殊处理 Logo：使其适中且清晰
+                            const isLogo = finalSrc && finalSrc.toLowerCase().includes('logo');
+                            const containerMargin = isLogo ? '12px 0 24px 0' : '24px 0';
+                            const imgStyle = isLogo
+                                ? 'max-width: 420px; max-height: 140px; object-fit: contain; display: block; margin: 0 auto;'
+                                : 'max-width: 100%; border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); display: block; margin: 0 auto;';
 
-                        // 返回带有样式的图片标签
-                        return `
+                            // 返回带有样式的图片标签
+                            return `
                             <div style="margin: ${containerMargin}; text-align: center;">
                                 <img src="${finalSrc}" alt="${text || ''}" title="${title || ''}" 
                                      style="${imgStyle}">
                                 ${text && !isLogo ? `<p style="font-size: 12px; color: #94a3b8; margin-top: 8px; font-style: italic;">${text}</p>` : ''}
                             </div>
                         `;
-                    };
+                        };
 
-                    contentEl.innerHTML = marked.parse(markdownContent, { renderer: renderer });
-                } else {
-                    throw new Error('文档内容为空');
-                }
+                        contentEl.innerHTML = marked.parse(markdownContent, { renderer: renderer });
+                    } else {
+                        throw new Error('文档内容为空');
+                    }
 
-                // Scroll to top
-                document.querySelector('.content').scrollTop = 0;
-            } catch (error) {
-                console.error('Failed to load doc:', error);
-                contentEl.innerHTML = `
+                    // Scroll to top
+                    document.querySelector('.content').scrollTop = 0;
+                } catch (error) {
+                    console.error('Failed to load doc:', error);
+                    contentEl.innerHTML = `
                     <div style="padding: 24px; text-align: center;">
                         <h3 style="color: #ef4444; margin-bottom: 12px;">❌ 无法加载帮助文档</h3>
                         <p style="color: #64748b; font-size: 14px;">错误详情: ${error.message}</p>
                         <p style="color: #94a3b8; font-size: 12px; margin-top: 16px;">请尝试重新打开帮助或联系技术支持</p>
                     </div>
                 `;
-            }
-        }
-
-        // Initialize with index
-        window.addEventListener('DOMContentLoaded', () => {
-            loadDoc('index');
-
-            // Listen for window messages to load specific pages
-            window.addEventListener('message', (event) => {
-                if (event.data && event.data.type === 'LOAD_HELP_PAGE') {
-                    const page = event.data.page || 'index';
-                    const items = document.querySelectorAll('.nav-item');
-                    const targetItem = Array.from(items).find(item => {
-                        const onclick = item.getAttribute('onclick');
-                        return onclick && onclick.includes(`'${page}'`);
-                    });
-                    loadDoc(page, targetItem);
                 }
-            });
-        });
-    </script>
-</body>
+            }
 
+            // Initialize with index
+            window.addEventListener('DOMContentLoaded', () => {
+                loadDoc('index');
+
+                // Listen for window messages to load specific pages
+                window.addEventListener('message', (event) => {
+                    if (event.data && event.data.type === 'LOAD_HELP_PAGE') {
+                        const page = event.data.page || 'index';
+                        const items = document.querySelectorAll('.nav-item');
+                        const targetItem = Array.from(items).find((item) => {
+                            const onclick = item.getAttribute('onclick');
+                            return onclick && onclick.includes(`'${page}'`);
+                        });
+                        loadDoc(page, targetItem);
+                    }
+                });
+            });
+        </script>
+    </body>
 </html>

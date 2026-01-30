@@ -86,7 +86,9 @@ class SmartImageGenerator {
             try {
                 const deepseekPrompt = await this.optimizePromptWithDeepSeek(description, mode);
                 if (deepseekPrompt) optimizedDescription = deepseekPrompt;
-            } catch (error) { /* Ignore */ }
+            } catch (error) {
+                /* Ignore */
+            }
 
             const image = await this.searchDashScopeImages(optimizedDescription, dashscopeKey);
             if (image) {
@@ -105,8 +107,7 @@ class SmartImageGenerator {
     // 使用 DeepSeek 优化文生图 Prompt
     async optimizePromptWithDeepSeek(description, mode = 'medical') {
         try {
-            const deepseekKey = localStorage.getItem('ai_api_key_deepseek') ||
-                localStorage.getItem('ai_writer_api_key');
+            const deepseekKey = localStorage.getItem('ai_api_key_deepseek') || localStorage.getItem('ai_writer_api_key');
 
             if (!deepseekKey) {
                 console.log('ℹ️ 未找到 DeepSeek API Key，跳过 Prompt 优化');
@@ -128,7 +129,7 @@ class SmartImageGenerator {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${deepseekKey}`
+                    Authorization: `Bearer ${deepseekKey}`
                 },
                 body: JSON.stringify({
                     model: 'deepseek-chat',
@@ -195,8 +196,8 @@ class SmartImageGenerator {
                 url,
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
                     // 同步调用不需要 X-DashScope-Async 头部
                 },
                 body: JSON.stringify(body)
@@ -217,7 +218,7 @@ class SmartImageGenerator {
                 const content = choice.message?.content;
                 if (content && content.length > 0) {
                     // 查找 image 类型的内容
-                    const imageItem = content.find(item => item.image);
+                    const imageItem = content.find((item) => item.image);
                     if (imageItem && imageItem.image) {
                         const imageUrl = imageItem.image;
                         console.log('✅ Z-Image-Turbo 生成成功 (同步):', imageUrl);
@@ -229,7 +230,6 @@ class SmartImageGenerator {
 
             console.error('❌ 未在响应中找到图片 URL', data);
             return null;
-
         } catch (error) {
             console.error('❌ Z-Image-Turbo 异常:', error);
             return null;
@@ -310,7 +310,9 @@ class SmartImageGenerator {
             try {
                 const binary = String.fromCharCode.apply(null, imageData);
                 base64Fallback = `data:image/png;base64,${btoa(binary)}`;
-            } catch (e) { /* Ignore */ }
+            } catch (e) {
+                /* Ignore */
+            }
 
             try {
                 const uploader = new Uploader();
@@ -338,7 +340,11 @@ class SmartImageGenerator {
 
     // 兜底占位图
     generateSmartPlaceholder(description, imageIndex) {
-        const colors = [{ bg: 'eff6ff', text: '2563eb' }, { bg: 'f0fdf4', text: '16a34a' }, { bg: 'fcf2f8', text: 'ec4899' }];
+        const colors = [
+            { bg: 'eff6ff', text: '2563eb' },
+            { bg: 'f0fdf4', text: '16a34a' },
+            { bg: 'fcf2f8', text: 'ec4899' }
+        ];
         const scheme = colors[imageIndex % colors.length];
         const text = encodeURIComponent(description.substring(0, 10));
         const svg = `<svg width="800" height="400" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#${scheme.bg}"/><text x="50%" y="50%" font-family="sans-serif" font-size="24" fill="#${scheme.text}" text-anchor="middle">${decodeURIComponent(text)}</text></svg>`;

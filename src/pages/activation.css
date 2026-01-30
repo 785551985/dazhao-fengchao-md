@@ -2,18 +2,18 @@
 /* Design System: Healthcare Medical Professional */
 
 :root {
-    --color-primary: #0891B2;
-    --color-primary-dark: #0E7490;
-    --color-secondary: #22D3EE;
+    --color-primary: #0891b2;
+    --color-primary-dark: #0e7490;
+    --color-secondary: #22d3ee;
     --color-cta: #059669;
     --color-cta-hover: #047857;
-    --color-background: #ECFEFF;
-    --color-text: #164E63;
-    --color-text-muted: #64748B;
-    --color-white: #FFFFFF;
-    --color-border: #E2E8F0;
-    --color-success: #10B981;
-    --color-warning: #F59E0B;
+    --color-background: #ecfeff;
+    --color-text: #164e63;
+    --color-text-muted: #64748b;
+    --color-white: #ffffff;
+    --color-border: #e2e8f0;
+    --color-success: #10b981;
+    --color-warning: #f59e0b;
     --font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --transition-fast: 150ms ease;
     --transition-normal: 200ms ease;
@@ -422,10 +422,10 @@ body {
 /* 深色模式适配（可选） */
 @media (prefers-color-scheme: dark) {
     :root {
-        --color-background: #0F172A;
-        --color-white: #1E293B;
-        --color-text: #F1F5F9;
-        --color-text-muted: #94A3B8;
+        --color-background: #0f172a;
+        --color-white: #1e293b;
+        --color-text: #f1f5f9;
+        --color-text-muted: #94a3b8;
         --color-border: #334155;
     }
 }
@@ -489,7 +489,9 @@ body {
     justify-content: center;
     color: var(--color-text-muted);
     /* Or white if on dark brand background? */
-    transition: background 0.2s, color 0.2s;
+    transition:
+        background 0.2s,
+        color 0.2s;
     cursor: default;
     outline: none;
 }

@@ -60,7 +60,13 @@ try {
             });
 
             // Step 2: Send request
-            const { status, statusText, url, headers: responseHeaders, rid: responseRid } = await invoke('plugin:http|fetch_send', {
+            const {
+                status,
+                statusText,
+                url,
+                headers: responseHeaders,
+                rid: responseRid
+            } = await invoke('plugin:http|fetch_send', {
                 rid
             });
 
@@ -89,22 +95,24 @@ try {
                 streamChannel: `__CHANNEL__:${channel.id}`
             });
 
-            readPromise.then((bodyResult) => {
-                // If invoke returns an immediate body, queue it
-                // FIX: Commented out to prevent duplicate data if channel already sent it
-                /* if (bodyResult) {
+            readPromise
+                .then((bodyResult) => {
+                    // If invoke returns an immediate body, queue it
+                    // FIX: Commented out to prevent duplicate data if channel already sent it
+                    /* if (bodyResult) {
                     if (bodyResult instanceof ArrayBuffer && bodyResult.byteLength > 0) {
                         controller.enqueue(new Uint8Array(bodyResult));
                     } else if (Array.isArray(bodyResult) && bodyResult.length > 0) {
                         controller.enqueue(new Uint8Array(bodyResult));
                     }
                 } */
-                // Close controller when Rust side finishes (promise resolves)
-                controller.close();
-            }).catch(err => {
-                console.error('Stream read failed', err);
-                controller.error(err);
-            });
+                    // Close controller when Rust side finishes (promise resolves)
+                    controller.close();
+                })
+                .catch((err) => {
+                    console.error('Stream read failed', err);
+                    controller.error(err);
+                });
 
             // Step 4: Construct response with stream
             const res = new Response(stream, {
@@ -546,7 +554,7 @@ function saveParagraphSettings(paragraphSettings) {
 function showNotification(message, type = 'info', duration = 3000) {
     // 移除已有的相同位置通知，防止重叠
     const existingNotifications = document.querySelectorAll('.dazhao-notification');
-    existingNotifications.forEach(el => {
+    existingNotifications.forEach((el) => {
         el.style.opacity = '0';
         el.style.transform = 'translateX(20px)';
         setTimeout(() => el.remove(), 300);
@@ -692,12 +700,16 @@ function showDialog(options = {}) {
             <h3 style="margin: 0 0 16px; font-size: 20px; font-weight: 700; color: #0f172a;">${title}</h3>
             <div style="margin-bottom: 24px; font-size: 15px; color: #475569; line-height: 1.6; white-space: pre-wrap; text-align: center;">${content}</div>
             
-            ${isPrompt ? `
+            ${
+                isPrompt
+                    ? `
                 <div style="margin-bottom: 24px;">
                     <input type="text" id="dialog-input" value="${defaultValue}" placeholder="${placeholder}" 
                         style="width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px; outline: none; transition: border-color 0.2s;" />
                 </div>
-            ` : ''}
+            `
+                    : ''
+            }
 
             <div style="display: flex; gap: 12px; justify-content: center;">
                 ${isConfirm || isPrompt ? `<button id="dialog-cancel" style="padding: 10px 24px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s;">${cancelText}</button>` : ''}
@@ -708,10 +720,19 @@ function showDialog(options = {}) {
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
 
+        const close = (result) => {
+            overlay.style.opacity = '0';
+            modal.style.transform = 'scale(0.9) translateY(10px)';
+            setTimeout(() => {
+                overlay.remove();
+                resolve(result);
+            }, 300);
+        };
+
         const input = modal.querySelector('#dialog-input');
         if (input) {
-            input.onfocus = () => input.style.borderColor = accentColor;
-            input.onblur = () => input.style.borderColor = '#e2e8f0';
+            input.onfocus = () => (input.style.borderColor = accentColor);
+            input.onblur = () => (input.style.borderColor = '#e2e8f0');
             setTimeout(() => input.focus(), 100);
 
             // 回车提交
@@ -725,15 +746,6 @@ function showDialog(options = {}) {
             overlay.style.opacity = '1';
             modal.style.transform = 'scale(1) translateY(0)';
         });
-
-        const close = (result) => {
-            overlay.style.opacity = '0';
-            modal.style.transform = 'scale(0.9) translateY(10px)';
-            setTimeout(() => {
-                overlay.remove();
-                resolve(result);
-            }, 300);
-        };
 
         modal.querySelector('#dialog-ok').onclick = () => {
             if (isPrompt) {
@@ -749,9 +761,9 @@ function showDialog(options = {}) {
 
         // 按钮悬停效果
         const btns = modal.querySelectorAll('button');
-        btns.forEach(btn => {
-            btn.onmouseover = () => btn.style.transform = 'translateY(-1px)';
-            btn.onmouseout = () => btn.style.transform = 'translateY(0)';
+        btns.forEach((btn) => {
+            btn.onmouseover = () => (btn.style.transform = 'translateY(-1px)');
+            btn.onmouseout = () => (btn.style.transform = 'translateY(0)');
         });
     });
 }

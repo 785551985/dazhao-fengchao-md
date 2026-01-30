@@ -1,4 +1,3 @@
-/* global Uploader, showNotification */
 /*
  * 医院专用模板管理系统
  * 大招科技 - AI智能写作与多平台发布工具
@@ -24,7 +23,6 @@ function loadHospitalTemplate() {
     if (saved) {
         hospitalTemplate = { ...hospitalTemplate, ...JSON.parse(saved) };
         window.hospitalTemplate = hospitalTemplate; // Sync to global
-
 
         // 填充表单
         const fields = [
@@ -149,7 +147,7 @@ function generateHospitalTemplate(content = '', templateType = 'general') {
     }
 
     // === 4. 固定底部区域 ===
-    html += generateTemplateFooter(template, hospitalInfo);
+    html += generateTemplateFooter(template, hospitalInfo, templateType);
 
     return html;
 }
@@ -237,9 +235,10 @@ function generateContentArea(content) {
 // 注：知识库相关信息已简化，通用模板不再包含科室特定信息
 
 // 生成模板底部
-function generateTemplateFooter(template, hospitalInfo) {
+function generateTemplateFooter(template, hospitalInfo, templateType) {
     // 只有当有底部内容时才添加分割线
-    const hasFooterContent = template.footerContent ||
+    const hasFooterContent =
+        template.footerContent ||
         template.hospitalAddress ||
         template.hospitalPhone ||
         template.hospitalWebsite ||
@@ -259,7 +258,8 @@ function generateTemplateFooter(template, hospitalInfo) {
     } else {
         // 默认底部内容
         // 简单判断逻辑：如果传入了 templateType='enterprise' 或者 模板名称不含"院/医"且含"公司/品牌"
-        const isEnterprise = templateType === 'enterprise' ||
+        const isEnterprise =
+            templateType === 'enterprise' ||
             (template.hospitalName && !template.hospitalName.includes('院') && !template.hospitalName.includes('医'));
 
         footerHtml += `### ${isEnterprise ? '关于我们' : '联系我们'}\n\n`;
@@ -467,9 +467,9 @@ async function previewHospitalTemplate() {
                 <button onclick="window.close()" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">关闭预览</button>
             </div>
             ${previewContent
-            .replace(/\n/g, '<br>')
-            .replace(/## (.*?)<br>/g, '<h2>$1</h2>')
-            .replace(/### (.*?)<br>/g, '<h3>$1</h3>')}
+                .replace(/\n/g, '<br>')
+                .replace(/## (.*?)<br>/g, '<h2>$1</h2>')
+                .replace(/### (.*?)<br>/g, '<h3>$1</h3>')}
         </body>
         </html>
     `);
@@ -529,7 +529,7 @@ async function uploadImage(file) {
     const uploader = new Uploader();
     const result = await uploader.uploadImage(file);
     // 适配对象返回格式 {url, mediaId} 或 字符串返回格式 url
-    return (typeof result === 'object' && result.url) ? result.url : result;
+    return typeof result === 'object' && result.url ? result.url : result;
 }
 
 // 显示模板通知
@@ -679,9 +679,9 @@ function copyTemplateContent(content) {
 
 // 关闭模板复制对话框
 function closeTemplateCopyDialog() {
-    try {
+    if (typeof MicroModal !== 'undefined') {
         MicroModal.close('modal-template-copy');
-    } catch (e) { }
+    }
 }
 
 // 导出函数供其他模块使用
@@ -693,4 +693,3 @@ window.copyTemplateContent = copyTemplateContent;
 window.copyTemplateContent = copyTemplateContent;
 window.closeTemplateCopyDialog = closeTemplateCopyDialog;
 window.hospitalTemplate = hospitalTemplate; // Initial export
-

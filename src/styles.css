@@ -30,7 +30,7 @@ body {
     /* Electron/Tauri drag */
 }
 
-.titlebar>* {
+.titlebar > * {
     -webkit-app-region: no-drag;
     /* Buttons clickable */
 }
@@ -227,7 +227,9 @@ iframe {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    box-shadow:
+        0 10px 15px -3px rgba(0, 0, 0, 0.1),
+        0 4px 6px -2px rgba(0, 0, 0, 0.05);
     /* Stronger shadow */
     padding: 6px;
     position: absolute;
@@ -261,7 +263,6 @@ iframe {
     background: var(--color-background);
     color: var(--color-primary);
 }
-
 
 /* Platform Icons */
 .platform-btn {
@@ -515,7 +516,7 @@ button.modal__btn-primary:hover {
 }
 
 .generating #ai-generate-btn::before {
-    content: "";
+    content: '';
     position: absolute;
     left: 14px;
     top: 50%;
@@ -535,7 +536,7 @@ button.modal__btn-primary:hover {
 }
 
 /* Checkbox specific */
-#modal-ai-writer .checkbox-group input[type="checkbox"] {
+#modal-ai-writer .checkbox-group input[type='checkbox'] {
     width: 16px;
     height: 16px;
     margin: 0;

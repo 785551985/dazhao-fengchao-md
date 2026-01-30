@@ -12,7 +12,7 @@
     --h5-r-graphic: url('https://cdn.phycat.cn/img/mdicon/green/h5_icon.svg') no-repeat center;
     --h6-r-graphic: url('https://cdn.phycat.cn/img/mdicon/green/h6_icon.svg') no-repeat center;
 
-    /* 是否开启网格背景？1 是；0 �?*/
+    /* 是否开启网格背景？1 是；0 �?*/
     --bg-grid: 0;
 
     /* 主题颜色 */
@@ -21,7 +21,7 @@
     /* 标题主色 */
     --head-title-h2-color: #fff;
     --head-title-h2-background: linear-gradient(to right, #3db8d3, #80f7c4);
-    /* 二级标题主色，因为二级标题是背景色的，所以单独设�?*/
+    /* 二级标题主色，因为二级标题是背景色的，所以单独设�?*/
 
     --element-color: #3db8bf;
     /* 元素主色 */
@@ -30,14 +30,14 @@
     --element-color-shallow: #7aeaf0;
     /* 元素浅色 */
     --element-color-so-shallow: #7aeaf077;
-    /* 元素很浅�?*/
+    /* 元素很浅�?*/
     --element-color-soo-shallow: #7aeaf018;
     /* 元素非常浅色 */
 
     --element-color-linecode: #089ba3;
-    /* 行内代码文字�?*/
+    /* 行内代码文字�?*/
     --element-color-linecode-background: #7aeaf018;
-    /* 行内代码背景�?*/
+    /* 行内代码背景�?*/
 }
 #dazhao {
     font-size: 14px;
@@ -168,7 +168,7 @@ h6 {
     text-align: left;
 }
 #dazhao h6::before {
-    content: '�?;
+    content: '•';
     color: var(--head-title-color);
     margin-right: 7px;
     display: inline-block;

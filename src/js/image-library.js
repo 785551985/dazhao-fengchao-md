@@ -134,7 +134,7 @@ class ImageLibrary {
      * 更新图片信息
      */
     async updateImage(imageId, updates) {
-        const index = this.images.findIndex(img => img.id === imageId);
+        const index = this.images.findIndex((img) => img.id === imageId);
         if (index !== -1) {
             this.images[index] = { ...this.images[index], ...updates };
             await this.saveMetadata();
@@ -147,7 +147,7 @@ class ImageLibrary {
      * 删除图片
      */
     async deleteImage(imageId) {
-        const index = this.images.findIndex(img => img.id === imageId);
+        const index = this.images.findIndex((img) => img.id === imageId);
         if (index !== -1) {
             this.images.splice(index, 1);
             await this.saveMetadata();
@@ -165,11 +165,11 @@ class ImageLibrary {
         }
 
         const lowerQuery = query.toLowerCase();
-        return this.images.filter(image => {
+        return this.images.filter((image) => {
             return (
                 image.filename.toLowerCase().includes(lowerQuery) ||
                 image.description.toLowerCase().includes(lowerQuery) ||
-                image.tags.some(tag => tag.toLowerCase().includes(lowerQuery))
+                image.tags.some((tag) => tag.toLowerCase().includes(lowerQuery))
             );
         });
     }
@@ -178,7 +178,7 @@ class ImageLibrary {
      * 按分类获取图片
      */
     getImagesByCategory(categoryId) {
-        return this.images.filter(img => img.category === categoryId);
+        return this.images.filter((img) => img.category === categoryId);
     }
 
     /**
@@ -189,12 +189,8 @@ class ImageLibrary {
             return this.images;
         }
 
-        return this.images.filter(image => {
-            return tags.some(tag =>
-                image.tags.some(imgTag =>
-                    imgTag.toLowerCase().includes(tag.toLowerCase())
-                )
-            );
+        return this.images.filter((image) => {
+            return tags.some((tag) => image.tags.some((imgTag) => imgTag.toLowerCase().includes(tag.toLowerCase())));
         });
     }
 
@@ -206,24 +202,24 @@ class ImageLibrary {
         const keywords = this.extractKeywords(description);
         const now = new Date();
 
-        const scoredImages = this.images.map(image => {
+        const scoredImages = this.images.map((image) => {
             let score = 0;
 
             // 1. 标签匹配（权重最高）
-            keywords.forEach(keyword => {
-                const matches = image.tags.filter(tag => tag.toLowerCase().includes(keyword.toLowerCase()));
+            keywords.forEach((keyword) => {
+                const matches = image.tags.filter((tag) => tag.toLowerCase().includes(keyword.toLowerCase()));
                 score += matches.length * 15; // 提高基础权重
             });
 
             // 2. 描述匹配
-            keywords.forEach(keyword => {
+            keywords.forEach((keyword) => {
                 if (image.description && image.description.toLowerCase().includes(keyword.toLowerCase())) {
                     score += 8;
                 }
             });
 
             // 3. 文件名匹配
-            keywords.forEach(keyword => {
+            keywords.forEach((keyword) => {
                 if (image.filename.toLowerCase().includes(keyword.toLowerCase())) {
                     score += 5;
                 }
@@ -234,9 +230,11 @@ class ImageLibrary {
                 const lastUsedDate = new Date(image.lastUsed);
                 const diffMinutes = (now - lastUsedDate) / (1000 * 60);
 
-                if (diffMinutes < 60) { // 1小时内使用过
+                if (diffMinutes < 60) {
+                    // 1小时内使用过
                     score -= 20; // 显著扣分，鼓励多样性
-                } else if (diffMinutes < 1440) { // 24小时内使用过
+                } else if (diffMinutes < 1440) {
+                    // 24小时内使用过
                     score -= 5;
                 }
             }
@@ -249,10 +247,10 @@ class ImageLibrary {
 
         // 按得分排序并返回前 N 个
         return scoredImages
-            .filter(item => item.score > 0)
+            .filter((item) => item.score > 0)
             .sort((a, b) => b.score - a.score)
             .slice(0, count)
-            .map(item => item.image);
+            .map((item) => item.image);
     }
 
     /**
@@ -262,14 +260,14 @@ class ImageLibrary {
         // 简单的关键词提取，移除常用词
         const stopWords = ['的', '是', '在', '和', '与', '或', '等', '了', '着', '过'];
         const words = text.split(/[\s,，、。！？]+/);
-        return words.filter(word => word.length > 1 && !stopWords.includes(word));
+        return words.filter((word) => word.length > 1 && !stopWords.includes(word));
     }
 
     /**
      * 记录图片使用
      */
     async recordUsage(imageId) {
-        const image = this.images.find(img => img.id === imageId);
+        const image = this.images.find((img) => img.id === imageId);
         if (image) {
             image.usageCount++;
             image.lastUsed = new Date().toISOString();
@@ -285,13 +283,11 @@ class ImageLibrary {
             total: this.images.length,
             byCategory: {},
             mostUsed: [...this.images].sort((a, b) => b.usageCount - a.usageCount).slice(0, 5),
-            recentlyAdded: [...this.images].sort((a, b) =>
-                new Date(b.uploadDate) - new Date(a.uploadDate)
-            ).slice(0, 5),
-            withWechatUrl: this.images.filter(img => img.wechatUrl).length
+            recentlyAdded: [...this.images].sort((a, b) => new Date(b.uploadDate) - new Date(a.uploadDate)).slice(0, 5),
+            withWechatUrl: this.images.filter((img) => img.wechatUrl).length
         };
 
-        this.categories.forEach(cat => {
+        this.categories.forEach((cat) => {
             stats.byCategory[cat.id] = this.getImagesByCategory(cat.id).length;
         });
 
@@ -317,8 +313,8 @@ class ImageLibrary {
      */
     getAllTags() {
         const tags = new Set();
-        this.images.forEach(image => {
-            image.tags.forEach(tag => tags.add(tag));
+        this.images.forEach((image) => {
+            image.tags.forEach((tag) => tags.add(tag));
         });
         return Array.from(tags).sort();
     }
@@ -381,7 +377,7 @@ class ImageLibrary {
      * 使用 DashScope 的视觉模型 (qwen-vl-plus)
      */
     async analyzeImageWithAI(imageId) {
-        const image = this.images.find(img => img.id === imageId);
+        const image = this.images.find((img) => img.id === imageId);
         if (!image) throw new Error('未找到指定的图片素材');
 
         const aiSettings = JSON.parse(localStorage.getItem('ai_image_settings') || '{}');
@@ -418,7 +414,9 @@ class ImageLibrary {
 
             // 3. 最后尝试从所有可能的 URL 下载
             if (!base64Data) {
-                const possibleUrls = [image.wechatUrl, image.thumbnail, image.localPath].filter(u => u && u.startsWith('http'));
+                const possibleUrls = [image.wechatUrl, image.thumbnail, image.localPath].filter(
+                    (u) => u && u.startsWith('http')
+                );
                 if (possibleUrls.length > 0) {
                     const remoteUrl = possibleUrls[0];
                     console.log('🌐 尝试通过远程 URL 下载:', remoteUrl);
@@ -452,7 +450,9 @@ class ImageLibrary {
                             role: 'user',
                             content: [
                                 { image: `data:image/jpeg;base64,${base64Data}` },
-                                { text: '请分析这张图片，识别其中的主要对象和场景，如果是医疗相关请标注。请以 JSON 格式输出结果：{"tags": ["标签1", "标签2", ...], "description": "一段话描述", "category": "建议分类(hospital/doctors/equipment/patients/infographics)"}' }
+                                {
+                                    text: '请分析这张图片，识别其中的主要对象和场景，如果是医疗相关请标注。请以 JSON 格式输出结果：{"tags": ["标签1", "标签2", ...], "description": "一段话描述", "category": "建议分类(hospital/doctors/equipment/patients/infographics)"}'
+                                }
                             ]
                         }
                     ]
@@ -463,7 +463,7 @@ class ImageLibrary {
                 url,
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${apiKey}`,
+                    Authorization: `Bearer ${apiKey}`,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(body)
@@ -485,7 +485,7 @@ class ImageLibrary {
             let textResult = '';
 
             if (Array.isArray(aiContent)) {
-                textResult = aiContent.find(c => c.text)?.text || '';
+                textResult = aiContent.find((c) => c.text)?.text || '';
             } else if (typeof aiContent === 'string') {
                 textResult = aiContent;
             }
@@ -504,7 +504,7 @@ class ImageLibrary {
                     let targetCategory = image.category;
                     if (result.category) {
                         const suggested = result.category.split(/[/-]/)[0].toLowerCase();
-                        if (this.categories.some(c => c.id === suggested)) {
+                        if (this.categories.some((c) => c.id === suggested)) {
                             targetCategory = suggested;
                         }
                     }

@@ -27,11 +27,11 @@ class ZImageTurboProvider {
         const size = (options.size || this.config.defaultSize).replace('x', '*');
 
         const requestBody = {
-            model: "z-image-turbo",
+            model: 'z-image-turbo',
             input: {
                 messages: [
                     {
-                        role: "user",
+                        role: 'user',
                         content: [
                             {
                                 text: prompt
@@ -52,7 +52,7 @@ class ZImageTurboProvider {
             const response = await fetch(this.config.endpoint, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${this.apiKey}`,
+                    Authorization: `Bearer ${this.apiKey}`,
                     'Content-Type': 'application/json'
                     // 注意：Python脚本没有使用 X-DashScope-Async，它是同步调用的
                 },
@@ -107,12 +107,11 @@ class ZImageTurboProvider {
                 localPath: localPath,
                 taskId: data.request_id,
                 metadata: {
-                    model: "z-image-turbo",
+                    model: 'z-image-turbo',
                     width: 1024,
                     height: 1024
                 }
             };
-
         } catch (error) {
             console.error('Z-Image-Turbo 生成失败:', error);
             throw error;

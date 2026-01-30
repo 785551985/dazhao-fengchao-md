@@ -39,7 +39,7 @@ class DeepSeekProvider {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.apiKey}`
+                    Authorization: `Bearer ${this.apiKey}`
                 },
                 body: JSON.stringify(requestBody)
             });
@@ -58,7 +58,6 @@ class DeepSeekProvider {
             }
 
             return data.choices[0].message.content;
-
         } catch (error) {
             console.error('DeepSeek API调用失败:', error);
             throw error;
@@ -90,7 +89,7 @@ class DeepSeekProvider {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.apiKey}`
+                    Authorization: `Bearer ${this.apiKey}`
                 },
                 body: JSON.stringify(requestBody)
             });
@@ -107,7 +106,7 @@ class DeepSeekProvider {
                 if (done) break;
 
                 const chunk = decoder.decode(value);
-                const lines = chunk.split('\n').filter(line => line.trim());
+                const lines = chunk.split('\n').filter((line) => line.trim());
 
                 for (const line of lines) {
                     if (line.startsWith('data: ')) {
@@ -126,7 +125,6 @@ class DeepSeekProvider {
                     }
                 }
             }
-
         } catch (error) {
             console.error('DeepSeek流式API调用失败:', error);
             throw error;

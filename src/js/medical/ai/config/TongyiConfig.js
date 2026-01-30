@@ -6,8 +6,7 @@
 
 export const TONGYI_CONFIG = {
     // API密钥
-    apiKey: typeof process !== 'undefined' ? process.env.TONGYI_API_KEY :
-        (localStorage.getItem('tongyi_api_key') || ''),
+    apiKey: typeof process !== 'undefined' ? process.env.TONGYI_API_KEY : localStorage.getItem('tongyi_api_key') || '',
 
     // API端点
     endpoint: 'https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis',
@@ -21,8 +20,8 @@ export const TONGYI_CONFIG = {
     defaultStyle: '<auto>', // 可选: <auto>, <3d cartoon>, <anime>, <oil painting>, <watercolor>, <sketch>, <chinese painting>, <flat illustration>
 
     // 轮询配置
-    pollInterval: 2000,    // 2秒检查一次
-    maxPollAttempts: 30,   // 最多等待60秒
+    pollInterval: 2000, // 2秒检查一次
+    maxPollAttempts: 30, // 最多等待60秒
 
     // 成本追踪
     costPerImage: 0.12 // ¥0.12 per image

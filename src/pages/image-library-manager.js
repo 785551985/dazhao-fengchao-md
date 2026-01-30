@@ -73,12 +73,16 @@ function renderCategories() {
         </div>
     `;
 
-    const categoryChips = categories.map(cat => `
+    const categoryChips = categories
+        .map(
+            (cat) => `
         <div class="category-chip ${currentFilter === cat.id ? 'active' : ''}" 
              onclick="filterByCategory('${cat.id}')">
             ${cat.icon} ${cat.name}
         </div>
-    `).join('');
+    `
+        )
+        .join('');
 
     container.innerHTML = allChip + categoryChips;
 }
@@ -140,7 +144,10 @@ async function renderGallery(searchQuery = '') {
             <div class="image-info">
                 <h4>${image.filename}</h4>
                 <div class="image-tags">
-                    ${image.tags.slice(0, 3).map(tag => `<span class="tag">${tag}</span>`).join('')}
+                    ${image.tags
+                        .slice(0, 3)
+                        .map((tag) => `<span class="tag">${tag}</span>`)
+                        .join('')}
                 </div>
                 <div class="image-meta">
                     <span>${image.wechatUrl ? '✅ 已同步微信' : '⏳ 待同步'}</span>
@@ -162,9 +169,7 @@ function updateStatistics() {
 
     // 计算本月新增
     const thisMonth = new Date().toISOString().slice(0, 7);
-    const monthlyCount = window.imageLibrary.images.filter(img =>
-        img.uploadDate.startsWith(thisMonth)
-    ).length;
+    const monthlyCount = window.imageLibrary.images.filter((img) => img.uploadDate.startsWith(thisMonth)).length;
     document.getElementById('monthlyCount').textContent = monthlyCount;
 }
 
@@ -272,7 +277,7 @@ async function uploadToWechat(file) {
  */
 async function showImageDetail(imageId) {
     currentImageId = imageId;
-    const image = window.imageLibrary.images.find(img => img.id === imageId);
+    const image = window.imageLibrary.images.find((img) => img.id === imageId);
     if (!image) return;
 
     // 🎯 动态获取预览图
@@ -291,9 +296,9 @@ async function showImageDetail(imageId) {
     // 填充分类选项
     const categorySelect = document.getElementById('detailCategory');
     const categories = window.imageLibrary.getCategories();
-    categorySelect.innerHTML = categories.map(cat =>
-        `<option value="${cat.id}" ${cat.id === image.category ? 'selected' : ''}>${cat.name}</option>`
-    ).join('');
+    categorySelect.innerHTML = categories
+        .map((cat) => `<option value="${cat.id}" ${cat.id === image.category ? 'selected' : ''}>${cat.name}</option>`)
+        .join('');
 
     document.getElementById('imageDetailModal').classList.add('active');
 }
@@ -313,7 +318,7 @@ async function runAIRecognition() {
         const result = await window.imageLibrary.analyzeImageWithAI(currentImageId);
         if (result) {
             // 刷新详情页显示
-            const image = window.imageLibrary.images.find(img => img.id === currentImageId);
+            const image = window.imageLibrary.images.find((img) => img.id === currentImageId);
             document.getElementById('detailTags').value = image.tags.join(', ');
             document.getElementById('detailDescription').value = image.description;
             document.getElementById('detailCategory').value = image.category;
@@ -343,10 +348,11 @@ function closeImageDetail() {
 async function saveImageDetail() {
     if (!currentImageId) return;
 
-    const tags = document.getElementById('detailTags').value
-        .split(',')
-        .map(t => t.trim())
-        .filter(t => t);
+    const tags = document
+        .getElementById('detailTags')
+        .value.split(',')
+        .map((t) => t.trim())
+        .filter((t) => t);
 
     const updates = {
         category: document.getElementById('detailCategory').value,

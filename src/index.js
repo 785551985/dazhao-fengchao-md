@@ -210,7 +210,6 @@ async function onContentChange() {
 }
 
 async function onPreviewModeChange(button) {
-
     const useElement = button.querySelector('use');
     if (previewMode === 'style.css') {
         previewMode = 'desktop_style.css';
@@ -227,7 +226,6 @@ async function onPreviewModeChange(button) {
             previewMode: previewMode
         };
         iframe.contentWindow.postMessage(message, '*');
-
     }
 }
 window.onPreviewModeChange = onPreviewModeChange;
@@ -340,22 +338,28 @@ async function pushCurrentToWeChat(button) {
             title = firstHeader.innerText.trim();
             // 如果这个标题在文档的最开始部分，则将其移除
             // 注意：不要盲目移除所有标题，只移除作为“文章头”的那个
-            if (root.firstElementChild === firstHeader || (root.firstElementChild && root.firstElementChild.contains(firstHeader))) {
+            if (
+                root.firstElementChild === firstHeader ||
+                (root.firstElementChild && root.firstElementChild.contains(firstHeader))
+            ) {
                 firstHeader.remove();
             }
         } else {
             // 从纯文本内容中提取标题（跳过图片等非文本内容）
-            const lines = content.split('\n').filter(l => l.trim() !== '');
+            const lines = content.split('\n').filter((l) => l.trim() !== '');
             let foundTitle = '';
 
             for (const line of lines) {
                 const cleaned = line.replace(/[#*`]/g, '').trim();
                 // 跳过：空行、图片代码、HTML标签等
-                if (cleaned &&
-                    !cleaned.startsWith('![') &&  // 不是 Markdown 图片
-                    !cleaned.startsWith('<img') &&  // 不是 HTML 图片
-                    !cleaned.startsWith('<div') &&  // 不是 div 标签
-                    cleaned.length < 100) {  // 标题不应该太长
+                if (
+                    cleaned &&
+                    !cleaned.startsWith('![') && // 不是 Markdown 图片
+                    !cleaned.startsWith('<img') && // 不是 HTML 图片
+                    !cleaned.startsWith('<div') && // 不是 div 标签
+                    cleaned.length < 100
+                ) {
+                    // 标题不应该太长
                     foundTitle = cleaned;
                     break;
                 }
@@ -385,9 +389,7 @@ async function pushCurrentToWeChat(button) {
         for (let i = 0; i < imgs.length; i++) {
             const img = imgs[i];
             // 🔥 优先使用 data-original-src（图片代理保存的原始链接）
-            const src = img.getAttribute('data-original-src') ||
-                img.getAttribute('data-src') ||
-                img.src;
+            const src = img.getAttribute('data-original-src') || img.getAttribute('data-src') || img.src;
 
             if (!src || src.startsWith('about:')) continue;
 
@@ -500,9 +502,9 @@ async function pushCurrentToWeChat(button) {
         // 由于 index.js 在主窗口运行，dazhao-handler.js 在 iframe 中运行，
         // DOMParser 处理图片后会重新引入换行，所以需要在这里再次压缩
         let finalHtml = root.innerHTML
-            .replace(/\r?\n/g, '')       // 移除所有换行
-            .replace(/>\s+</g, '><')     // 移除标签之间空白
-            .replace(/\s{2,}/g, ' ')     // 压缩多个空格
+            .replace(/\r?\n/g, '') // 移除所有换行
+            .replace(/>\s+</g, '><') // 移除标签之间空白
+            .replace(/\s{2,}/g, ' ') // 压缩多个空格
             .trim();
 
         const mediaId = await uploader.pushToWeChatDraft(finalHtml, title, thumbMediaId);
@@ -528,7 +530,6 @@ async function pushCurrentToWeChat(button) {
         setTimeout(() => {
             useElement.setAttribute('href', '#pushIcon');
         }, 3000);
-
     } catch (error) {
         console.error('Push to WeChat Error:', error);
         showNotification(`推送失败: ${error.message}`, 'error');
@@ -608,8 +609,9 @@ async function downloadAndPrepareFile(imgSrc) {
                     method: 'GET',
                     responseType: 2, // 2 = Binary
                     headers: {
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                        'Referer': 'https://mp.weixin.qq.com/'
+                        'User-Agent':
+                            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                        Referer: 'https://mp.weixin.qq.com/'
                     }
                 });
 
@@ -664,7 +666,10 @@ async function changeTheme(theme) {
         const id = selectedTheme.replace('customTheme', '');
         customThemeContent = await getCustomThemeById(id);
     } else {
-        const theme = platform === 'gzh' ? DazhaoStyles.themes[selectedTheme.replace('gzh_', '')] : DazhaoStyles.otherThemes[selectedTheme];
+        const theme =
+            platform === 'gzh'
+                ? DazhaoStyles.themes[selectedTheme.replace('gzh_', '')]
+                : DazhaoStyles.otherThemes[selectedTheme];
         if (theme) {
             customThemeContent = await theme.getCss();
         } else {
@@ -692,7 +697,7 @@ async function changeTheme(theme) {
 function showMoreMenu() {
     const dropdown = document.getElementById('dropdown');
     dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
-    hideThemeOverlay()
+    hideThemeOverlay();
 }
 
 function showMainMenu() {
@@ -712,7 +717,7 @@ async function openSettings() {
     }
 
     MicroModal.show('modal-settings');
-    hideMenu()
+    hideMenu();
 }
 
 async function exportLongImage() {
@@ -856,9 +861,9 @@ async function loadCustomThemes() {
                 ul.appendChild(li);
             });
             const height = calcHeight(customThemes.length);
-            document.getElementById('themeOverlay').setAttribute("style", `height: ${height}px;`);
+            document.getElementById('themeOverlay').setAttribute('style', `height: ${height}px;`);
         } else {
-            document.getElementById('themeOverlay').removeAttribute("style");
+            document.getElementById('themeOverlay').removeAttribute('style');
         }
         const listItems = ul.querySelectorAll('li');
         listItems.forEach((item) => {
@@ -893,13 +898,18 @@ async function saveCustomTheme() {
     const name = themeNameInput.value || '自定义主题';
 
     if (selectedCustomTheme) {
-        await executeSql('UPDATE CustomTheme SET name = $1, content = $2, createdAt = $3 WHERE id = $4;',
-            [name, customThemeContent, new Date().toISOString(), selectedCustomTheme]
-        );
+        await executeSql('UPDATE CustomTheme SET name = $1, content = $2, createdAt = $3 WHERE id = $4;', [
+            name,
+            customThemeContent,
+            new Date().toISOString(),
+            selectedCustomTheme
+        ]);
     } else {
-        await executeSql('INSERT INTO CustomTheme (name, content, createdAt) VALUES ($1, $2, $3);',
-            [name, customThemeContent, new Date().toISOString()]
-        );
+        await executeSql('INSERT INTO CustomTheme (name, content, createdAt) VALUES ($1, $2, $3);', [
+            name,
+            customThemeContent,
+            new Date().toISOString()
+        ]);
     }
     MicroModal.close('modal-css-editor');
     await loadCustomThemes();
@@ -909,9 +919,7 @@ async function saveCustomTheme() {
 
 async function deleteCustomTheme() {
     if (selectedCustomTheme) {
-        await executeSql('DELETE FROM CustomTheme WHERE id = $1;',
-            [selectedCustomTheme]
-        );
+        await executeSql('DELETE FROM CustomTheme WHERE id = $1;', [selectedCustomTheme]);
     }
     MicroModal.close('modal-css-editor');
     await loadCustomThemes();
@@ -931,7 +939,7 @@ async function loadCustomTheme() {
                 customThemeContent = await theme.getCss();
             }
         } else {
-            const theme = DazhaoStyles.themes["default"];
+            const theme = DazhaoStyles.themes['default'];
             customThemeContent = await theme.getCss();
         }
     }
@@ -942,9 +950,7 @@ async function loadCustomTheme() {
 }
 
 async function getCustomThemeById(id) {
-    const customTheme = await querySql('SELECT * FROM CustomTheme WHERE id = $1;',
-        [id]
-    );
+    const customTheme = await querySql('SELECT * FROM CustomTheme WHERE id = $1;', [id]);
     if (customTheme && customTheme.length > 0) {
         return customTheme[0].content;
     }
@@ -975,7 +981,7 @@ async function openMarkdownFile() {
             const iframeWindow = iframe.contentWindow;
             iframeWindow.setContent(fileContent);
         } catch (error) {
-            console.error("Error reading file:", error);
+            console.error('Error reading file:', error);
             showNotification('文件读取失败: ' + error, 'error');
         }
     }
@@ -999,20 +1005,20 @@ async function openCssFile() {
             const iframeWindow = iframe.contentWindow;
             iframeWindow.loadCss(fileContent);
         } catch (error) {
-            console.error("Error reading file:", error);
+            console.error('Error reading file:', error);
             showNotification('文件读取失败: ' + error, 'error');
         }
     }
 }
 
 function calcHeight(customThemeCount) {
-    return 240 + (Math.min(customThemeCount, 20) * 25);
+    return 240 + Math.min(customThemeCount, 20) * 25;
 }
 
 async function saveSettings() {
-    const iframe = document.getElementById("settingsFrame");
+    const iframe = document.getElementById('settingsFrame');
     await iframe.contentWindow.saveSettings();
-    showNotification("保存成功", "success");
+    showNotification('保存成功', 'success');
 }
 
 function setLastArticle(content) {
@@ -1041,20 +1047,26 @@ async function openHelp(page = 'index') {
 
                 // 等待 iframe 加载完成后发送页面指令
                 const loadHandler = () => {
-                    frame.contentWindow.postMessage({
-                        type: 'LOAD_HELP_PAGE',
-                        page: page
-                    }, '*');
+                    frame.contentWindow.postMessage(
+                        {
+                            type: 'LOAD_HELP_PAGE',
+                            page: page
+                        },
+                        '*'
+                    );
                 };
 
                 frame.addEventListener('load', loadHandler, { once: true });
 
                 // 如果已经加载了，直接发送
                 if (frame.contentWindow && frame.src.includes('help.html')) {
-                    frame.contentWindow.postMessage({
-                        type: 'LOAD_HELP_PAGE',
-                        page: page
-                    }, '*');
+                    frame.contentWindow.postMessage(
+                        {
+                            type: 'LOAD_HELP_PAGE',
+                            page: page
+                        },
+                        '*'
+                    );
                 }
             }
         });
@@ -1177,10 +1189,10 @@ async function getContentForXhs(iframeWindow) {
     const temp = document.createElement('div');
     temp.innerHTML = content;
     const images = temp.querySelectorAll('img');
-    images.forEach(img => img.remove());
+    images.forEach((img) => img.remove());
     let text = temp.innerText || temp.textContent;
-    text = "✨ " + text.trim();
-    text += "\n\n#小红书 #爆款文案 #日常分享 #创作灵感";
+    text = '✨ ' + text.trim();
+    text += '\n\n#小红书 #爆款文案 #日常分享 #创作灵感';
     return text;
 }
 

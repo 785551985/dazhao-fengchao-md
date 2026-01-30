@@ -68,7 +68,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 onQRCodeExpired,
                 qrData.expire_seconds
             );
-
         } catch (error) {
             console.error('获取二维码失败:', error);
             const msg = error.message || String(error) || '未知错误';

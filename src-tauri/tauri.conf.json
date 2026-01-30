@@ -38,6 +38,7 @@
             "nsis",
             "appimage"
         ],
+        "createUpdaterArtifacts": true,
         "icon": [
             "icons/32x32.png",
             "icons/128x128.png",
@@ -67,7 +68,7 @@
                 "https://oss.ylglxt.cn/releases/update.json"
             ],
             "dialog": true,
-            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENDNUNFNTERRUY1QkQzQjEKUldTeDAxdnZIZVpjekNocnJzYW41YU12dG9kMENld3dJanpyRUdYbXhWNXpHbUxhZW1tNGFvR1QK"
+            "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ0NzQwOTJBNTlENzdEREUKUldUZWZkZFpLZ2wwUkMxK2RpZldqZDFkT05iMU85TjZxWExyWTJBM2VMSkhtbkp1b0s1Y2JXVDUK"
         }
     }
 }

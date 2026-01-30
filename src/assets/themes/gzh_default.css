@@ -1,13 +1,13 @@
 /**
- * 欢迎使用自定义主题功能，使用教程�? * https://babyno.top/posts/2024/11/wenyan-supports-customized-themes/
+ * 欢迎使用自定义主题功能，使用教程�? * https://babyno.top/posts/2024/11/wenyan-supports-customized-themes/
  */
-/* 全局属�?*/
+/* 全局属�?*/
 #dazhao {
     font-family: var(--sans-serif-font);
     line-height: 1.75;
     font-size: 16px;
 }
-/* 全局子元素属�?*/
+/* 全局子元素属�?*/
 /* 支持分组 */
 #dazhao h1,
 #dazhao h2,
@@ -28,7 +28,7 @@
 /* 斜体 */
 #dazhao p em {
 }
-/* 一级标�?*/
+/* 一级标�?*/
 #dazhao h1 {
     text-align: center;
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
@@ -50,7 +50,7 @@
     border-bottom: 1px solid #f7f7f7;
     font-weight: bold;
 }
-/* �?六级标题 */
+/* �?六级标题 */
 #dazhao h3,
 #dazhao h4,
 #dazhao h5,
@@ -86,7 +86,7 @@
     word-wrap: break-word;
     word-break: break-all;
 }
-/* 表格单元�?*/
+/* 表格单元�?*/
 #dazhao table td,
 #dazhao table th {
     font-size: 0.75em;
@@ -105,7 +105,7 @@
 #dazhao table tr:nth-child(2n) {
     background-color: #f8f8f8;
 }
-/* 引用�?*/
+/* 引用�?*/
 #dazhao blockquote {
     background: #afb8c133;
     border-left: 0.5em solid #ccc;
@@ -127,7 +127,7 @@
     padding: 4px 6px;
     font-size: 0.78em;
 }
-/* 代码块外�?*/
+/* 代码块外�?*/
 #dazhao pre {
     border-radius: 5px;
     line-height: 2;
@@ -135,7 +135,7 @@
     padding: 0.5em;
     box-shadow: rgba(0, 0, 0, 0.55) 0px 1px 5px;
 }
-/* 代码�?*/
+/* 代码�?*/
 #dazhao pre code {
     font-family: var(--monospace-font);
     display: block;
@@ -143,7 +143,7 @@
     margin: 0.5em;
     padding: 0;
 }
-/* 分割�?*/
+/* 分割�?*/
 #dazhao hr {
     border: none;
     border-top: 1px solid #ddd;
@@ -155,11 +155,11 @@
     word-wrap: break-word;
     color: #0069c2;
 }
-/* 原始链接旁脚注上�?*/
+/* 原始链接旁脚注上�?*/
 #dazhao .footnote {
     color: #0069c2;
 }
-/* 脚注�?*/
+/* 脚注�?*/
 #dazhao #footnotes p {
     display: flex;
     margin: 0;

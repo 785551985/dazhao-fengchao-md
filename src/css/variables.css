@@ -1,30 +1,30 @@
 /* Design System Variables */
 :root {
     /* Colors */
-    --color-primary: #0891B2;
+    --color-primary: #0891b2;
     /* Cyan-600 */
-    --color-primary-dark: #0E7490;
+    --color-primary-dark: #0e7490;
     /* Cyan-700 */
-    --color-secondary: #22D3EE;
+    --color-secondary: #22d3ee;
     /* Cyan-400 */
     --color-cta: #059669;
     /* Emerald-600 */
     --color-cta-hover: #047857;
     /* Emerald-700 */
-    --color-warning: #F59E0B;
+    --color-warning: #f59e0b;
     /* Amber-500 */
-    --color-error: #EF4444;
+    --color-error: #ef4444;
     /* Red-500 */
 
-    --color-background: #F8FAFC;
+    --color-background: #f8fafc;
     /* Slate-50 */
-    --color-surface: #FFFFFF;
+    --color-surface: #ffffff;
     /* White */
-    --color-text: #164E63;
+    --color-text: #164e63;
     /* Cyan-900 */
-    --color-text-muted: #64748B;
+    --color-text-muted: #64748b;
     /* Slate-500 */
-    --color-border: #E2E8F0;
+    --color-border: #e2e8f0;
     /* Slate-200 */
 
     /* Typography */
@@ -54,10 +54,10 @@
 /* Dark Mode (Optional foundation) */
 @media (prefers-color-scheme: dark) {
     :root {
-        --color-background: #0F172A;
-        --color-surface: #1E293B;
-        --color-text: #F1F5F9;
-        --color-text-muted: #94A3B8;
+        --color-background: #0f172a;
+        --color-surface: #1e293b;
+        --color-text: #f1f5f9;
+        --color-text-muted: #94a3b8;
         --color-border: #334155;
     }
 }

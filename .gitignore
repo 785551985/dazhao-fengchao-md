@@ -5,6 +5,10 @@ src-tauri/target/
 src-tauri/gen/
 src-tauri/tauri.key
 src-tauri/tauri.key.pub
+src-tauri/tauri.key.*
+src-tauri/*.key
+src-tauri/*.key.pub
+temp_key.txt
 .DS_Store
 *.log
 .env

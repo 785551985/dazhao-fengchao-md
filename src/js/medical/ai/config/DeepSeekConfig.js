@@ -6,8 +6,7 @@
 
 export const DEEPSEEK_CONFIG = {
     // API密钥 - 从环境变量或LocalStorage获取
-    apiKey: typeof process !== 'undefined' ? process.env.DEEPSEEK_API_KEY :
-        (localStorage.getItem('deepseek_api_key') || ''),
+    apiKey: typeof process !== 'undefined' ? process.env.DEEPSEEK_API_KEY : localStorage.getItem('deepseek_api_key') || '',
 
     // API端点
     endpoint: 'https://api.deepseek.com/v1/chat/completions',
@@ -17,8 +16,8 @@ export const DEEPSEEK_CONFIG = {
 
     // 默认参数
     maxTokens: 4000,
-    temperature: 0.7,  // 0-2, 越高越随机
-    topP: 0.9,        // 0-1, 核采样
+    temperature: 0.7, // 0-2, 越高越随机
+    topP: 0.9, // 0-1, 核采样
 
     // 重试配置
     maxRetries: 3,

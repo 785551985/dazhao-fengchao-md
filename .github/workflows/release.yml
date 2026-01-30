@@ -42,34 +42,59 @@ jobs:
       - name: install frontend dependencies
         run: npm install
 
-      - name: check secrets
+      - name: check and prepare secrets
         shell: bash
         run: |
           if [ -z "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" ]; then
             echo "::error::TAURI_SIGNING_PRIVATE_KEY is missing!"
             exit 1
           fi
-          echo "TAURI_SIGNING_PRIVATE_KEY is set"
-          if [ -z "${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}" ]; then
-            echo "::warning::TAURI_SIGNING_PRIVATE_KEY_PASSWORD is not set"
-          else
-            echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD is set"
-          fi
+          echo "✓ TAURI_SIGNING_PRIVATE_KEY is set"
           
-          # Decode base64 key if needed
-          KEY_CONTENT="${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"
-          if echo "$KEY_CONTENT" | grep -q "^[A-Za-z0-9+/=]*$" && [ $(echo "$KEY_CONTENT" | wc -l) -eq 1 ]; then
-            echo "Detected base64 encoded key, decoding..."
-            DECODED_KEY=$(echo "$KEY_CONTENT" | base64 -d 2>/dev/null || echo "$KEY_CONTENT")
-            echo "TAURI_SIGNING_PRIVATE_KEY_DECODED<<EOF" >> $GITHUB_ENV
-            echo "$DECODED_KEY" >> $GITHUB_ENV
-            echo "EOF" >> $GITHUB_ENV
+          if [ -z "${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY_PASSWORD is missing!"
+            exit 1
           fi
+          echo "✓ TAURI_SIGNING_PRIVATE_KEY_PASSWORD is set"
+          
+          # Tauri v2 expects TAURI_SIGNING_PRIVATE_KEY to be base64-encoded text of the whole minisign secret key file.
+          # We support two input formats in GitHub Secrets:
+          # 1) base64 (recommended)  2) raw multi-line minisign file content
+          RAW_OR_B64="${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}"
+          if echo "$RAW_OR_B64" | head -n 1 | grep -q "untrusted comment"; then
+            echo "Detected raw minisign key content; encoding to base64 for Tauri."
+            KEY_B64="$(printf "%s" "$RAW_OR_B64" | base64 | tr -d '\n')"
+          else
+            echo "Assuming TAURI_SIGNING_PRIVATE_KEY is already base64."
+            KEY_B64="$RAW_OR_B64"
+          fi
+
+          # Validate: decoded key must start with expected header and have at least 2 lines
+          DECODED="$(printf "%s" "$KEY_B64" | base64 --decode 2>/dev/null || true)"
+          if [ -z "$DECODED" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is not valid base64."
+            exit 1
+          fi
+
+          if ! echo "$DECODED" | head -n 1 | grep -q "untrusted comment"; then
+            echo "::error::Decoded key doesn't start with 'untrusted comment'."
+            exit 1
+          fi
+
+          LINE_COUNT=$(echo "$DECODED" | wc -l | tr -d ' ')
+          if [ "$LINE_COUNT" -lt 2 ]; then
+            echo "::error::Decoded key has <2 lines. It must contain the minisign header + key data."
+            exit 1
+          fi
+          echo "✓ Decoded key format looks correct"
+
+          # Export normalized base64 key for subsequent steps
+          echo "TAURI_SIGNING_PRIVATE_KEY=$KEY_B64" >> $GITHUB_ENV
           
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY_DECODED || secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__ # the action automatically replaces __VERSION__ with the app version

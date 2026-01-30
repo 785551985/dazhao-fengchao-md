@@ -1,4 +1,3 @@
-/* global getProxiedImageUrl */
 /**
  * 自动代理页面中所有微信图片（包括 iframe 内的图片）
  * 在页面加载完成后调用或通过 MutationObserver 监听 DOM 变化
@@ -99,7 +98,7 @@ function startObserverInDocument(doc) {
                     proxyImage(node);
                 } else if (node.querySelectorAll) {
                     const images = node.querySelectorAll('img[src*=".qpic.cn"], img[src*="aliyuncs.com"]');
-                    images.forEach(img => proxyImage(img));
+                    images.forEach((img) => proxyImage(img));
                 }
             });
 
@@ -157,7 +156,7 @@ function startImageProxyObserver() {
 
     // 多次快速检查，确保及时代理（100ms, 300ms, 600ms, 1000ms）
     const checkDelays = [100, 300, 600, 1000];
-    checkDelays.forEach(delay => {
+    checkDelays.forEach((delay) => {
         setTimeout(() => {
             document.querySelectorAll('iframe').forEach((iframe, index) => {
                 try {
@@ -166,7 +165,7 @@ function startImageProxyObserver() {
                         if (imgs.length > 0) {
                             // 检查是否有未代理的图片
                             let needsProxy = false;
-                            imgs.forEach(img => {
+                            imgs.forEach((img) => {
                                 if (img.dataset.proxied !== 'true') {
                                     needsProxy = true;
                                 }

@@ -48,9 +48,7 @@ class Uploader {
         }
 
         // Fallback: Logic handled by caller (e.g., local base64 compression)
-        throw new Error(
-            '没有启用的图床服务。\n\n请在"设置"中配置并开启 [阿里云 OSS] 或 [公众号图床]。'
-        );
+        throw new Error('没有启用的图床服务。\n\n请在"设置"中配置并开启 [阿里云 OSS] 或 [公众号图床]。');
     }
 
     // --- WeChat Upload Logic ---
@@ -77,14 +75,14 @@ class Uploader {
             const arrayBuffer = await file.arrayBuffer();
             const uint8Array = new Uint8Array(arrayBuffer);
 
-            // Convert Uint8Array to regular Array for Tauri v1 compatibility if needed, 
-            // but Tauri v2 supports Uint8Array directly/better. 
+            // Convert Uint8Array to regular Array for Tauri v1 compatibility if needed,
+            // but Tauri v2 supports Uint8Array directly/better.
             // However, tauri invoke arguments need to be serializable.
             // Best to pass as array number[] if raw bytes issue persists, but v2 handles bytes.
 
             // Note: invoke comes from window.__TAURI__.core
             const TAURI = window.__TAURI__ || (window.parent && window.parent.__TAURI__);
-            if (!TAURI) throw new Error("Tauri environment not found");
+            if (!TAURI) throw new Error('Tauri environment not found');
 
             const responseText = await TAURI.core.invoke('upload_wechat_image', {
                 url: url,
@@ -106,7 +104,6 @@ class Uploader {
             } else {
                 throw new Error('微信API返回了无效数据 (缺少 URL)');
             }
-
         } catch (error) {
             console.error('WeChat Upload Error:', error);
             showNotification(`上传失败: ${error.message}`, 'error');
@@ -135,7 +132,7 @@ class Uploader {
 
         // Use native Rust command for reliable token fetching
         const TAURI = window.__TAURI__ || (window.parent && window.parent.__TAURI__);
-        if (!TAURI) throw new Error("Tauri environment not found");
+        if (!TAURI) throw new Error('Tauri environment not found');
 
         const responseText = await TAURI.core.invoke('fetch_wechat_token', {
             appId: this.wechatConfig.appId,
@@ -148,7 +145,7 @@ class Uploader {
         }
 
         this.wechatConfig.accessToken = data.access_token;
-        this.wechatConfig.expireTime = now + (data.expires_in * 1000); // expires_in is seconds
+        this.wechatConfig.expireTime = now + data.expires_in * 1000; // expires_in is seconds
 
         this.saveWeChatConfig();
         return this.wechatConfig.accessToken;
@@ -164,11 +161,15 @@ class Uploader {
         }
     }
 
-
     // --- Aliyun OSS Upload Logic ---
 
     async uploadToAliyunOSS(file) {
-        if (!this.ossConfig.accessKeyId || !this.ossConfig.accessKeySecret || !this.ossConfig.bucket || !this.ossConfig.region) {
+        if (
+            !this.ossConfig.accessKeyId ||
+            !this.ossConfig.accessKeySecret ||
+            !this.ossConfig.bucket ||
+            !this.ossConfig.region
+        ) {
             throw new Error('阿里云 OSS 配置不完整，请检查设置');
         }
 
@@ -199,9 +200,9 @@ class Uploader {
                 method: 'PUT',
                 headers: {
                     'Content-Type': contentType,
-                    'Date': date,
+                    Date: date,
                     'x-oss-date': date, // 关键修复
-                    'Authorization': authorization
+                    Authorization: authorization
                 },
                 body: new Uint8Array(arrayBuffer)
             });
@@ -293,7 +294,7 @@ class Uploader {
 
         try {
             const TAURI = window.__TAURI__ || (window.parent && window.parent.__TAURI__);
-            if (!TAURI) throw new Error("Tauri environment not found");
+            if (!TAURI) throw new Error('Tauri environment not found');
 
             const responseText = await TAURI.core.invoke('send_wechat_request', {
                 url: url,

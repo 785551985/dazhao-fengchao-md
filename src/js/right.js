@@ -1,4 +1,4 @@
-/* global csstree, getCodeblockSettings, getParagraphSettings, stringToMap, handleImages, revertImages, serif */
+/* global csstree, getCodeblockSettings, getParagraphSettings, stringToMap, handleImages, revertImages */
 /*
 
  * Copyright 2024 Lei Cao

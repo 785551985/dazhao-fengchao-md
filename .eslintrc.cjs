@@ -41,6 +41,13 @@ module.exports = {
         'writeAsBinary': 'readonly',
         'querySql': 'readonly',
         'executeSql': 'readonly',
+        'showNotification': 'readonly',
+        'showDialog': 'readonly',
+        'getProxiedImageUrl': 'readonly',
+        'Uploader': 'readonly',
+        'serif': 'readonly',
+        'sansSerif': 'readonly',
+        'monospace': 'readonly',
         
         // Application variables
         'selectedTheme': 'writable',

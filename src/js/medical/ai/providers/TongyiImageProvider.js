@@ -59,7 +59,7 @@ class TongyiImageProvider {
             const response = await fetch(this.config.endpoint, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${this.apiKey}`,
+                    Authorization: `Bearer ${this.apiKey}`,
                     'Content-Type': 'application/json',
                     'X-DashScope-Async': 'enable'
                 },
@@ -73,7 +73,6 @@ class TongyiImageProvider {
             }
 
             return data.output.task_id;
-
         } catch (error) {
             console.error('通义万相任务提交失败:', error);
             throw error;
@@ -106,7 +105,6 @@ class TongyiImageProvider {
                 }
 
                 // PENDING 或 RUNNING，继续等待
-
             } catch (error) {
                 console.error(`轮询任务状态失败 (尝试 ${i + 1}/${maxAttempts}):`, error);
                 if (i === maxAttempts - 1) throw error;
@@ -123,7 +121,7 @@ class TongyiImageProvider {
         const response = await fetch(`${this.config.statusEndpoint}${taskId}`, {
             method: 'GET',
             headers: {
-                'Authorization': `Bearer ${this.apiKey}`
+                Authorization: `Bearer ${this.apiKey}`
             }
         });
 
@@ -147,9 +145,7 @@ class TongyiImageProvider {
         const concurrency = 3;
         for (let i = 0; i < prompts.length; i += concurrency) {
             const batch = prompts.slice(i, i + concurrency);
-            const batchResults = await Promise.all(
-                batch.map(prompt => this.generateImage(prompt, options))
-            );
+            const batchResults = await Promise.all(batch.map((prompt) => this.generateImage(prompt, options)));
             results.push(...batchResults);
         }
 
@@ -179,7 +175,7 @@ class TongyiImageProvider {
      * 延迟函数
      */
     sleep(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 }
 

@@ -96,11 +96,12 @@ class UpdaterGuard {
                             contentLength = event.data.contentLength;
                             console.log(`开始下载，大小: ${contentLength}`);
                             break;
-                        case 'Progress':
+                        case 'Progress': {
                             downloaded += event.data.chunkLength;
                             const percent = contentLength > 0 ? Math.floor((downloaded / contentLength) * 100) : 0;
                             status.textContent = `正在下载更新包... ${percent}%`;
                             break;
+                        }
                         case 'Finished':
                             status.textContent = '下载完成，正在安装...';
                             break;
@@ -110,7 +111,6 @@ class UpdaterGuard {
                 // 重启应用
                 const { relaunch } = window.__TAURI__.process;
                 await relaunch();
-
             } catch (e) {
                 console.error('更新失败:', e);
                 status.textContent = '更新失败: ' + e.message;
