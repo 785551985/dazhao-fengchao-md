@@ -92,12 +92,30 @@ jobs:
         if: matrix.platform == 'macos-latest'
         run: |
           if [ -d "src-tauri/target/universal-apple-darwin/release/bundle/dmg" ]; then
+             echo "Found universal dmg directory"
+             ls -R src-tauri/target/universal-apple-darwin/release/bundle/dmg
              ossutil cp -r src-tauri/target/universal-apple-darwin/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
              # Cp signature for next job
-             cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.sig mac.sig
-          else
+             if ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.sig 1> /dev/null 2>&1; then
+                cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.sig mac.sig
+             else
+                echo "No signature file found for universal build"
+                touch mac.sig # create empty file to prevent artifact upload failure
+             fi
+          elif [ -d "src-tauri/target/release/bundle/dmg" ]; then
+             echo "Found x86_64 dmg directory"
+             ls -R src-tauri/target/release/bundle/dmg
              ossutil cp -r src-tauri/target/release/bundle/dmg/ oss://${{ secrets.OSS_BUCKET }}/releases/ -f
-             cp src-tauri/target/release/bundle/dmg/*.sig mac.sig
+             if ls src-tauri/target/release/bundle/dmg/*.sig 1> /dev/null 2>&1; then
+                cp src-tauri/target/release/bundle/dmg/*.sig mac.sig
+             else
+                echo "No signature file found for x86_64 build"
+                touch mac.sig
+             fi
+          else
+             echo "Error: DMG directory not found!"
+             ls -R src-tauri/target
+             exit 1
           fi
 
       - name: Upload Signature Artifacts
