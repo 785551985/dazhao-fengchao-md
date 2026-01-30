@@ -46,7 +46,8 @@
             "icons/icon.ico"
         ],
         "resources": [
-            "resources/*"
+            "resources/*",
+            "../docs/安装说明.txt"
         ],
         "copyright": "© 2024 Lei Cao. All rights reserved.",
         "windows": {
