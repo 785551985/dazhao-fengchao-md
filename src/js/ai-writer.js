@@ -278,21 +278,8 @@ function updateProviderLink() {
     const urls = {
         deepseek: 'https://platform.deepseek.com/api_keys',
         tongyi: 'https://dashscope.console.aliyun.com/apiKey',
-        zhipu: '#' // 内置 Key，无需申请
+        zhipu: 'https://www.bigmodel.cn/invite?icode=OJneRTWISHiIMUwZmFX7vHHEaazDlIZGj9HxftzTbt4%3D'
     };
-
-    const linkText = document.getElementById('ai-provider-link');
-    if (linkText) {
-        if (provider === 'zhipu') {
-            linkText.textContent = "已内置免费加速";
-            linkText.style.pointerEvents = "none";
-            linkText.style.color = "#059669";
-        } else {
-            linkText.textContent = "获取 API Key";
-            linkText.style.pointerEvents = "auto";
-            linkText.style.color = ""; // Reset
-        }
-    }
 
     link.href = urls[provider] || '#';
 }
