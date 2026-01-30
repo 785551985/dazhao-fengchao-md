@@ -42,6 +42,14 @@ jobs:
       - name: install frontend dependencies
         run: npm install
 
+      - name: check secrets
+        run: |
+          if [ -z "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is missing!"
+            exit 1
+          fi
+          echo "TAURI_SIGNING_PRIVATE_KEY is set (Mashed)"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
