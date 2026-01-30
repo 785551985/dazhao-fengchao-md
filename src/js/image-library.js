@@ -525,6 +525,26 @@ class ImageLibrary {
             throw error; // 抛出错误让 UI 处理
         }
     }
+    async openLibraryFolder() {
+        const TAURI = window.__TAURI__ || window.parent.__TAURI__;
+        if (!TAURI || !TAURI.shell || !TAURI.path) return;
+
+        try {
+            const dataDir = await TAURI.path.appConfigDir();
+            const libraryDir = await TAURI.path.join(dataDir, 'library');
+
+            // Ensure dir exists before opening
+            if (!(await TAURI.fs.exists(libraryDir))) {
+                await TAURI.fs.mkdir(libraryDir, { recursive: true });
+            }
+
+            // Use custom Rust command to bypass shell scope restrictions
+            await TAURI.core.invoke('open_folder', { path: libraryDir });
+        } catch (error) {
+            console.error('打开图片库文件夹失败:', error);
+            alert('无法打开文件夹: ' + error.message);
+        }
+    }
 }
 
 // 创建全局实例

@@ -33,10 +33,38 @@ fn main() {
             proxy_dashscope_request,
             send_wechat_request,
             fetch_url_content,
-            download_image_to_bytes
+            download_image_to_bytes,
+            open_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[tauri::command]
+async fn open_folder(path: String) -> Result<(), String> {
+    info!("Opening folder: {}", path);
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("Failed to open folder: {}", e))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("Failed to open folder: {}", e))?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("Failed to open folder: {}", e))?;
+    }
+    Ok(())
 }
 
 fn handle_open_about(app_handle: &tauri::AppHandle) {
