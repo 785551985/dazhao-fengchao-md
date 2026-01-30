@@ -43,6 +43,7 @@ jobs:
         run: npm install
 
       - name: check secrets
+        shell: bash
         run: |
           if [ -z "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}" ]; then
             echo "::error::TAURI_SIGNING_PRIVATE_KEY is missing!"
