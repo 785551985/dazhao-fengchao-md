@@ -30,6 +30,16 @@ class SmartImageGenerator {
             }
 
             if (!settings.provider) settings.provider = 'unsplash';
+
+            // 🔥 注入：获取医院模板占用的图片，设为排除名单
+            settings.excludedUrls = [];
+            const hospitalSaved = localStorage.getItem('hospital_template');
+            if (hospitalSaved) {
+                const ht = JSON.parse(hospitalSaved);
+                if (ht.hospitalLogo) settings.excludedUrls.push(ht.hospitalLogo);
+                if (ht.headerBanner) settings.excludedUrls.push(ht.headerBanner);
+            }
+
             return settings;
         } catch (e) {
             console.error('Failed to parse ai_image_settings', e);
@@ -37,68 +47,107 @@ class SmartImageGenerator {
         }
     }
 
-    // 主要的图片获取方法 (全自动四级瀑布流: 本地 -> Unsplash -> AI生成 -> 占位)
     async getRelatedImage(description, imageIndex = 0, searchKeyword = null, mode = 'medical') {
         console.log(`🚀 [智能配图] "${description.substring(0, 20)}..." (Mode: ${mode})`);
 
         const aiSettings = this.getAiImageSettings();
+        const preferredProvider = aiSettings.provider || 'unsplash';
 
-        // 🎯 [P1] 优先级 1: 医院自有/本地实拍素材
+        // 🎯 [P1] 优先级 1: 医院自有/本地实拍素材 (始终最高优先级)
         if (window.imageLibrary && window.imageLibrary.metadataLoaded) {
-            let libraryImages = window.imageLibrary.findMatchingImages(description, 3);
+            // 获取排除名单
+            const excludedUrls = aiSettings.excludedUrls || [];
+
+            let libraryImages = window.imageLibrary.findMatchingImages(description, 10); // 扩大搜索范围以便过滤
             if ((!libraryImages || libraryImages.length === 0) && searchKeyword) {
-                libraryImages = window.imageLibrary.findMatchingImages(searchKeyword, 3);
+                libraryImages = window.imageLibrary.findMatchingImages(searchKeyword, 10);
             }
 
             if (libraryImages && libraryImages.length > 0) {
-                const selected = libraryImages[imageIndex % libraryImages.length];
-                await window.imageLibrary.recordUsage(selected.id);
-                this.recordSearchHistory(description, 'image-library', true);
-                return selected.wechatUrl || selected.thumbnail;
-            }
-        }
+                // 🔥 核心修复：剔除掉已经在模板中展示的 Logo 或横幅
+                const availableImages = libraryImages.filter(img => {
+                    const url = img.wechatUrl || img.thumbnail || img.localPath;
+                    return !excludedUrls.includes(url);
+                });
 
-        // 🎯 [P2] 优先级 2: Unsplash 摄影
-        const unsplashKey = aiSettings.unsplashKey;
-        if (unsplashKey && unsplashKey.trim().length > 10) {
-            if (typeof window.getRelatedImage === 'function') {
-                const image = await window.getRelatedImage(searchKeyword || description, this.usedImageUrls, imageIndex);
-                if (image && !image.startsWith('data:image/svg+xml')) {
-                    console.log('✅ Unsplash Image Found, uploading to WeChat...');
-                    // Fix: 必须上传到微信才能显示 (Use the same logic as AI images)
-                    const wechatUrl = await this.downloadAndUploadToWechat(image);
-                    if (wechatUrl) {
-                        this.usedImageUrls.add(wechatUrl);
-                        this.recordSearchHistory(description, 'unsplash', true);
-                        return wechatUrl;
-                    }
-                    // Fallback if upload fails (though downloadAndUploadToWechat handles fallback)
-                    this.usedImageUrls.add(image);
-                    return image;
+                if (availableImages.length > 0) {
+                    const selected = availableImages[imageIndex % availableImages.length];
+                    await window.imageLibrary.recordUsage(selected.id);
+                    this.recordSearchHistory(description, 'image-library', true);
+                    return selected.wechatUrl || selected.thumbnail;
                 }
             }
         }
 
-        // 🎯 [P3] 优先级 3: AI 创作
-        const dashscopeKey = aiSettings.dashscopeKey;
-        if (dashscopeKey && dashscopeKey.startsWith('sk-')) {
-            let optimizedDescription = description;
-            try {
-                const deepseekPrompt = await this.optimizePromptWithDeepSeek(description, mode);
-                if (deepseekPrompt) optimizedDescription = deepseekPrompt;
-            } catch (error) {
-                /* Ignore */
+        // 定义 Unsplash 尝试流程
+        const tryUnsplash = async () => {
+            const unsplashKey = aiSettings.unsplashKey;
+            if (unsplashKey && unsplashKey.trim().length > 5) {
+                if (typeof window.getRelatedImage === 'function') {
+                    const image = await window.getRelatedImage(
+                        searchKeyword || description,
+                        this.usedImageUrls,
+                        imageIndex
+                    );
+                    if (image && !image.startsWith('data:image/svg+xml')) {
+                        console.log('✅ Unsplash Image Found, uploading to WeChat...');
+                        const wechatUrl = await this.downloadAndUploadToWechat(image);
+                        if (wechatUrl) {
+                            this.usedImageUrls.add(wechatUrl);
+                            this.recordSearchHistory(description, 'unsplash', true);
+                            return wechatUrl;
+                        }
+                        this.usedImageUrls.add(image);
+                        return image;
+                    }
+                }
             }
+            return null;
+        };
 
-            const image = await this.searchDashScopeImages(optimizedDescription, dashscopeKey);
-            if (image) {
-                this.usedImageUrls.add(image);
-                this.recordSearchHistory(description, 'z-image-turbo', true);
-                return image;
+        // 定义 DashScope 尝试流程
+        const tryDashScope = async () => {
+            const dashscopeKey = aiSettings.dashscopeKey;
+            // 移除 startsWith('sk-') 限制，避免误杀有效 Key
+            if (dashscopeKey && dashscopeKey.trim().length > 5) {
+                let optimizedDescription = description;
+                try {
+                    const deepseekPrompt = await this.optimizePromptWithDeepSeek(description, mode);
+                    if (deepseekPrompt) optimizedDescription = deepseekPrompt;
+                } catch (error) {
+                    /* Ignore */
+                }
+
+                const image = await this.searchDashScopeImages(optimizedDescription, dashscopeKey);
+                if (image) {
+                    this.usedImageUrls.add(image);
+                    this.recordSearchHistory(description, 'z-image-turbo', true);
+                    return image;
+                }
             }
+            return null;
+        };
+
+        // 🎯 根据用户偏好决定优先级
+        if (preferredProvider === 'dashscope') {
+            // 用户显式选择了 AI 绘图 -> 优先 DashScope
+            const result = await tryDashScope();
+            if (result) return result;
+
+            // 失败则回退到 Unsplash
+            const fallback = await tryUnsplash();
+            if (fallback) return fallback;
+        } else {
+            // 默认或 Unsplash -> 优先 Unsplash
+            const result = await tryUnsplash();
+            if (result) return result;
+
+            // 失败则回退到 DashScope
+            const fallback = await tryDashScope();
+            if (fallback) return fallback;
         }
 
-        // 🎯 [P4] 优先级 4: 智能占位图
+        // 🎯 [Last Resort] 兜底占位图
         const placeholder = this.generateSmartPlaceholder(description, imageIndex);
         this.recordSearchHistory(description, 'placeholder', false);
         return placeholder;
@@ -106,8 +155,25 @@ class SmartImageGenerator {
 
     // 使用 DeepSeek 优化文生图 Prompt
     async optimizePromptWithDeepSeek(description, mode = 'medical') {
+        const fastModeEnabled = document.getElementById('fast-mode-enabled')?.checked;
+        if (fastModeEnabled) return null; // ⚡ 快速模式下跳过优化
+
         try {
-            const deepseekKey = localStorage.getItem('ai_api_key_deepseek') || localStorage.getItem('ai_writer_api_key');
+            // 🔥 增强 Key 获取逻辑：尝试读取所有可能存储 DeepSeek Key 的位置
+            // 有时候 Key 存储时带了空格（因为 ai-writer.js 中的 saveApiKey 逻辑有个 bug 带了空格）
+            let deepseekKey =
+                localStorage.getItem('ai_api_key_deepseek') ||
+                localStorage.getItem('ai_api_key_deepseek ') || // 尝试带空格的版本
+                localStorage.getItem('ai_writer_api_key');
+
+            // 如果还没找到，尝试从 DOM 中获取（如果当前正选中的是 DeepSeek）
+            if (!deepseekKey) {
+                const aiProviderEl = document.getElementById('ai-provider');
+                const apiKeyEl = document.getElementById('ai-api-key');
+                if (aiProviderEl && aiProviderEl.value === 'deepseek' && apiKeyEl && apiKeyEl.value.trim()) {
+                    deepseekKey = apiKeyEl.value.trim();
+                }
+            }
 
             if (!deepseekKey) {
                 console.log('ℹ️ 未找到 DeepSeek API Key，跳过 Prompt 优化');
@@ -138,7 +204,8 @@ class SmartImageGenerator {
                         { role: 'user', content: description }
                     ],
                     temperature: 0.7,
-                    max_tokens: 300
+                    max_tokens: 150, // ⚡ 缩减 Token 上限，我们只需要简短的描述
+                    stream: false
                 })
             });
 
@@ -208,6 +275,10 @@ class SmartImageGenerator {
             // 错误处理
             if (data.code) {
                 console.error(`🚫 DashScope 请求失败: [${data.code}] ${data.message}`);
+                // 🔥 显示具体错误给用户，方便调试 Key 问题
+                if (typeof showNotification === 'function') {
+                    showNotification(`AI 配图失败: ${data.message} (${data.code})`, 'error');
+                }
                 return null;
             }
 
@@ -229,9 +300,15 @@ class SmartImageGenerator {
             }
 
             console.error('❌ 未在响应中找到图片 URL', data);
+            if (typeof showNotification === 'function') {
+                showNotification(`AI 配图异常: 未返回图片链接`, 'error');
+            }
             return null;
         } catch (error) {
             console.error('❌ Z-Image-Turbo 异常:', error);
+            if (typeof showNotification === 'function') {
+                showNotification(`AI 配图系统错误: ${error.message}`, 'error');
+            }
             return null;
         }
     }

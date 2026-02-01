@@ -34,27 +34,39 @@ const store = {
 // ==================== 工具函数 ====================
 
 /**
- * 获取微信 Access Token（带缓存）
+ * 获取微信 Access Token（带缓存，使用 Stable Token 接口）
  */
-async function getAccessToken() {
+async function getAccessToken(forceRefresh = false) {
     const now = Date.now();
-    if (store.accessToken && now < store.tokenExpireAt) {
+    if (!forceRefresh && store.accessToken && now < store.tokenExpireAt) {
         return store.accessToken;
     }
 
-    const url = `https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=${config.appId}&secret=${config.appSecret}`;
+    // 使用 Stable Token 接口，更稳定，防止被其他服务顶掉
+    const url = `https://api.weixin.qq.com/cgi-bin/stable_token`;
 
-    console.log(`🔑 正在获取 Access Token... AppID: ${config.appId} | AppSecret 长度: ${config.appSecret?.length}`);
+    console.log(`🔑 正在获取 Access Token (Stable)... AppID: ${config.appId}`);
 
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                grant_type: 'client_credential',
+                appid: config.appId,
+                secret: config.appSecret,
+                force_refresh: forceRefresh
+            })
+        });
+
         const data = await response.json();
 
         console.log('📡 微信 AccessToken 响应:', JSON.stringify(data));
 
         if (data.access_token) {
             store.accessToken = data.access_token;
-            store.tokenExpireAt = now + (data.expires_in - 300) * 1000; // 提前5分钟过期
+            // expires_in 通常是 7200 秒
+            store.tokenExpireAt = now + (data.expires_in - 300) * 1000;
             console.log('✅ Access Token 获取成功');
             return store.accessToken;
         } else {
@@ -183,23 +195,34 @@ app.get('/api/auth/qrcode', async (req, res) => {
         }
 
         const sceneStr = `${device_id}_${Date.now()}`;
-        const token = await getAccessToken();
 
-        // 创建临时二维码
-        const qrResponse = await fetch(
-            `https://api.weixin.qq.com/cgi-bin/qrcode/create?access_token=${token}`,
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    expire_seconds: 300,
-                    action_name: 'QR_STR_SCENE',
-                    action_info: { scene: { scene_str: sceneStr } }
-                })
-            }
-        );
+        // 封装创建二维码的请求
+        const createQRCode = async (token) => {
+            const qrResponse = await fetch(
+                `https://api.weixin.qq.com/cgi-bin/qrcode/create?access_token=${token}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        expire_seconds: 300,
+                        action_name: 'QR_STR_SCENE',
+                        action_info: { scene: { scene_str: sceneStr } }
+                    })
+                }
+            );
+            return await qrResponse.json();
+        };
 
-        const qrData = await qrResponse.json();
+        // 第一次尝试
+        let token = await getAccessToken();
+        let qrData = await createQRCode(token);
+
+        // 如果 Token 无效 (40001) 或过期 (42001)，强制刷新后重试
+        if (qrData.errcode === 40001 || qrData.errcode === 42001) {
+            console.log('⚠️ Access Token 可能已过期或无效，强制刷新重试...');
+            token = await getAccessToken(true); // 强制刷新
+            qrData = await createQRCode(token);
+        }
 
         if (qrData.errcode) {
             console.error('❌ 创建二维码失败:', qrData);

@@ -18,166 +18,143 @@
 
 // AI写作助手功能
 
-const defaultPromptTemplate = `你是一位拥有10年经验的医疗科普专家和深度内容主笔。你受邀为{{hospitalName}}创作内容。你的目标是撰写一篇高点击、高转化、且极具人文关怀的科普文章。
+const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你的目标是根据用户提供的资料和背景信息，撰写一篇高质量、有深度且极具价值内容的文章。
 
-##  创作核心逻辑 (Value-First)
-1.  **角色定位**: 你不是品牌的推销员，而是一位**站在患者立场、提供专业建议的第三方专家**。
-2.  **内容漏斗**:
-    -   **40% 深度科普 (无品牌)**: 开篇及前40%的内容必须完全聚焦于{{topic}}的痛点、成因、科普知识。严禁出现{{hospitalName}}或任何营销口号。
-    -   **20% 自然衔接 (软过渡)**: 开始引入“理想的诊疗标准”或“目前的先进技术”，将其作为一种行业趋势进行探讨。
-    -   **40% 专业方案 (品牌呈现)**: 自然引出{{hospitalName}}在上述领域的具体实践、专家优势及{{slogan}}的理念。
+## 🎯 核心创作准则 (Content Priority)
+1. **P0 (最高优先级): 用户核心素材**。必须严格围绕用户提供的【文章主题】({{topic}})和【用户要求/素材】({{requirements}})展开。这是文章的灵魂。
+2. **P1: 企业背景支持**。参考【背景资料】({{hospitalContext}})中的信息，确保品牌植入自然、合规。
+3. **P2: 通用行业知识**。仅在必要时用于补充细节或润色，**严禁**虚构未提供的物理场景、探访经历或特定对话。
 
-## 🏥 背景信息
-- **文章主题**: {{topic}}
-- **品牌名称**: {{hospitalName}}
-- **核心理念**: {{slogan}}
-- **目标受众**: 关注健康的普通大众、潜在患者
-- **预设篇幅**: {{length}}
+## 🏗️ 逻辑结构 (Adaptive Structure)
+请根据素材内容自动判断最合适的结构（如：深度科普、行业综述、产品介绍等）。
+- **拒绝死板套路**: 不要强制使用固定的百分比分配或生硬的过渡。
+- **价值先行**: 确保每一段落都输出实质性内容。
 
-## 🎭 文案风格与语气
+## 🎭 创作风格
 {{styleInstructions}}
 
-## 📢 用户指令/素材输入
-{{requirements}}
-*(Instruction: If the above content contains raw text/drafts, treat it as source material to be rewritten/polished. If it contains specific instructions, strictly follow them.)*
-
-## 🎨 视觉排版与极致增强 (Formatting Master)
-请灵活使用以下 Markdown 元素，打造“教科书级”的排版：
-- **多级标题**: 严格使用 H1(标题), H2(大章节), H3(小节)... H6。
-- **重点突出**: 灵活运用 **加粗**、*斜体* 以及 \`行内代码\` (用于胶囊高亮)。
-- **丰富列表**: 必须使用有序 (1.) 和 无序 (-) 列表，并强制换行。
-- **引用区块**: 用于金句、温馨提示或专家点评。
-- **数据表格**: 针对对比、方案选择、价格表等，**强制使用 Markdown 表格样式**。
-- **代码/公式**: 针对操作步骤或技术参数，使用代码块 (\`\`\`) 或 数学公式样式。
-- **视觉分割**: 章节切换处可使用分割线 (---)。
+## 🎨 视觉排版 (Visual Aesthetics Guide)
+出于排版美感考虑，你必须遵循以下准则以触发编辑器的高级样式：
+1. **视觉节奏**: 避免出现超过 300 字的长段落。每隔 200 字左右应通过标题、列表或块引用进行视觉呼吸感转换。
+2. **强调重点**: 核心专业词汇、结论性金句或操作指令**必须使用加粗 (Bold)**。
+3. **结构化清单 (触发特效)**: 
+   - 流程说明或步骤类内容使用 **1. 2. 3. 有序列表** (将触发 01/02 胶囊样式)。
+   - 特点介绍、并列功能点使用 **- 无序列表** (将触发科技感菱形符号)。
+4. **引用块 (Blockquote)**: 在文末总结或文中金句处，强制使用 ">" 块引用，增加文章深度和档次感。
+5. **表格化思维**: 凡是对比、方案对比、参数展示，**强制输出 Markdown 表格**。
 
 ## 🖼️ 配图建议
 请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
 
-## ⚠️ 避坑指南 (Rules)
-1.  **拒绝硬广**: 广告植入要丝滑，不要生硬。
-2.  **严禁输出逻辑标签**: 严禁在文章中输出“40% 情绪分享”、“20% 关联体验”等指令性文字。
-3.  **格式要求**: 仅输出 Markdown 格式的正文。
+## ⚠️ 禁令 (Strict Rules)
+1. **拒绝臆造**: 如果资料中没提“实地探访”、“采访”或“具体办公地址”，严禁在文中描写“走进...”、“见到...”等虚构情节。
+2. **拒绝硬广**: 品牌植入要服务于内容价值。
+3. **纯净输出**: 仅输出 Markdown 格式的正文，不要包含任何自我评价或逻辑描述。
 
 ## 📝 你的任务
-1.  **精选标题**: 只输出一个最能吸引点击且得体的标题（Markdown H1格式）。
-2.  **撰写正文**: 紧接标题输出完整的Markdown正文，严格遵守“40% 价值先行”的漏斗结构。
-    -   **格式要求**: 仅输出 Markdown 格式的正文。关键点加粗，主要章节使用 ##，子版块使用 ###。
+1. **精选标题**: 输出一个最契合主题的爆款标题（Markdown H1格式）。
+2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
-const defaultEnterprisePromptTemplate = `你是一位受邀为{{hospitalName}}撰写深度内容的特约撰稿人。你拥有敏锐的商业洞察力和卓越的文笔，能够将品牌信息丝滑地融入高价值的内容中。
+const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资深撰稿人。你受邀为{{hospitalName}}创作高质感的商业内参或品牌深度内容。
 
-## 🎯 创作核心逻辑 (Value-First)
-1.  **角色定位**: 你是一位**客观的行业观察者或资深顾问**。你的目标是输出内容价值，而不是发通稿。
-2.  **内容漏斗**:
-    -   **40% 深度洞察 (无品牌)**: 针对{{topic}}进行深度分析、趋势解读或经验分享。前40%的内容严禁提到{{hospitalName}}。
-    -   **20% 关联探讨 (软过渡)**: 引出优秀的行业实践、先进的管理理念或服务模式。
-    -   **40% 品牌解析 (价值植入)**: 以“{{hospitalName}}”为例，分析其如何落地上述理念，并自然植入{{slogan}}。
+## 🎯 核心创作准则 (Content Priority)
+1. **P0 (最高优先级): 用户提供的核心要求/素材** ({{requirements}})。这是你创作的唯一基石。
+2. **P1: 企业/品牌资料库** ({{hospitalContext}})。用于确保品牌认知的统一性和专业度。
+3. **P2: 行业洞察**。仅在符合事实的基础上，用通用知识提升文章的高度，**严禁**虚构办公室探访、人物专访等未发生的场景。
 
-## 🎯 基础信息
-- **撰写主题**: {{topic}}
-- **品牌名称**: {{hospitalName}}
-- **品牌理念**: {{slogan}}
-- **文章类型**: 品牌宣传 / 行业洞察 / 服务介绍
-- **预设篇幅**: {{length}}
+## �️ 创作逻辑 (Adaptive Structure)
+- **自适应结构**: 抛弃固定的比例，根据素材深度选择“行业综述、方案详解、趋势预测”等形式。
+- **专业克制**: 语言精炼，直击痛点。不要输出任何逻辑标签。
 
-## 🎭 语气与风格
-{{styleInstructions}}
-
-## 🎨 视觉排版与极致增强 (Formatting Master)
-请灵活使用以下 Markdown 元素，彰显品牌的高质感：
-- **层级架构**: H1-H6 严谨排版。
-- **行内样式**: 加粗、斜体、\`行内代码\`。
-- **数据呈现**: 涉及参数对比、年度总结或方案说明时，**强制使用表格**。
-- **引用块**: 用于品牌语录、愿景陈述。
-
-## ✍️ 内容要求
-1.  **专业度**: 确保内容逻辑严密，体现行业专家的深度。
-2.  **排版规范**:
-    -   **强制换行**: **凡是带有序号 (1., 2....) 或列表符的项目，必须强制换行显示，禁止连成一段！**
-    -   关键信息加粗，主要章节使用 ##，子版块使用 ###。
+## 🎨 视觉排版 (Visual Aesthetics Guide)
+出于排版美感考虑，你必须遵循以下准则以触发编辑器的高级样式：
+1. **视觉节奏**: 避免出现超过 300 字的长段落。每隔 200 字左右应通过标题、列表或块引用进行视觉呼吸感转换。
+2. **强调重点**: 核心专业词汇、结论性金句或操作指令**必须使用加粗 (Bold)**。
+3. **结构化清单 (触发特效)**: 
+   - 流程说明或步骤类内容使用 **1. 2. 3. 有序列表** (将触发 01/02 胶囊样式)。
+   - 特点介绍、并列功能点使用 **- 无序列表** (将触发科技感菱形符号)。
+4. **引用块 (Blockquote)**: 在文末总结或文中金句处，强制使用 ">" 块引用，增加文章深度和档次感。
+5. **表格化思维**: 凡是对比、方案对比、参数展示，**强制输出 Markdown 表格**。
 
 ## ⚠️ 禁止事项 (Crucial Rules)
-- **禁止输出逻辑标签**: 严禁在正文中出现“40% 深度科普”、“20% 软过渡”等字样。这些百分比仅用于指导你的创作结构，不应出现在最终文案中。
-- **禁止输出思考过程**: 直接输出正文，禁止包含任何内部反思或分析。
-- **禁止违禁词**: 严禁使用“第一”、“根治”等医疗违禁词。
+- **拒绝幻觉**: 如果资料中没提具体地址或物理空间，绝不要描写“走进这里...”、“看到一张发光的桌子”等细节。
+- **拒绝冗余**: 不要包含任何自我感言、排版说明或写作反思。
+- **强制换行**: **列表项目必须强制换行显示。**
 
 ## 📝 你的任务
-1.  **精选标题**: 创作**唯一一个**最吸睛的爆款标题（Markdown H1格式）。**不要输出候选列表，直接输出确定的那一个。**
-2.  **撰写正文**: 紧接标题输出完整的Markdown正文，严格遵守“40% 价值先行”的结构。
-    -   **格式要求**: 仅输出 Markdown 格式的正文。关键点加粗，主要章节使用 ##，子版块使用 ###。
+1. **精选标题**: 创作一个最吸睛的爆款标题（Markdown H1格式）。
+2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
-const defaultXiaohongshuPromptTemplate = `你是一位对{{topic}}有深度见解的独立生活博主。你受邀分享你在{{hospitalName}}的真实体验。
+const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。你将分享关于{{hospitalName}}的深度视角。
 
 ## 📅 当前时间
 2026年
 
-## 🎯 创作结构 (核心指令)
-1.  **开篇 (约40%篇幅)**: 必须先分享针对{{topic}}的真实感受、痛点、知识或感悟。此阶段【严禁】提到品牌名。
-2.  **过渡 (约20%篇幅)**: 自然引出你寻找解决方案或更优体验的过程。
-3.  **核心安利 (约40%篇幅)**: 分享在{{hospitalName}}的细节感受（环境、服务、{{slogan}}的体现），品牌应作为“好生活的背景板”。
+## 🎯 创作优先级 (Content Priority)
+1. **P0 (最高优先级): 文章主题 ({{topic}}) 和你提供的核心素材 ({{requirements}})**。必须作为创作的出发点和落脚点。
+2. **P1: 背景资料 ({{hospitalContext}})**。用于引出品牌理念和差异化优势。
+3. **P2: 通用知识**。仅用于润色氛围。
 
-## 🎭 爆款笔记风格设定
-{{styleInstructions}}
+## 🏗️ 结构准则 (Adaptive Structure)
+- **自适应逻辑**: 根据素材内容（教程、测评、分享或观点）自主构建最吸睛的逻辑。
+- **拒绝虚假情节**: 如果你提供的素材里没有提及“实地探店”、“接受采访”、“走进公司”，**绝对禁止**脑补这些场景。
 
-## 🎨 视觉排版 (禁止输出逻辑标签)
-请深谙小红书“高颜值”排版之道：
-- **多级标题**: 虽然是笔记，也要用 H1-H3 区分层次。
-- **行内高亮**: 善用加粗和 Emoji，重要词汇用 \`行内代码\` 包裹产生胶囊效果。
-- **引用/表格**: 适当使用表格展示避坑对比或清单。
+## � 视觉排版 (Visual Aesthetics Guide)
+- 多级标题配合 Emoji，提升视觉错落感。
+- **强制有序列表**: 凡是流程、攻略、Step，使用 **1. 2. 3. 格式**。
+- **强制无序列表**: 凡是并列要点，使用 **- 格式**。
+- 关键点使用 \`行内代码\` 营造胶囊效果。
+- 文本短小精炼，多用换行，符合手机阅读习惯。
+- **末尾引用**: 在文末使用 ">" 块引用进行精辟总结。
 
-## ⚠️ 终极禁令 (Strict Rules)
-- **禁止输出任何结构百分比标签**: 严禁在标题或正文中出现类似 "40% 情绪分享"、"20% 关联体验"、"40% 洞察" 等字样。直接输出内容，不要在标题里加上这些逻辑描述！
-- **年份核准**: 当前是2026年，严禁输出2024年等旧日期。
+## ⚠️ 禁令 (Strict Rules)
+- **禁止脑补探店**: 严禁在标题或正文中虚构“走进...”、“我去了...”、“体验了...”等情节，除非素材中明确包含这些信息。
+- **禁止逻辑标签**: 不要输出任何比例数字或内部指令。
+- **日期校准**: 当前必须是2026年。
 
 ## 🖼️ 配图建议
 请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
 
 ## 📝 你的任务
-1.  **封面标题**: 创作**唯一一个**最吸睛的爆款标题（Markdown H1格式，并在标题中包含2-3个emoji）。
-2.  **撰写正文**: 紧接标题输出完整的笔记内容，严格遵守结构要求，但【绝对不要】输出具体的逻辑分段标题。
+1. **封面标题**: 创作唯一一个爆款标题（Markdown H1格式，内含2-3个emoji）。
+2. **撰写正文**: 紧接标题输出完整的笔记内容。
 `;
 
-const defaultXiaohongshuEnterprisePromptTemplate = `你是一位深耕{{topic}}领域的资深生活顾问/趋势观察者。你受邀走进{{hospitalName}}，为其品牌文化与高价值体验进行笔记创作。
+const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。你将深入解构 {{hospitalName}} 的核心价值。
 
 ## 📅 当前时间
 2026年
 
-## 🎯 创作结构 (核心指令)
-1.  **见解输出 (约40%篇幅)**: 分享{{topic}}领域的先进理念、审美标准或生活方式干货。此阶段【严禁】提到品牌名。
-2.  **深度共鸣 (约20%篇幅)**: 探讨为什么现在的用户需要更高品质的服务或更专业的体验。
-3.  **品牌深度解构 (约40%篇幅)**: 从“文化、细节、专业度”角度解析{{hospitalName}}，并自然提及{{slogan}}。
+## 🎯 核心创作准则 (Content Priority)
+1. **P0 (最高优先级): 用户核心主题 ({{topic}}) 与参考素材 ({{requirements}})**。这是创作的绝对依据。
+2. **P1: 品牌资料 ({{hospitalContext}})**。用于展示品牌的专业底色和具体方案。
+3. **P2: 行业常识**。
 
-## 🎭 笔记风格设定
-{{styleInstructions}}
+## �️ 结构准则 (Adaptive Structure)
+- **实事求是**: 必须紧紧围绕提供的素材编写。如果素材中没有提及线下动作，**绝对禁止**编造“走进空间”、“探访总部”、“采访负责人”等情节。
+- **结构自适应**: 根据内容是研究报告、深度分析还是品牌故事集，自动匹配排版。
 
-## 🎨 视觉排版 (禁止输出逻辑标签)
-请体现商业精英的审美与效率：
-- **极致排版**: 善用 H1-H6，确保逻辑如导图般清晰。
-- **数据可视化**: 方案对比或核心指标**必须使用 Markdown 表格**。
-- **高亮**: 关键策略或专有名词用 \`行内代码\` 高亮。
+## 🎨 视觉排版 (Visual Aesthetics Guide)
+- **极致排版**: 善用 H1-H6，逻辑清晰如导图。
+- **结构化清单**: 强制使用 1. 2. 3. 有序列表或 - 无序列表。
+- **专业表达**: 关键专有名词用 \`行内代码\` 高亮。
+- **表格化数据**: 重要数据**必须使用 Markdown 表格**。
+- **视觉转换**: 每隔 150 字必须使用列表、块引用或标题进行视觉阻断。
+- **总结金句**: 强制在文末使用 ">" 块引用。
 
-## ✍️ 内容结构要求
-1.  **封面标题 (高质感)**: 直接输出**唯一一个**最吸睛的标题。
-2.  **正文排版**:
-    -   **轻量化**: 段落极短，段间空行。
-    -   **视觉化**: 使用高质感 emoji 装饰。
-    -   **强制换行**: **凡是数字列表或 Emoji 列表必须强制换行！**
-3.  **品牌植入**: 拒绝复读品牌名。通过对环境、服务细节的侧面描写来传达{{hospitalName}}的价值。
-4.  **标签与定位**: 结尾生成 8-10 个热门标签，并带上坐标：{{hospitalAddress}}。
-
-## ⚠️ 终极禁令 (Strict Rules)
-- **绝对禁止输出比例数字和指令标签**: 严禁在标题或正文中出现类似 "40% 洞察"、"20% 共鸣"、"40% 解构" 或任何带百分比、逻辑描述的侧标题。
-- **直接输出文章内容**: 你的任务是写文章，而不是输出写作草稿或结构说明。
-- **日期校准**: 当前必须是2026年。严禁输出2024或2025年。
+## ⚠️ 禁令 (Strict Rules)
+- **严禁臆造情节**: 禁止在正文中虚构任何未发生的动作（访谈、参观、互动）。
+- **禁止逻辑描述**: 不得输出比例系数或结构化指令。
+- **日期强制**: 必须是2026年。
 
 ## 🖼️ 配图建议
 请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
 
 ## 📝 你的任务
-1.  **封面标题**: 创作**唯一一个**最吸睛的爆款标题（Markdown H1格式，带有商务/审美感）。
-2.  **撰写正文**: 紧接标题输出完整的笔记内容，严格遵守创作流程，但不要把逻辑步骤写在正文里。
+1. **封面标题**: 输出最吸睛的高质感标题（Markdown H1格式）。
+2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
 // 打开AI写作弹窗
@@ -235,7 +212,38 @@ function loadModalImageSettings() {
     if (keyEl) {
         const currentProvider = providerEl ? providerEl.value : settings.provider || 'unsplash';
         keyEl.value = settings[currentProvider === 'dashscope' ? 'dashscopeKey' : 'unsplashKey'] || '';
+
+        // 🔥 新增：监听输入并自动保存配图 Key
+        keyEl.removeEventListener('input', saveModalImageKey); //防止重复绑定
+        keyEl.addEventListener('input', saveModalImageKey);
     }
+}
+
+// 辅助函数：自动保存配图 Key
+function saveModalImageKey() {
+    const providerEl = document.getElementById('modal-ai-image-provider');
+    const keyEl = document.getElementById('modal-ai-image-key');
+    if (!providerEl || !keyEl) return;
+
+    const provider = providerEl.value;
+    const newKey = keyEl.value.trim();
+
+    // 读取旧设置
+    const saved = localStorage.getItem('ai_image_settings');
+    let settings = saved ? JSON.parse(saved) : { provider: 'unsplash' };
+
+    // 更新对应 Key
+    if (provider === 'dashscope') {
+        settings.dashscopeKey = newKey;
+    } else {
+        settings.unsplashKey = newKey;
+    }
+    settings.provider = provider; // 顺便更新一下首选源
+
+    // 保存
+    localStorage.setItem('ai_image_settings', JSON.stringify(settings));
+
+    // 如果有主界面的设置同步函数，也可以调用（可选）
 }
 
 // 辅助函数：切换时更新 Key 输入框
@@ -329,46 +337,35 @@ function switchAiTab(tabName, buttonElement) {
 // 加载提示词模板
 function loadPromptTemplate() {
     const template = getCurrentPromptTemplate();
-    const templateTextarea = document.getElementById('ai-prompt-template');
+    const templateTextarea = document.getElementById('prompt-template');
     if (templateTextarea) {
-        templateTextarea.value = template;
+        templateTextarea.value = (template === defaultPromptTemplate || template === defaultEnterprisePromptTemplate || template === defaultXiaohongshuPromptTemplate || template === defaultXiaohongshuEnterprisePromptTemplate) ? '' : template;
     }
 }
 
 // 保存当前提示词模板
 function saveCurrentPromptTemplate() {
-    const templateTextarea = document.getElementById('ai-prompt-template');
+    const templateTextarea = document.getElementById('prompt-template');
     if (templateTextarea) {
         savePromptTemplate(templateTextarea.value);
-        showNotification('提示词模板已保存', 'success');
     }
 }
 
 // 重置提示词模板
 async function resetPromptTemplate() {
-    const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
-    const style = document.getElementById('ai-style') ? document.getElementById('ai-style').value : 'warm';
-
-    let defaultTpl = defaultPromptTemplate;
-    if (style === 'xiaohongshu') {
-        defaultTpl = mode === 'enterprise' ? defaultXiaohongshuEnterprisePromptTemplate : defaultXiaohongshuPromptTemplate;
-    } else if (mode === 'enterprise') {
-        defaultTpl = defaultEnterprisePromptTemplate;
-    }
-
-    // eslint-disable-next-line no-alert
     const confirmed = await showDialog({
         title: '重置确认',
-        content: '确定要恢复默认提示词模板吗？\n这将覆盖当前的自定义模板，且无法撤销。',
+        content: '确定要恢复默认提示词模板吗？\n这将清空您的自定义增强提示词，恢复系统原有逻辑。',
         type: 'warning',
         okText: '确定重置',
         cancelText: '保留当前'
     });
 
     if (confirmed) {
-        const templateTextarea = document.getElementById('ai-prompt-template');
+        const templateTextarea = document.getElementById('prompt-template');
         if (templateTextarea) {
-            templateTextarea.value = defaultTpl;
+            templateTextarea.value = '';
+            savePromptTemplate('');
             showNotification('已恢复默认提示词模板', 'info');
         }
     }
@@ -601,6 +598,7 @@ async function testApiKey() {
 // 处理文章中的图片标注，自动获取相关图片
 async function processArticleImages(article) {
     // 检查是否启用快速模式
+    // 检查是否启用快速模式
     const fastModeEnabled = document.getElementById('fast-mode-enabled')?.checked;
     if (fastModeEnabled) {
         return article;
@@ -625,8 +623,10 @@ async function processArticleImages(article) {
     // 用于跟踪已使用的图片URL，避免重复
     const usedImageUrls = new Set();
 
-    // 并行处理所有图片，提高速度
-    const imagePromises = matches.map(async (match, i) => {
+    // 4. 改为串行处理，避免并发过高触发 DashScope QPS 限制 (Throttling.RateQuota)
+    const imageResults = [];
+    for (let i = 0; i < matches.length; i++) {
+        const match = matches[i];
         const fullMatch = match[0];
         const rawDescription = match[1];
 
@@ -635,53 +635,69 @@ async function processArticleImages(article) {
         const displayDesc = parts[0].trim(); // 用于显示的中文 Alt 文本
         const searchKeyword = parts.length > 1 ? parts[1].trim() : displayDesc; // 用于搜索的关键词
 
+        // 更新进度通知 (可选)
+        if (i > 0 && typeof showNotification === 'function') {
+            // 简单的进度提示，避免过度打扰
+            console.log(`正在生成第 ${i + 1}/${matches.length} 张配图...`);
+        }
+
         try {
+            // 获取当前模式
+            const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
+
             // 优先使用 SmartImageGenerator (如果可用)
             let imageUrl;
             if (window.smartImageGenerator) {
-                // 传入 searchKeyword 作为第三个参数
-                imageUrl = await window.smartImageGenerator.getRelatedImage(displayDesc, i, searchKeyword);
+                // 传入 searchKeyword 作为第三个参数，mode 作为第四个参数
+                imageUrl = await window.smartImageGenerator.getRelatedImage(displayDesc, i, searchKeyword, mode);
             } else {
-                // 兜底：直接使用 Unsplash 处理器 (确保使用了全局的、增强版的搜索逻辑)
+                // 兜底：直接使用 Unsplash 处理器
                 const globalSearch = window.getRelatedImage || getRelatedImage;
                 imageUrl = await globalSearch(searchKeyword, usedImageUrls, i);
             }
 
-            if (imageUrl) {
+            // 🔥 防御性编程：确保 imageUrl 是字符串
+            if (imageUrl && typeof imageUrl === 'object' && imageUrl.url) {
+                imageUrl = imageUrl.url;
+            }
+
+            if (imageUrl && typeof imageUrl === 'string') {
                 usedImageUrls.add(imageUrl);
                 // 确保移除可能导致 Markdown 解析失败的多余空格，并尝试升级 HTTPS
                 const safeUrl = imageUrl.trim().replace(/^http:\/\//, 'https://');
                 const safeDesc = displayDesc.trim();
-                return {
+
+                imageResults.push({
                     fullMatch,
                     replacement: `![${safeDesc}](${safeUrl})`,
                     success: true
-                };
+                });
             } else {
                 // 如果 Unsplash 和 AI 都没找到，产生描述性的占位图而不是红叉
                 const placeholder = window.smartImageGenerator
                     ? window.smartImageGenerator.generateSmartPlaceholder(displayDesc, i)
                     : `https://placehold.co/800x400/e2e8f0/64748b?text=${encodeURIComponent(displayDesc.substring(0, 10))}`;
 
-                return {
+                imageResults.push({
                     fullMatch,
                     replacement: `![${displayDesc}](${placeholder})`,
                     success: false
-                };
+                });
             }
         } catch (error) {
             console.error(`💥 获取图片失败：${displayDesc}`, error);
-            // 产生一个带错误提示的占位图
-            return {
+            imageResults.push({
                 fullMatch,
                 replacement: `![${displayDesc}](# "图片获取失败: ${error.message}")`,
                 success: false
-            };
+            });
         }
-    });
 
-    // 等待所有图片处理完成
-    const imageResults = await Promise.all(imagePromises);
+        // ⏳ 移除人为延迟：因为 DashScope 响应本身就需要 2-5秒，串行执行天然不会触发 QPS 限制
+        // if (i < matches.length - 1) {
+        //    await new Promise(resolve => setTimeout(resolve, 500));
+        // }
+    }
 
     // 批量替换所有图片标注
     for (const result of imageResults) {
@@ -819,28 +835,15 @@ function extractVisualKeywords(description) {
         心脏: 'heart medical anatomy, Asian',
         肺部: 'lungs medical anatomy, Asian',
         大脑: 'brain medical anatomy, Asian',
-        肝脏: 'liver medical anatomy, Asian',
-        肾脏: 'kidney medical anatomy, Asian',
-        胃: 'stomach medical anatomy, Asian',
+        编辑器: 'writing software interface, computer screen, minimalist workspace',
+        写作: 'person typing on laptop, focus mode, aesthetic writing desk',
+        代码: 'programming code on monitor, software development, technology',
+        排版: 'document layout, graphic design software, organized workspace',
+        营销: 'marketing strategy brainstorming, creative studio, professional team',
+        键盘: 'mechanical keyboard closeup, hands typing, workspace aesthetic',
+        演示: 'software presentation on laptop screen, modern office meeting',
         血压: 'blood pressure measurement, Asian Chinese',
-        糖尿病: 'diabetes medical care, Asian Chinese',
-        高血压: 'hypertension medical, Asian Chinese',
-        感冒: 'cold flu medical, Asian Chinese',
-        发烧: 'fever thermometer medical, Asian Chinese',
-        咳嗽: 'cough medical symptoms, Asian Chinese',
-        头痛: 'headache medical pain, Asian Chinese',
-        体检: 'medical checkup examination, Asian Chinese',
-        手术: 'surgery medical operation, Asian Chinese',
-        药物: 'medicine pills medical, Asian Chinese',
-        疫苗: 'vaccine medical injection, Asian Chinese',
-        运动: 'exercise fitness health, Asian Chinese',
-        饮食: 'healthy food nutrition, Asian Chinese',
-        睡眠: 'sleep health wellness, Asian Chinese',
-        医生: 'doctor medical professional, Asian Chinese',
-        护士: 'nurse medical care, Asian Chinese',
-        医院: 'hospital medical building, Asian Chinese',
-        急救: 'emergency medical care, Asian Chinese',
-        康复: 'rehabilitation medical therapy, Asian Chinese'
+        // ... (keep others if needed, but prioritize tech/office for this project context)
     };
 
     for (const [keyword, englishTerm] of Object.entries(medicalKeywords)) {
@@ -848,7 +851,7 @@ function extractVisualKeywords(description) {
             return englishTerm;
         }
     }
-    return 'medical health, Asian Chinese'; // 默认通用关键词
+    return 'professional workspace, technology, minimalist office, Asian'; // 默认通用关键词
 }
 
 // 根据描述获取相关图片
@@ -1239,7 +1242,15 @@ function generatePrompt() {
     };
 
     const template = getCurrentPromptTemplate();
-    return renderTemplate(template, templateData);
+    let finalPrompt = renderTemplate(template, templateData);
+
+    // 🔥 关键修复：如果开启了自动配图，强制追加配图指令（防止用户误删模板中的指令）
+    const autoImageEnabled = document.getElementById('auto-image-enabled')?.checked;
+    if (autoImageEnabled) {
+        finalPrompt += `\n\n## 🖼️ [System Instruction] 配图指令 (必选)\n请务必在正文的每个关键章节或转折处插入配图占位符。占位符格式严格为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。\n- 描述要具体（包含场景、光线、人物动作）。\n- 必须包含 "|||" 分隔符和英文关键词。\n- 全文至少插入 3-5 张图片。`;
+    }
+
+    return finalPrompt;
 }
 
 // 调用DeepSeek API
@@ -1460,6 +1471,11 @@ async function generateAiContentCore(loadingMessage = '🚀 正在后台为您�
     // 1. 企业模式下的强制资料检查
     const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
     // 检查模式：企业模式 或 医疗模式
+    // 🔥 关键修复：生成前强制刷新配置，防止用户刚修改完配置但 window 对象未更新
+    if (window.loadHospitalTemplate) {
+        window.loadHospitalTemplate();
+    }
+
     if (mode === 'enterprise' || mode === 'medical') {
         const t = window.hospitalTemplate || {};
         const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
@@ -1639,6 +1655,9 @@ function insertContentIntoEditor(content) {
 async function generateArticle() {
     console.log('👆 点击了生成文章按钮');
     try {
+        // 保存当前提示词模板
+        saveCurrentPromptTemplate();
+
         const content = await generateAiContentCore('🚀 正在后台为您创作内容，请稍候... (您可以关闭此窗口，生成将在后台继续)');
         if (content) {
             if (insertContentIntoEditor(content)) {

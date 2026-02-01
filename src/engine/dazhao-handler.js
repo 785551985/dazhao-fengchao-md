@@ -186,11 +186,119 @@ async function getContentForGzh() {
     const doc = parser.parseFromString(htmlResult, 'text/html');
     const root = doc.body.firstElementChild || doc.body;
 
+    // 🔥 核心增强：微信高级排版兼容性转换
+    applyWeChatCompatibility(root);
+
     // 清理列表格式
     cleanListItems(root);
 
     // 压缩 HTML 以符合微信要求
     return minifyHtmlForWeChat(root.outerHTML);
+}
+
+/**
+ * 微信高级排版兼容性转换器
+ * 将微信不支持的标签和 CSS 伪元素转换为实体标签和内联样式
+ */
+function applyWeChatCompatibility(root) {
+    const doc = root.ownerDocument;
+
+    // 1. 处理折叠块 (details -> section)
+    root.querySelectorAll('details').forEach((details) => {
+        const summary = details.querySelector('summary');
+        const summaryText = summary ? summary.textContent.trim() : '点击查看详情';
+
+        const wrapper = doc.createElement('section');
+        wrapper.setAttribute('style', 'border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin: 16px 0; background: #fafafa;');
+
+        // 标题部分
+        const titleSec = doc.createElement('section');
+        titleSec.setAttribute('style', 'font-weight: bold; color: #0e7490; margin-bottom: 10px; display: flex; align-items: center;');
+        titleSec.innerHTML = `<span style="color: #0891b2; margin-right: 8px;">▼</span> ${summaryText}`;
+        wrapper.appendChild(titleSec);
+
+        // 内容部分
+        const contentSec = doc.createElement('section');
+        contentSec.setAttribute('style', 'color: #334155; font-size: 15px; line-height: 1.6;');
+
+        // 将 details 中除去 summary 之外的所有内容移入 contentSec
+        Array.from(details.childNodes).forEach(node => {
+            if (node !== summary) {
+                contentSec.appendChild(node.cloneNode(true));
+            }
+        });
+        wrapper.appendChild(contentSec);
+
+        details.replaceWith(wrapper);
+    });
+
+    // 2. 处理无序列表 (菱形实体化 - 防折行版)
+    root.querySelectorAll('ul').forEach((ul) => {
+        Array.from(ul.children).forEach((li) => {
+            if (li.tagName.toLowerCase() !== 'li') return;
+            if (li.classList.contains('task-list-item')) return;
+
+            // 🔥 创建横向布局容器
+            const flexContainer = doc.createElement('section');
+            flexContainer.setAttribute('style', 'display: flex; align-items: flex-start; line-height: 1.8; margin-bottom: 4px;');
+
+            // 菱形符号
+            const diamond = doc.createElement('section');
+            diamond.setAttribute('style', 'color: #0891b2; margin-right: 8px; font-size: 12px; flex-shrink: 0; padding-top: 2px;');
+            diamond.textContent = '◆';
+
+            // 内容部分
+            const contentSec = doc.createElement('section');
+            contentSec.setAttribute('style', 'flex: 1;');
+            while (li.firstChild) { contentSec.appendChild(li.firstChild); }
+
+            flexContainer.appendChild(diamond);
+            flexContainer.appendChild(contentSec);
+            li.appendChild(flexContainer);
+            li.setAttribute('data-modified', 'true'); // 标记已处理
+        });
+    });
+
+    // 3. 处理有序列表 (01, 02 序号实体化 - 防折行版)
+    root.querySelectorAll('ol').forEach((ol) => {
+        let counter = 1;
+        Array.from(ol.children).forEach((li) => {
+            if (li.tagName.toLowerCase() !== 'li') return;
+
+            const numStr = counter < 10 ? `0${counter}` : `${counter}`;
+
+            // 🔥 创建 Flex 容器以防止折行
+            const flexContainer = doc.createElement('section');
+            flexContainer.setAttribute('style', 'display: flex; align-items: flex-start; margin-bottom: 8px; line-height: 1.8;');
+
+            // 序号部分
+            const numSec = doc.createElement('section');
+            numSec.setAttribute('style', 'background-color: rgba(8, 145, 178, 0.1); color: #0891b2; padding: 1px 5px; border-radius: 4px; margin-right: 12px; font-family: Consolas, monospace; font-weight: bold; font-size: 14px; flex-shrink: 0; min-width: 24px; text-align: center;');
+            numSec.textContent = numStr;
+
+            // 内容部分
+            const contentSec = doc.createElement('section');
+            contentSec.setAttribute('style', 'flex: 1;');
+            while (li.firstChild) { contentSec.appendChild(li.firstChild); }
+
+            flexContainer.appendChild(numSec);
+            flexContainer.appendChild(contentSec);
+            li.appendChild(flexContainer);
+            li.setAttribute('data-modified', 'true'); // 标记已处理
+
+            counter++;
+        });
+        ol.style.listStyleType = 'none';
+        ol.style.paddingLeft = '0';
+    });
+
+    // 4. 处理任务列表 (Checkbox -> Emoji)
+    root.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        const symbol = doc.createElement('span');
+        symbol.setAttribute('style', 'margin-right: 8px; font-size: 16px; vertical-align: middle;');
+        symbol.textContent = cb.checked ? '☑️' : '◻️';
+        cb.replaceWith(symbol);
+    });
 }
 
 /**
@@ -214,6 +322,11 @@ function cleanListItems(rootElement) {
 
     // 处理 li 元素
     rootElement.querySelectorAll('li').forEach((li) => {
+        // 如果 applyWeChatCompatibility 已经处理过且标记了 data-modified，则跳过
+        if (li.getAttribute('data-modified') === 'true') {
+            li.removeAttribute('data-modified');
+            return;
+        }
         // 检查并移除空的 li
         const cleanText = li.textContent.replace(/[\s\u200B-\u200D\uFEFF\xA0]/g, '');
         const hasMedia = li.querySelector('img, iframe, video, svg');
@@ -415,9 +528,30 @@ window.onscroll = function () {
 };
 
 window.addEventListener('click', function (event) {
-    // 发送点击事件的消息到父页面
+    // 🔥 智能点击转发：既防止 iframe 重定向（套娃），又恢复跳转功能
+    const link = event.target.closest('a');
+    if (link) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const href = link.getAttribute('href');
+        if (href) {
+            if (href.startsWith('#')) {
+                // 1. 内部锚点跳转（如脚注跳转）
+                const targetId = href.substring(1);
+                const targetEl = document.getElementById(targetId);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            } else if (href.startsWith('http')) {
+                // 2. 外部链接转发至主体，由系统浏览器打开
+                window.parent.postMessage({ type: 'OPEN_LINK', url: href }, '*');
+            }
+        }
+    }
+    // 发送点击事件的消息到父页面（用于关闭主菜单等交互）
     window.parent.postMessage({ clicked: true }, '*');
-});
+}, true); // 使用捕获模式确保优先拦截
 
 window.addEventListener('load', (event) => {
     const message = {

@@ -64,6 +64,13 @@ var DazhaoStyles = (function (e) {
                 description: '物理猫-薄荷：a mint-green theme with clear structure and hierarchy.',
                 appName: '物理猫-薄荷',
                 author: 'sumruler'
+            },
+            {
+                id: 'dazhao-tech',
+                name: 'DazhaoTech',
+                description: '大招科技 - 科技蓝主题',
+                appName: '大招科技',
+                author: 'Dazhao'
             }
         ],
         r = Object.assign({
@@ -118,6 +125,10 @@ var DazhaoStyles = (function (e) {
             './themes/xhs_default.css': () =>
                 Promise.resolve()
                     .then(() => xhsStyle)
+                    .then((n) => n.default),
+            './themes/dazhao-tech.css': () =>
+                Promise.resolve()
+                    .then(() => dazhaoTechStyle)
                     .then((n) => n.default)
         });
     function d(n) {
@@ -135,11 +146,11 @@ var DazhaoStyles = (function (e) {
         return Object.values(t);
     }
     const c = Object.fromEntries(
-            ['juejin_default', 'medium_default', 'toutiao_default', 'zhihu_default', 'xhs_default'].map((n) => [
-                n,
-                { id: n, name: '', description: '', appName: '', author: '', getCss: r[`./themes/${n}.css`] }
-            ])
-        ),
+        ['juejin_default', 'medium_default', 'toutiao_default', 'zhihu_default', 'xhs_default'].map((n) => [
+            n,
+            { id: n, name: '', description: '', appName: '', author: '', getCss: r[`./themes/${n}.css`] }
+        ])
+    ),
         p = [
             { id: 'atom-one-dark' },
             { id: 'atom-one-light' },
@@ -265,11 +276,423 @@ var DazhaoStyles = (function (e) {
             { value: 'Module' }
         )
     );
+    const dazhaoTechStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 
+ * Dazhao Technology Custom Theme
+ * 大招科技 - 科技蓝主题
+ */
+
+:root {
+    --dazhao-primary: #0891b2;
+    /* 科技蓝/青 */
+    --dazhao-secondary: #0e7490;
+    /* 深青 */
+    --dazhao-accent: #f59e0b;
+    /* 活力橙 (强调) */
+    --dazhao-bg-light: #f0f9ff;
+    /* 浅蓝背景 */
+    --dazhao-text: #334155;
+    /* 深灰文字 */
+    --dazhao-radius: 6px;
+}
+
+#dazhao {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+    color: var(--dazhao-text);
+    line-height: 1.8;
+    font-size: 16px;
+    background-color: #fff;
+}
+
+/* 基础段落 */
+#dazhao p {
+    margin: 1.5em 0;
+    text-align: justify;
+    line-height: 1.8;
+    color: #334155;
+    letter-spacing: 0.5px;
+    /* 增加字间距提升阅读感 */
+}
+
+/* 强调 */
+#dazhao strong {
+    color: var(--dazhao-primary);
+    font-weight: 700;
+}
+
+#dazhao em {
+    color: var(--dazhao-secondary);
+    font-style: italic;
+    padding: 0 4px;
+}
+
+/* H1 - 居中，底部装饰 */
+#dazhao h1 {
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--dazhao-primary);
+    text-align: center;
+    margin: 40px 0 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--dazhao-bg-light);
+    position: relative;
+}
+
+#dazhao h1::after {
+    content: "";
+    display: block;
+    width: 60px;
+    height: 4px;
+    background: var(--dazhao-primary);
+    margin: 0 auto;
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 2px;
+}
+
+/* H2 - 左侧竖线 + 背景 */
+#dazhao h2 {
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(90deg, var(--dazhao-primary) 0%, var(--dazhao-secondary) 100%);
+    padding: 8px 16px;
+    margin: 32px 0 16px;
+    border-radius: var(--dazhao-radius);
+    display: table;
+    /* 随文字长度自适应 */
+    box-shadow: 0 4px 6px -1px rgba(8, 145, 178, 0.2);
+}
+
+/* H3 - 底部线条 */
+#dazhao h3 {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--dazhao-secondary);
+    margin: 24px 0 12px;
+    padding-left: 10px;
+    border-left: 4px solid var(--dazhao-accent);
+    line-height: 1.4;
+}
+
+/* 列表 */
+/* 列表容器 */
+#dazhao ul,
+#dazhao ol {
+    margin: 16px 0;
+    padding-left: 20px;
+}
+
+#dazhao li {
+    margin: 8px 0;
+    line-height: 1.8;
+    color: var(--dazhao-text);
+}
+
+/* 无序列表 - 科技方块 */
+#dazhao ul {
+    list-style-type: none;
+    /* 移除默认圆点 */
+    padding-left: 10px;
+}
+
+#dazhao ul li {
+    position: relative;
+    padding-left: 20px;
+}
+
+#dazhao ul li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 6px;
+    height: 6px;
+    background: var(--dazhao-primary);
+    transform: rotate(45deg);
+    /* 菱形/方块科技感 */
+    border-radius: 1px;
+}
+
+/* 有序列表 - 序号装饰 */
+#dazhao ol {
+    list-style-type: none;
+    counter-reset: dazhao-counter;
+    padding-left: 0;
+}
+
+#dazhao ol li {
+    position: relative;
+    padding-left: 36px;
+    counter-increment: dazhao-counter;
+}
+
+#dazhao ol li::before {
+    content: counter(dazhao-counter, decimal-leading-zero);
+    /* 01, 02 格式 */
+    position: absolute;
+    left: 0;
+    top: 2px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-weight: bold;
+    color: var(--dazhao-primary);
+    background: rgba(8, 145, 178, 0.1);
+    padding: 0 4px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    min-width: 24px;
+    text-align: center;
+}
+
+/* 引用块 - 科技感 */
+#dazhao blockquote {
+    background: var(--dazhao-bg-light);
+    border-left: 5px solid var(--dazhao-primary);
+    margin: 20px 0;
+    padding: 16px 20px;
+    color: var(--dazhao-secondary);
+    border-radius: 0 var(--dazhao-radius) var(--dazhao-radius) 0;
+    font-size: 15px;
+}
+
+/* 图片 - 圆角阴影 */
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    margin: 24px auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e5e7eb;
+}
+
+/* 链接 */
+#dazhao a {
+    color: var(--dazhao-primary);
+    text-decoration: none;
+    border-bottom: 1px dashed var(--dazhao-primary);
+    transition: opacity 0.2s;
+}
+
+#dazhao a:hover {
+    opacity: 0.8;
+}
+
+/* 代码块 */
+#dazhao pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 16px;
+    margin: 16px 0;
+    border-radius: 8px;
+    font-family: Consolas, Monaco, "Andale Mono", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+#dazhao code {
+    background: rgba(8, 145, 178, 0.1);
+    color: var(--dazhao-primary);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 0.9em;
+}
+
+#dazhao pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+}
+
+/* 水平线 */
+#dazhao hr {
+    border: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--dazhao-primary), transparent);
+    margin: 40px 0;
+    opacity: 0.3;
+}
+
+/* =========================================
+   高级元素补全 (Tables, Tasks, Footnotes)
+   ========================================= */
+
+/* 表格 - 科技面板风格 */
+#dazhao table {
+    width: 100%;
+    margin: 20px 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px #e2e8f0;
+    /* 细边框 */
+    font-size: 14px;
+}
+
+#dazhao thead tr {
+    background-color: #f1f5f9;
+}
+
+#dazhao th {
+    padding: 12px 16px;
+    font-weight: 600;
+    color: var(--dazhao-secondary);
+    border-bottom: 2px solid #e2e8f0;
+    text-align: left;
+}
+
+#dazhao td {
+    padding: 12px 16px;
+    color: #475569;
+    background-color: #fff;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+/* 斑马纹 */
+#dazhao tr:nth-child(even) td {
+    background-color: #f8fafc;
+}
+
+#dazhao tr:last-child td {
+    border-bottom: none;
+}
+
+/* 任务列表 (Task List) */
+#dazhao li.task-list-item {
+    list-style: none;
+    margin-left: -20px;
+    display: flex;
+    align-items: center;
+}
+
+#dazhao input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--dazhao-text);
+    border-radius: 4px;
+    margin-right: 8px;
+    position: relative;
+    cursor: pointer;
+    margin-top: -2px;
+}
+
+#dazhao input[type="checkbox"]:checked {
+    background-color: var(--dazhao-primary);
+    border-color: var(--dazhao-primary);
+}
+
+#dazhao input[type="checkbox"]:checked::after {
+    content: "✓";
+    position: absolute;
+    color: white;
+    font-size: 12px;
+    top: -1px;
+    left: 2px;
+}
+
+/* 脚注 (Footnote) */
+#dazhao .footnote-ref {
+    color: var(--dazhao-primary);
+    text-decoration: none;
+    font-size: 0.8em;
+    vertical-align: super;
+    margin: 0 2px;
+}
+
+#dazhao .footnotes {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px dashed #e2e8f0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+#dazhao .footnotes ol {
+    padding-left: 20px;
+}
+
+#dazhao .footnotes li {
+    margin: 4px 0;
+}
+
+/* 高亮 (Mark) */
+#dazhao mark {
+    background: rgba(245, 158, 11, 0.2);
+    /* 橙色半透明 */
+    color: #b45309;
+    padding: 2px 4px;
+    border-radius: 2px;
+}
+
+/* 键盘按键 (Kbd) */
+#dazhao kbd {
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    box-shadow: 0 2px 0 #cbd5e1;
+    color: #334155;
+    font-family: Consolas, monospace;
+    font-size: 0.85em;
+    padding: 2px 6px;
+    margin: 0 2px;
+}
+
+/* 折叠块 (Details) */
+#dazhao details {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 16px 0;
+    background: #fff;
+}
+
+#dazhao summary {
+    font-weight: 600;
+    color: var(--dazhao-secondary);
+    cursor: pointer;
+    list-style: none;
+    /* 隐藏默认三角 */
+    display: flex;
+    align-items: center;
+}
+
+#dazhao summary::before {
+    content: "▶";
+    font-size: 10px;
+    margin-right: 8px;
+    transition: transform 0.2s;
+    color: var(--dazhao-primary);
+}
+
+#dazhao details[open] summary::before {
+    transform: rotate(90deg);
+}
+
+#dazhao details[open] {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
     const b = Object.freeze(
-            Object.defineProperty(
-                {
-                    __proto__: null,
-                    default: `/**
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/**
  * 欢迎使用自定义主题功能，使用教程：
  * https://babyno.top/posts/2024/11/wenyan-supports-customized-themes/
  */
@@ -459,11 +882,11 @@ var DazhaoStyles = (function (e) {
     word-break: break-all;
 }
 `
-                },
-                Symbol.toStringTag,
-                { value: 'Module' }
-            )
-        ),
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    ),
         w = Object.freeze(
             Object.defineProperty(
                 {

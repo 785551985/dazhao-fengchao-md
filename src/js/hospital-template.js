@@ -114,6 +114,39 @@ function saveHospitalTemplate() {
     showTemplateNotification('医院模板配置已保存！', 'success');
 }
 
+/**
+ * 🔥 核心增强：更新模板图片的微信缓存链接
+ * 当图片在推送流程中成功上传到微信后，将其回填到模板配置中，避免重复上传。
+ * @param {string} type - 'logo' 或 'banner'
+ * @param {string} wechatUrl - 微信官方 qpic.cn 链接
+ */
+function updateTemplateImageCache(type, wechatUrl) {
+    if (!wechatUrl || !wechatUrl.includes('qpic.cn')) return;
+
+    const saved = localStorage.getItem('hospital_template');
+    if (!saved) return;
+
+    let template = JSON.parse(saved);
+    const key = type === 'logo' ? 'hospitalLogo' : 'headerBanner';
+
+    // 如果已经是一样的，或者没变化，跳过
+    if (template[key] === wechatUrl) return;
+
+    console.log(`🔄 正在同步模板 ${type} 的微信官方链接...`);
+    template[key] = wechatUrl;
+
+    // 持久化保存
+    localStorage.setItem('hospital_template', JSON.stringify(template));
+    hospitalTemplate = template;
+    window.hospitalTemplate = template;
+
+    // 如果当前页面有对应的输入框，也同步更新视觉显示
+    const element = document.getElementById(key);
+    if (element) {
+        element.value = wechatUrl;
+    }
+}
+
 // 生成标准化医院模板HTML
 function generateHospitalTemplate(content = '', templateType = 'general') {
     // 每次生成前重新加载最新的配置，确保获取到最新的修改
@@ -467,9 +500,9 @@ async function previewHospitalTemplate() {
                 <button onclick="window.close()" style="padding: 8px 16px; background: #6b7280; color: white; border: none; border-radius: 4px; cursor: pointer;">关闭预览</button>
             </div>
             ${previewContent
-                .replace(/\n/g, '<br>')
-                .replace(/## (.*?)<br>/g, '<h2>$1</h2>')
-                .replace(/### (.*?)<br>/g, '<h3>$1</h3>')}
+            .replace(/\n/g, '<br>')
+            .replace(/## (.*?)<br>/g, '<h2>$1</h2>')
+            .replace(/### (.*?)<br>/g, '<h3>$1</h3>')}
         </body>
         </html>
     `);
@@ -692,4 +725,6 @@ window.showTemplateCopyDialog = showTemplateCopyDialog;
 window.copyTemplateContent = copyTemplateContent;
 window.copyTemplateContent = copyTemplateContent;
 window.closeTemplateCopyDialog = closeTemplateCopyDialog;
+window.loadHospitalTemplate = loadHospitalTemplate;
+window.updateTemplateImageCache = updateTemplateImageCache;
 window.hospitalTemplate = hospitalTemplate; // Initial export

@@ -143,8 +143,8 @@ async function handleImages(container) {
 function revertImages(container) {
     container.querySelectorAll('img').forEach(async (element) => {
         const dataSrc = element.getAttribute('data-src');
-        if (dataSrc && dataSrc.startsWith('https://mmbiz.qpic.cn')) {
-            element.src = dataSrc;
+        if (dataSrc && /qpic\.cn|mp\.weixin\.qq\.com|wechat\.com/.test(dataSrc)) {
+            element.src = dataSrc.replace(/^http:/, 'https:');
         }
     });
 }

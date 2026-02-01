@@ -15,6 +15,9 @@
  */
 // 启动时检查激活状态
 (async () => {
+    // 🔥 防御性加固：确保激活检查只在顶级窗口运行，防止 iframe 递归
+    if (window.self !== window.top) return;
+
     // 只有在非激活页面才检查
     if (!window.location.href.includes('activation.html')) {
         try {
@@ -74,7 +77,7 @@ if (window.__TAURI__) {
 
 const builtinThemes = DazhaoStyles.getAllThemes();
 
-let selectedTheme = 'gzh_default';
+let selectedTheme = 'gzh_dazhao-tech';
 let codeblockSettings = getCodeblockSettings();
 let paragraphSettings = getParagraphSettings();
 let previewMode = 'style.css';
@@ -88,6 +91,13 @@ let selectedCustomTheme = '';
 
 window.addEventListener('message', async (event) => {
     if (event.data) {
+        // 🔥 来源校验：仅处理来自顶级 iframe 的消息，阻断来自递归 iframe 的信号
+        const leftFrame = document.getElementById('leftFrame');
+        const rightFrame = document.getElementById('rightFrame');
+        if (event.source !== leftFrame?.contentWindow && event.source !== rightFrame?.contentWindow) {
+            return;
+        }
+
         if (event.data.type === 'onReady') {
             leftReady = true;
             load();
@@ -95,7 +105,13 @@ window.addEventListener('message', async (event) => {
             rightReady = true;
             load();
         } else if (event.data.type === 'onChange') {
-            content = event.data.value;
+            const newValue = event.data.value;
+            // 🔥 内容安全性加固：防止来自 iframe 的非预期 HTML 源码更新污染内容变量（套娃现象根源之一）
+            if (newValue && (newValue.trim().startsWith('<!doctype') || newValue.trim().startsWith('<!DOCTYPE') || newValue.trim().startsWith('<html'))) {
+                console.error('拦截到疑似源码污染的更新请求，已阻止写入。');
+                return;
+            }
+            content = newValue;
             setLastArticle(content);
             onContentChange();
         } else if (event.data.type === 'leftScroll') {
@@ -122,6 +138,13 @@ window.addEventListener('message', async (event) => {
         } else if (event.data.type === 'onParagraphSettingsChange') {
             paragraphSettings = event.data.value;
             onUpdate();
+        } else if (event.data.type === 'OPEN_LINK') {
+            // 使用 Tauri Shell API 打开外部浏览器
+            if (window.__TAURI__?.opener?.open) {
+                window.__TAURI__.opener.open(event.data.url);
+            } else if (window.__TAURI__?.shell?.open) {
+                window.__TAURI__.shell.open(event.data.url);
+            }
         } else if (event.data.type === 'OPEN_HELP') {
             openHelp(event.data.page);
         }
@@ -132,6 +155,14 @@ async function load() {
     if (leftReady && rightReady) {
         try {
             let lastArticle = localStorage.getItem('lastArticle');
+
+            // 🔥 内容安全性防御：如果检测到内容被 HTML 源码污染（套娃时残留），自动强制恢复
+            if (lastArticle && (lastArticle.trim().startsWith('<!doctype') || lastArticle.trim().startsWith('<!DOCTYPE') || lastArticle.trim().startsWith('<html'))) {
+                console.warn('检测到编辑器内容被非预期的 HTML 源码污染，已自动恢复默认文档。');
+                lastArticle = null;
+                localStorage.removeItem('lastArticle');
+            }
+
             if (!lastArticle) {
                 const resourcePath = await resolveResource('resources/example.md');
                 lastArticle = await readAsText(resourcePath);
@@ -147,7 +178,7 @@ async function load() {
             }
             let gzhTheme = localStorage.getItem('gzhTheme');
             if (platform === 'gzh') {
-                selectedTheme = gzhTheme || 'gzh_default';
+                selectedTheme = gzhTheme || 'gzh_dazhao-tech';
                 if (selectedTheme.startsWith('customTheme')) {
                     const id = selectedTheme.replace('customTheme', '');
                     customThemeContent = await getCustomThemeById(id);
@@ -157,7 +188,7 @@ async function load() {
                         customThemeContent = await theme.getCss();
                     } else {
                         // 回退到默认
-                        const defaultTheme = DazhaoStyles.themes['default'];
+                        const defaultTheme = DazhaoStyles.themes['dazhao-tech'];
                         customThemeContent = await defaultTheme.getCss();
                     }
                 }
@@ -232,9 +263,8 @@ window.onPreviewModeChange = onPreviewModeChange;
 
 async function onFootnoteChange(button) {
     isFootnotes = !isFootnotes;
-    const useElement = button.querySelector('use');
+    // 注：由于目前只有一种脚注图标，这里暂时保持一致，但修正逻辑
     if (isFootnotes) {
-        useElement.setAttribute('href', '#footnoteIcon');
         const iframe = document.getElementById('rightFrame');
         if (iframe) {
             const message = {
@@ -243,7 +273,6 @@ async function onFootnoteChange(button) {
             iframe.contentWindow.postMessage(message, '*');
         }
     } else {
-        useElement.setAttribute('href', '#footnoteIcon');
         onContentChange();
     }
 }
@@ -258,11 +287,13 @@ async function changePlatform(selectedPlatform) {
     document.getElementById('pushDraftButton').style.display = isGzh ? '' : 'none';
 
     platform = selectedPlatform;
-    let themeToSet = platform + '_default';
+    let themeToSet = platform + '_dazhao-tech'; // 默认回退到大招科技
     if (platform === 'gzh') {
         let gzhTheme = localStorage.getItem('gzhTheme');
         if (gzhTheme) {
             themeToSet = gzhTheme;
+        } else {
+            themeToSet = 'gzh_dazhao-tech';
         }
     }
     changeTheme(themeToSet);
@@ -383,57 +414,41 @@ async function pushCurrentToWeChat(button) {
             return Promise.race([promise, timeout]);
         };
 
-        // 记录已处理的图片URL，避免重复上传
-        const processedUrls = new Set();
+        // 记录已处理的图片 URL 映射，确保重复图片获得完全一致的处理（避免碎图）
+        const urlMap = new Map();
 
         for (let i = 0; i < imgs.length; i++) {
             const img = imgs[i];
-            // 🔥 优先使用 data-original-src（图片代理保存的原始链接）
             const src = img.getAttribute('data-original-src') || img.getAttribute('data-src') || img.src;
 
             if (!src || src.startsWith('about:')) continue;
 
-            // ✅ 去重：跳过已处理的图片
-            if (processedUrls.has(src)) {
-                console.log(`⏭️ 跳过重复图片: ${src.substring(0, 60)}...`);
+            // ✅ 核心重构：如果这张图之前处理过，直接复用映射结果，不要跳过（解决碎图关键）
+            if (urlMap.has(src)) {
+                const cached = urlMap.get(src);
+                img.src = cached.url;
+                if (cached.mediaId) img.setAttribute('data-media-id', cached.mediaId);
+                console.log(`🔗 已为重复图片应用映射: ${src.substring(0, 40)}... -> ${cached.url.substring(0, 40)}...`);
                 continue;
             }
-            processedUrls.add(src);
 
             let currentMediaId = img.getAttribute('data-media-id');
-
-            // 增强识别：包含所有腾讯系微信图片域名
             const isWechatUrl = /qpic\.cn|mp\.weixin\.qq\.com|wechat\.com/.test(src);
 
-            // ✅ 跳过外部图片服务（Unsplash, Pexels 等）
-            const isExternalImageService = /unsplash\.com|pexels\.com|pixabay\.com/.test(src);
-            if (isExternalImageService) {
-                console.warn(`⚠️ 跳过外部图片服务: ${src.substring(0, 60)}...`);
-                console.warn('💡 提示：建议先将图片上传到微信图床，再进行推送');
-                continue;
-            }
-
-            // 自动升级 http 为 https
-            if (isWechatUrl && src.startsWith('http:')) {
-                img.src = src.replace('http:', 'https:');
-            }
-
-            // ✅ 核心逻辑：已经是微信链接的图片，直接跳过（不重新上传）
+            // 处理已有的微信链接
             if (isWechatUrl) {
-                // 🔥 第一张图（封面）的特殊处理
+                const safeWechatUrl = src.replace(/^http:/, 'https:');
+                img.src = safeWechatUrl;
+
+                // 存入映射表以便后续相同 URL 复用
+                urlMap.set(src, { url: safeWechatUrl, mediaId: currentMediaId });
+
                 if (i === 0) {
                     if (currentMediaId) {
-                        // 有 mediaId，直接使用
                         thumbMediaId = currentMediaId;
-                        console.log('✅ 使用封面图的 media_id:', thumbMediaId);
                         continue;
-                    } else {
-                        // ⚠️ 没有 mediaId，需要重新上传获取
-                        console.warn('⚠️ 封面图缺少 media_id，尝试重新上传...');
-                        // 不 continue，继续执行下面的上传逻辑
                     }
                 } else {
-                    // 非第一张图，直接跳过
                     continue;
                 }
             }
@@ -443,7 +458,7 @@ async function pushCurrentToWeChat(button) {
             button.title = `正在处理图片 ${i + 1}/${imgs.length}...`;
 
             try {
-                // 下载并上传（带 20 秒超时控制）
+                // 下载并上传
                 const uploadResult = await withTimeout(
                     (async () => {
                         const file = await downloadAndPrepareFile(src);
@@ -453,18 +468,27 @@ async function pushCurrentToWeChat(button) {
                     `图片[${i + 1}]`
                 );
 
+                // 更新 DOM
                 img.src = uploadResult.url;
                 img.setAttribute('data-media-id', uploadResult.mediaId);
 
+                // 存入映射表！！（这是解决问题的关键）
+                urlMap.set(src, { url: uploadResult.url, mediaId: uploadResult.mediaId });
+
                 if (i === 0) thumbMediaId = uploadResult.mediaId;
+
+                // 🔥 反向同步模板图片缓存
+                if (window.hospitalTemplate && window.updateTemplateImageCache) {
+                    const ht = window.hospitalTemplate;
+                    if (src === ht.hospitalLogo) {
+                        window.updateTemplateImageCache('logo', uploadResult.url);
+                    } else if (src === ht.headerBanner) {
+                        window.updateTemplateImageCache('banner', uploadResult.url);
+                    }
+                }
             } catch (imgError) {
                 console.error(`Failed handle image ${i + 1}:`, imgError, src);
-                // 封面图失败不可接受
-                if (i === 0) {
-                    throw new Error(`封面图处理失败: ${imgError.message}。请检查图片大小或尝试更换封面。`);
-                }
-                // 非封面图失败则跳过，保持流程顺畅
-                console.warn(`⚠️ 跳过图片 ${i + 1}，继续处理后续内容`);
+                if (i === 0) throw new Error(`封面图处理失败: ${imgError.message}`);
                 continue;
             }
         }
@@ -564,20 +588,12 @@ async function downloadAndPrepareFile(imgSrc) {
         const { convertFileSrc } = window.__TAURI__.core || window.__TAURI__.tauri;
         let finalUrl = imgSrc;
 
-        // 强制升级为 HTTPS，特别是微信 CDN
-        if (finalUrl.startsWith('http://') && finalUrl.includes('qpic.cn')) {
-            finalUrl = finalUrl.replace(/^http:\/\//, 'https://');
-        }
-
-        if (isWindowsPath && typeof convertFileSrc === 'function') {
-            finalUrl = convertFileSrc(imgSrc);
-        }
-
-        // 针对微信和阿里云图片，使用 Rust 后端代理下载（绕过 Webview 拦截、CORS 和空响应问题）
-        if (finalUrl.includes('qpic.cn') || finalUrl.includes('aliyuncs.com')) {
+        // 🔥 核心优化：针对所有远程图片链接，优先使用 Rust 后端代理下载
+        // 这样可以绕过 Webview 的 CORS 限制、Referer 检查以及部分图片的空响应问题
+        if (finalUrl.startsWith('http')) {
             try {
                 const { invoke } = window.__TAURI__.core || window.__TAURI__.tauri;
-                console.log(`[ImageDownload] 使用 Rust 代理下载: ${finalUrl}`);
+                console.log(`[ImageDownload] 使用 Rust 代理下载远程资源: ${finalUrl}`);
                 const base64Data = await invoke('proxy_remote_image', { url: finalUrl });
 
                 // base64Data 是 "data:image/png;base64,..." 格式
@@ -825,7 +841,7 @@ async function loadCustomThemes() {
         ul.innerHTML = '';
         builtinThemes.forEach((i) => {
             const li = document.createElement('li');
-            li.setAttribute('id', i.id);
+            li.setAttribute('id', 'gzh_' + i.id);
             if (i.author) {
                 li.setAttribute('title', `作者: ${i.author}`);
             }
