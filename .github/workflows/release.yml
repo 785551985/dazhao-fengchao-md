@@ -229,14 +229,17 @@ jobs:
 
           # === 增强型资源发现逻辑 (Enhanced Discovery) ===
           # 在 Universal 构建中，生成物可能分散在不同的子目录
-          MAC_ARCHIVE=$(find src-tauri/target -type f -name "*.app.tar.gz" | head -n 1)
+          MAC_ARCHIVE=$(find "$BUNDLE_DIR" -type f -path "*/macos/*.app.tar.gz" | head -n 1)
           if [ -z "$MAC_ARCHIVE" ]; then
-            MAC_ARCHIVE=$(find src-tauri/target -type f -name "*.tar.gz" ! -name "*.sig" | head -n 1)
+            MAC_ARCHIVE=$(find src-tauri/target -type f -path "*/bundle/macos/*.app.tar.gz" | head -n 1)
           fi
 
           if [ -z "$MAC_ARCHIVE" ]; then
             echo "::error::未能在整个 target 目录中找到 macOS updater 资源 (*.tar.gz)！"
             echo "=== 正在打印所有生成文件以供排查 ==="
+            echo "=== Bundle directory tree (maxdepth 6) ==="
+            find "$BUNDLE_DIR" -maxdepth 6
+            echo "=== Target directory tree (maxdepth 5) ==="
             find src-tauri/target -maxdepth 5
             exit 1
           fi
@@ -250,7 +253,7 @@ jobs:
           # 寻找对应的签名文件
           SIG_FILE="${MAC_ARCHIVE}.sig"
           if [ ! -f "$SIG_FILE" ]; then
-            SIG_FILE=$(find src-tauri/target -type f -name "*.sig" | grep -v "bin" | head -n 1)
+            SIG_FILE=$(find "$(dirname "$MAC_ARCHIVE")" -maxdepth 1 -type f -name "*.sig" | head -n 1)
           fi
 
           if [ -n "$SIG_FILE" ] && [ -f "$SIG_FILE" ]; then

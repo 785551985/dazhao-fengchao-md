@@ -19,6 +19,7 @@
 // AI写作助手功能
 let aiAbortController = null;
 let aiProgressSimulation = null; // 用于平滑进度条的定时器
+let currentSelectedPlatform = 'gzh';
 
 const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你的目标是根据用户提供的资料和背景信息，撰写一篇有灵魂、有观点的高质量文章。
 
@@ -1267,8 +1268,6 @@ function insertContentIntoEditor(content) {
 // =========================================================================
 // HIVE 2.0: UI Helpers & Launchpad Logic
 // =========================================================================
-
-let currentSelectedPlatform = 'gzh';
 
 // 平台选择处理
 // 平台选择处理
