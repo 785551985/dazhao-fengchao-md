@@ -243,7 +243,7 @@ var gzhImageHost = {
     appSecret: '',
     accessToken: '',
     expireTime: 0,
-    isEnabled: false
+    isEnabled: true
 };
 var ossImageHost = {
     type: 'oss',
@@ -435,8 +435,11 @@ function revertImages(container) {
 
 document.querySelectorAll('.external-link').forEach((link) => {
     link.addEventListener('click', async (event) => {
-        event.preventDefault();
-        await openShell(link.href);
+        const href = link.getAttribute('href');
+        if (href && href.startsWith('http')) {
+            event.preventDefault();
+            await openShell(href);
+        }
     });
 });
 
@@ -552,6 +555,12 @@ function saveParagraphSettings(paragraphSettings) {
  * @param {number} duration - 显示时长(ms)
  */
 function showNotification(message, type = 'info', duration = 3000) {
+    // 如果是在 iframe 中且父窗口有 showNotification，则调用父窗口的显示通知
+    if (window.parent && window.parent !== window && window.parent.showNotification) {
+        window.parent.showNotification(message, type, duration);
+        return;
+    }
+
     // 移除已有的相同位置通知，防止重叠
     const existingNotifications = document.querySelectorAll('.dazhao-notification');
     existingNotifications.forEach((el) => {
@@ -568,6 +577,11 @@ function showNotification(message, type = 'info', duration = 3000) {
     if (type === 'success') icon = '✅';
     if (type === 'error') icon = '❌';
     if (type === 'warning') icon = '⚠️';
+
+    // 🔥 防御性修复：如果消息体开头已包含该图标，则移除消息中的图标，避免双重显示
+    if (message && typeof message === 'string' && message.trim().startsWith(icon)) {
+        message = message.trim().substring(icon.length).trim();
+    }
 
     notification.innerHTML = `
         <div class="notification-content">
@@ -700,15 +714,14 @@ function showDialog(options = {}) {
             <h3 style="margin: 0 0 16px; font-size: 20px; font-weight: 700; color: #0f172a;">${title}</h3>
             <div style="margin-bottom: 24px; font-size: 15px; color: #475569; line-height: 1.6; white-space: pre-wrap; text-align: center;">${content}</div>
             
-            ${
-                isPrompt
-                    ? `
+            ${isPrompt
+                ? `
                 <div style="margin-bottom: 24px;">
                     <input type="text" id="dialog-input" value="${defaultValue}" placeholder="${placeholder}" 
                         style="width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px; outline: none; transition: border-color 0.2s;" />
                 </div>
             `
-                    : ''
+                : ''
             }
 
             <div style="display: flex; gap: 12px; justify-content: center;">

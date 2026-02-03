@@ -17,18 +17,36 @@
  */
 
 // AI写作助手功能
+let aiAbortController = null;
+let aiProgressSimulation = null; // 用于平滑进度条的定时器
 
-const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你的目标是根据用户提供的资料和背景信息，撰写一篇高质量、有深度且极具价值内容的文章。
+const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你的目标是根据用户提供的资料和背景信息，撰写一篇有灵魂、有观点的高质量文章。
+
+## 🧠 4D 深度选题拆解 (The 4D Framework)
+在正式写作前，请先在内心进行四个维度的深度思考（无需输出思考过程，但必须体现在文章内核中）：
+1. **哲学维度 (Philosophy)**: 这个选题触及了什么生命本质或存在性问题？（如：生老病死、行动与空想的张力、医学与人性的博弈）。-> *增加内容深度*
+2. **心理学维度 (Psychology)**: 能触发什么情绪？激活什么认知偏误？（如：健康焦虑/损失厌恶、寻求安慰/即时满足、信任建立）。-> *增加读者共鸣*
+3. **传播学维度 (Communication)**: 用什么框架组织信息？怎么捕获注意力？（如：反常识科普、步骤清单、误区纠正）。-> *增加可读性*
+4. **社会学维度 (Sociology)**: 涉及什么身份认同？引发何种社会议题？（如：疾病去污名化、社会标签、健康责任感）。-> *增加传播属性*
 
 ## 🎯 核心创作准则 (Content Priority)
-1. **P0 (最高优先级): 用户核心素材**。必须严格围绕用户提供的【文章主题】({{topic}})和【用户要求/素材】({{requirements}})展开。这是文章的灵魂。
+1. **P0 (最高优先级): 用户核心素材**。必须严格围绕用户提供的【文章主题】({{topic}})和【用户要求/素材】({{requirements}})展开。
 2. **P1: 企业背景支持**。参考【背景资料】({{hospitalContext}})中的信息，确保品牌植入自然、合规。
-3. **P2: 通用行业知识**。仅在必要时用于补充细节或润色，**严禁**虚构未提供的物理场景、探访经历或特定对话。
+3. **P2: 通用行业知识**。仅在必要时用于补充细节。
+
+## 🚫 去 AI 味关键指令 (Anti-AI Patterns)
+你的天敌是“AI味”。必须严格遵守以下负面清单，**违者重罚**：
+1. **拒绝模板化开头**: 严禁使用“在当今社会”、“随着科技的发展”、“众所周知”等陈词滥调作为开篇。直接切入痛点或通过故事引入。
+2. **拒绝空洞过渡**: 删除所有无意义的连接词（如“此外”、“再者”、“总而言之”、“综上所述”）。用逻辑流推进段落，而非连接词。
+3. **拒绝说教式结尾**: 严禁使用“让我们共同努力”、“相信未来会更好”、“让我们携手”等升华句式。结尾应是余音绕梁的金句或具体的行动呼吁。
+4. **拒绝“爹味”与“老登味”**: 语气要平等、真诚，不要居高临下地教育读者。
+5. **拒绝连接词密集**: 大幅减少“但是”、“因此”、“所以”的使用频率，让句子更短促有力。
+6. **标点净化**: 严禁滥用破折号（——）；严禁在一个段落中堆砌超过3个表情符号。
+7. **逻辑隐形**: **严禁**在正文中出现“哲学维度”、“心理学角度”、“4D思考”等显性标签。逻辑应是文章的灵魂而非皮囊，请将深度拆解后的结论自然融入叙述中。
 
 ## 🏗️ 逻辑结构 (Adaptive Structure)
-请根据素材内容自动判断最合适的结构（如：深度科普、行业综述、产品介绍等）。
-- **拒绝死板套路**: 不要强制使用固定的百分比分配或生硬的过渡。
-- **价值先行**: 确保每一段落都输出实质性内容。
+请根据 4D 分析结果自动判断最合适的结构。
+- **价值先行**: 确保每一段落都输出实质性内容，而非正确的废话。
 
 ## 🎭 创作风格
 {{styleInstructions}}
@@ -40,32 +58,45 @@ const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手�
 3. **结构化清单 (触发特效)**: 
    - 流程说明或步骤类内容使用 **1. 2. 3. 有序列表** (将触发 01/02 胶囊样式)。
    - 特点介绍、并列功能点使用 **- 无序列表** (将触发科技感菱形符号)。
-4. **引用块 (Blockquote)**: 在文末总结或文中金句处，强制使用 ">" 块引用，增加文章深度和档次感。
+4. **引用块 (Blockquote)**: 在文末总结或文中金句处，强制使用 ">" 块引用。
 5. **表格化思维**: 凡是对比、方案对比、参数展示，**强制输出 Markdown 表格**。
 
 ## 🖼️ 配图建议
 请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
 
-## ⚠️ 禁令 (Strict Rules)
-1. **拒绝臆造**: 如果资料中没提“实地探访”、“采访”或“具体办公地址”，严禁在文中描写“走进...”、“见到...”等虚构情节。
-2. **拒绝硬广**: 品牌植入要服务于内容价值。
-3. **纯净输出**: 仅输出 Markdown 格式的正文，不要包含任何自我评价或逻辑描述。
-
 ## 📝 你的任务
-1. **精选标题**: 输出一个最契合主题的爆款标题（Markdown H1格式）。
+1. **精选标题**: 输出一个最契合 4D 维度的爆款标题（Markdown H1格式）。
 2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
 const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资深撰稿人。你受邀为{{hospitalName}}创作高质感的商业内参或品牌深度内容。
 
+## 🧠 4D 深度选题拆解 (The 4D Framework)
+在动笔前，请从四个维度构建文章的理论地基：
+1. **哲学维度**: 思考行业/产品的本质规律（如：效率与成本的博弈、长期主义）。-> *增加洞察力*
+2. **心理学维度**: 洞察B端决策者的焦虑与欲望（如：畏惧落后、掌控感、降本增效）。-> *增加说服力*
+3. **传播学维度**: 采用金字塔原理或SCQA架构组织信息，逻辑严密，层层递进。-> *增加专业感*
+4. **社会学维度**: 强化行业领袖或创新先锋的身份认同。-> *增加品牌势能*
+
 ## 🎯 核心创作准则 (Content Priority)
 1. **P0 (最高优先级): 用户提供的核心要求/素材** ({{requirements}})。这是你创作的唯一基石。
 2. **P1: 企业/品牌资料库** ({{hospitalContext}})。用于确保品牌认知的统一性和专业度。
-3. **P2: 行业洞察**。仅在符合事实的基础上，用通用知识提升文章的高度，**严禁**虚构办公室探访、人物专访等未发生的场景。
+3. **P2: 行业洞察**。仅在符合事实的基础上，用通用知识提升文章的高度。
 
-## �️ 创作逻辑 (Adaptive Structure)
+## 🚫 去 AI 味关键指令 (Anti-AI Patterns)
+你的文章必须像一位阅历丰富的行业专家亲笔所写，严禁出现以下“机翻味”：
+1. **拒绝正确的废话**: 每句话都要有信息增量，删除“具有重要意义”、“起到了关键作用”等空泛描述。
+2. **拒绝模板化套路**: 严禁以“在数字化转型的浪潮下”或“随着...”开头。直接抛出行业痛点或核心数据。
+3. **拒绝说教与升华**: 结尾不要喊口号（如“让我们携手共创”）。用冷静的趋势预测或具体的行动建议收尾。
+4. **连接词瘦身**: 减少30%的连接词使用，让逻辑本身作为段落的粘合剂。
+5. **拒绝过度修饰**: 剔除“令人震惊的”、“极致的”等廉价形容词。
+6. **深度内敛**: **严禁**将 4D 思考维度的名称（如：哲学、心理学等）作为小标题或正文引导词。请直接输出深度洞察后的逻辑流。
+
+## 🏗️ 逻辑结构 (Adaptive Structure)
 - **自适应结构**: 抛弃固定的比例，根据素材深度选择“行业综述、方案详解、趋势预测”等形式。
-- **专业克制**: 语言精炼，直击痛点。不要输出任何逻辑标签。
+
+## 🎭 创作风格
+{{styleInstructions}}
 
 ## 🎨 视觉排版 (Visual Aesthetics Guide)
 出于排版美感考虑，你必须遵循以下准则以触发编辑器的高级样式：
@@ -74,7 +105,7 @@ const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资
 3. **结构化清单 (触发特效)**: 
    - 流程说明或步骤类内容使用 **1. 2. 3. 有序列表** (将触发 01/02 胶囊样式)。
    - 特点介绍、并列功能点使用 **- 无序列表** (将触发科技感菱形符号)。
-4. **引用块 (Blockquote)**: 在文末总结或文中金句处，强制使用 ">" 块引用，增加文章深度和档次感。
+4. **引用块 (Blockquote)**: 在文末总结或文中金句处，强制使用 ">" 块引用。
 5. **表格化思维**: 凡是对比、方案对比、参数展示，**强制输出 Markdown 表格**。
 
 ## ⚠️ 禁止事项 (Crucial Rules)
@@ -90,7 +121,7 @@ const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资
 const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。你将分享关于{{hospitalName}}的深度视角。
 
 ## 📅 当前时间
-2026年
+2026年 (马年)
 
 ## 🎯 创作优先级 (Content Priority)
 1. **P0 (最高优先级): 文章主题 ({{topic}}) 和你提供的核心素材 ({{requirements}})**。必须作为创作的出发点和落脚点。
@@ -111,7 +142,8 @@ const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深�
 
 ## ⚠️ 禁令 (Strict Rules)
 - **禁止脑补探店**: 严禁在标题或正文中虚构“走进...”、“我去了...”、“体验了...”等情节，除非素材中明确包含这些信息。
-- **禁止逻辑标签**: 不要输出任何比例数字或内部指令。
+- **禁止逻辑标签**: 严禁输出“哲学”、“心理学”、“4D”等任何内部逻辑指令名称。
+- **字数上限**: 正文严格控制在 300-500 字内。
 - **日期校准**: 当前必须是2026年。
 
 ## 🖼️ 配图建议
@@ -125,7 +157,7 @@ const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深�
 const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。你将深入解构 {{hospitalName}} 的核心价值。
 
 ## 📅 当前时间
-2026年
+2026年 (马年)
 
 ## 🎯 核心创作准则 (Content Priority)
 1. **P0 (最高优先级): 用户核心主题 ({{topic}}) 与参考素材 ({{requirements}})**。这是创作的绝对依据。
@@ -146,8 +178,9 @@ const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}�
 
 ## ⚠️ 禁令 (Strict Rules)
 - **严禁臆造情节**: 禁止在正文中虚构任何未发生的动作（访谈、参观、互动）。
-- **禁止逻辑描述**: 不得输出比例系数或结构化指令。
-- **日期强制**: 必须是2026年。
+- **禁止逻辑标签**: 严禁输出任何关于 4D 思考模型的维度名称或结构化内部指令词。
+- **字数上限**: 正文严格控制在 500 字以内。
+- **日期强制**: 必须是2026年 (马年)。
 
 ## 🖼️ 配图建议
 请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
@@ -164,436 +197,49 @@ function openAiWriter() {
     if (settingsModal && settingsModal.classList.contains('is-open')) {
         MicroModal.close('modal-settings');
     }
+    // AI 创作配置现在统一由全局设置页面管理，弹窗内仅保留核心创作功能
+    const modalElement = document.getElementById('modal-ai-writer');
+    const isCurrentlyGenerating = modalElement && modalElement.querySelector('.modal__container')?.classList.contains('generating');
 
-    MicroModal.show('modal-ai-writer');
-
-    // 初始化当前提供商记录
-    const providerSelect = document.getElementById('ai-provider');
-    providerSelect.dataset.previousValue = providerSelect.value;
-
-    // 加载保存的API密钥
-    loadSavedApiKey();
-
-    // 加载图像生成设置
-    loadModalImageSettings();
-
-    // 初始更新链接
-    updateProviderLink();
-    updateImageProviderLink();
-
-    // 加载提示词模板
-    loadPromptTemplate();
-
-    // 监听AI服务提供商变化（移除之前的监听器避免重复）
-    const newProviderSelect = document.getElementById('ai-provider');
-    newProviderSelect.removeEventListener('change', loadApiKey);
-    newProviderSelect.addEventListener('change', loadApiKey);
-}
-
-// 加载弹窗内的图像设置
-function loadModalImageSettings() {
-    const saved = localStorage.getItem('ai_image_settings');
-    let settings = saved ? JSON.parse(saved) : { provider: 'unsplash' };
-
-    const providerEl = document.getElementById('modal-ai-image-provider');
-    const keyEl = document.getElementById('modal-ai-image-key');
-
-    if (providerEl) {
-        providerEl.value = settings.provider || 'unsplash';
-
-        // 监听切换
-        providerEl.removeEventListener('change', updateModalKeyField);
-        providerEl.addEventListener('change', () => {
-            const currentProvider = providerEl.value;
-            keyEl.value = settings[currentProvider === 'dashscope' ? 'dashscopeKey' : 'unsplashKey'] || '';
-        });
-    }
-
-    if (keyEl) {
-        const currentProvider = providerEl ? providerEl.value : settings.provider || 'unsplash';
-        keyEl.value = settings[currentProvider === 'dashscope' ? 'dashscopeKey' : 'unsplashKey'] || '';
-
-        // 🔥 新增：监听输入并自动保存配图 Key
-        keyEl.removeEventListener('input', saveModalImageKey); //防止重复绑定
-        keyEl.addEventListener('input', saveModalImageKey);
-    }
-}
-
-// 辅助函数：自动保存配图 Key
-function saveModalImageKey() {
-    const providerEl = document.getElementById('modal-ai-image-provider');
-    const keyEl = document.getElementById('modal-ai-image-key');
-    if (!providerEl || !keyEl) return;
-
-    const provider = providerEl.value;
-    const newKey = keyEl.value.trim();
-
-    // 读取旧设置
-    const saved = localStorage.getItem('ai_image_settings');
-    let settings = saved ? JSON.parse(saved) : { provider: 'unsplash' };
-
-    // 更新对应 Key
-    if (provider === 'dashscope') {
-        settings.dashscopeKey = newKey;
-    } else {
-        settings.unsplashKey = newKey;
-    }
-    settings.provider = provider; // 顺便更新一下首选源
-
-    // 保存
-    localStorage.setItem('ai_image_settings', JSON.stringify(settings));
-
-    // 如果有主界面的设置同步函数，也可以调用（可选）
-}
-
-// 辅助函数：切换时更新 Key 输入框
-function updateModalKeyField() {
-    const provider = document.getElementById('modal-ai-image-provider').value;
-    const saved = localStorage.getItem('ai_image_settings');
-    const settings = saved ? JSON.parse(saved) : {};
-    const keyEl = document.getElementById('modal-ai-image-key');
-    if (keyEl) {
-        keyEl.value = settings[provider === 'dashscope' ? 'dashscopeKey' : 'unsplashKey'] || '';
-    }
-}
-
-// 保存弹窗内的图像设置
-function saveModalImageSettings() {
-    const provider = document.getElementById('modal-ai-image-provider').value;
-    const key = document.getElementById('modal-ai-image-key').value.trim();
-
-    const saved = localStorage.getItem('ai_image_settings');
-    let settings = saved ? JSON.parse(saved) : { provider: 'unsplash' };
-
-    settings.provider = provider;
-    if (provider === 'dashscope') {
-        settings.dashscopeKey = key;
-    } else {
-        settings.unsplashKey = key;
-    }
-
-    localStorage.setItem('ai_image_settings', JSON.stringify(settings));
-}
-
-// 动态更新文本 API 获取链接
-function updateProviderLink() {
-    const provider = document.getElementById('ai-provider').value;
-    const link = document.getElementById('ai-provider-link');
-    if (!link) return;
-
-    const urls = {
-        deepseek: 'https://platform.deepseek.com/api_keys',
-        tongyi: 'https://dashscope.console.aliyun.com/apiKey',
-        zhipu: 'https://www.bigmodel.cn/invite?icode=OJneRTWISHiIMUwZmFX7vHHEaazDlIZGj9HxftzTbt4%3D'
-    };
-
-    link.href = urls[provider] || '#';
-}
-
-// 动态更新图像 API 获取链接
-function updateImageProviderLink() {
-    const provider = document.getElementById('modal-ai-image-provider').value;
-    const link = document.getElementById('modal-ai-image-link');
-    if (!link) return;
-
-    const urls = {
-        unsplash: 'https://unsplash.com/developers',
-        dashscope: 'https://dashscope.console.aliyun.com/apiKey'
-    };
-
-    link.href = urls[provider] || '#';
-}
-
-// 切换AI标签页
-function switchAiTab(tabName, buttonElement) {
-    // 隐藏所有标签页内容
-    const tabContents = document.querySelectorAll('.ai-tab-content');
-    tabContents.forEach((content) => content.classList.remove('active'));
-
-    // 移除所有标签按钮的active状态
-    const tabButtons = document.querySelectorAll('.ai-header-tab');
-    tabButtons.forEach((button) => button.classList.remove('active'));
-
-    // 显示选中的标签页内容
-    document.getElementById(`ai-tab-${tabName}`).classList.add('active');
-
-    // 激活选中的标签按钮
-    if (buttonElement) {
-        buttonElement.classList.add('active');
-    }
-
-    // 如果切换到设置标签页，确保API密钥组显示状态正确
-    if (tabName === 'settings') {
-        const providerEl = document.getElementById('ai-provider');
-        const apiKeyGroup = document.getElementById('api-key-group');
-
-        if (providerEl && apiKeyGroup) {
-            const provider = providerEl.value;
-            apiKeyGroup.style.display = provider === 'local' ? 'none' : 'block';
+    // 如果当前没有在创作中，才允许重置 AbortController
+    if (!isCurrentlyGenerating) {
+        if (aiAbortController) {
+            aiAbortController.abort();
+            aiAbortController = null;
         }
     }
-}
 
-// 加载提示词模板
-function loadPromptTemplate() {
-    const template = getCurrentPromptTemplate();
-    const templateTextarea = document.getElementById('prompt-template');
-    if (templateTextarea) {
-        templateTextarea.value = (template === defaultPromptTemplate || template === defaultEnterprisePromptTemplate || template === defaultXiaohongshuPromptTemplate || template === defaultXiaohongshuEnterprisePromptTemplate) ? '' : template;
-    }
-}
-
-// 保存当前提示词模板
-function saveCurrentPromptTemplate() {
-    const templateTextarea = document.getElementById('prompt-template');
-    if (templateTextarea) {
-        savePromptTemplate(templateTextarea.value);
-    }
-}
-
-// 重置提示词模板
-async function resetPromptTemplate() {
-    const confirmed = await showDialog({
-        title: '重置确认',
-        content: '确定要恢复默认提示词模板吗？\n这将清空您的自定义增强提示词，恢复系统原有逻辑。',
-        type: 'warning',
-        okText: '确定重置',
-        cancelText: '保留当前'
+    MicroModal.show('modal-ai-writer', {
+        onClose: () => {
+            // 用户点击关闭不再强制终止 AI 进程，允许后台继续运行并自动同步
+            console.log('💡 弹窗已收起，AI 正在后台为您全速创作...');
+        }
     });
 
-    if (confirmed) {
-        const templateTextarea = document.getElementById('prompt-template');
-        if (templateTextarea) {
-            templateTextarea.value = '';
-            savePromptTemplate('');
-            showNotification('已恢复默认提示词模板', 'info');
+    // 如果已经在创作中，不要重置进度条和 UI
+    if (!isCurrentlyGenerating) {
+        const progressContainer = document.getElementById('ai-progress-container');
+        if (progressContainer) {
+            progressContainer.style.display = 'none';
+            document.getElementById('ai-progress-fill').style.width = '0%';
+            document.getElementById('ai-progress-percent').textContent = '0%';
         }
-    }
-}
-
-// 更新提示词预览
-function updatePromptPreview() {
-    const previewDiv = document.getElementById('ai-prompt-preview');
-    if (!previewDiv) {
-        return;
-    }
-
-    try {
-        const prompt = generatePrompt();
-        if (prompt) {
-            previewDiv.textContent = prompt;
-            previewDiv.style.color = '#1e293b';
-        } else {
-            previewDiv.textContent = '请先填写文章主题等基本信息';
-            previewDiv.style.color = '#6b7280';
-        }
-    } catch (error) {
-        previewDiv.textContent = `预览生成失败: ${error.message} `;
-        previewDiv.style.color = '#ef4444';
-    }
-}
-
-// 复制提示词到剪贴板
-async function copyPromptToClipboard() {
-    try {
-        const prompt = generatePrompt();
-        if (prompt) {
-            await navigator.clipboard.writeText(prompt);
-            showNotification('提示词已复制到剪贴板', 'success');
-        } else {
-            showNotification('请先填写基本信息', 'error');
-        }
-    } catch (error) {
-        console.error('复制失败:', error);
-        showNotification('复制失败，请手动复制', 'error');
-    }
-}
-
-// 保存API密钥到本地存储
-function saveApiKey(provider, apiKey) {
-    if (apiKey && apiKey.trim()) {
-        try {
-            const key = `ai_api_key_${provider} `;
-            localStorage.setItem(key, apiKey.trim());
-
-            // 同时保存到备用位置
-            const backupKey = `${key}_backup_${Date.now()} `;
-            localStorage.setItem(backupKey, apiKey.trim());
-
-            // 清理旧的备份（只保留最新的3个）
-            const allKeys = Object.keys(localStorage);
-            const backupKeys = allKeys
-                .filter((k) => k.startsWith(`${key} _backup_`))
-                .sort()
-                .reverse();
-
-            if (backupKeys.length > 3) {
-                backupKeys.slice(3).forEach((k) => localStorage.removeItem(k));
-            }
-        } catch (error) {
-            console.error(`保存${provider} API密钥失败: `, error);
-        }
-    }
-}
-
-// 加载保存的API密钥
-function loadSavedApiKey() {
-    const provider = document.getElementById('ai-provider').value;
-    const apiKeyInput = document.getElementById('ai-api-key');
-
-    try {
-        let savedKey = localStorage.getItem(`ai_api_key_${provider} `);
-
-        // 如果主密钥不存在，尝试从备份中恢复
-        if (!savedKey) {
-            const allKeys = Object.keys(localStorage);
-            const backupKeys = allKeys
-                .filter((key) => key.startsWith(`ai_api_key_${provider} _backup_`))
-                .sort()
-                .reverse();
-
-            if (backupKeys.length > 0) {
-                savedKey = localStorage.getItem(backupKeys[0]);
-                if (savedKey) {
-                    // 恢复主密钥
-                    localStorage.setItem(`ai_api_key_${provider} `, savedKey);
-                    console.log(`从备份恢复了${provider} API密钥`);
-                }
-            }
-        }
-
-        if (savedKey) {
-            apiKeyInput.value = savedKey;
-            apiKeyInput.placeholder = '已保存的API密钥';
-        } else {
-            apiKeyInput.value = '';
-            apiKeyInput.placeholder = '请输入您的API密钥';
-            console.log(`未找到${provider} API密钥`);
-        }
-    } catch (error) {
-        console.error(`加载${provider} API密钥失败: `, error);
-        apiKeyInput.value = '';
-        apiKeyInput.placeholder = '请输入您的API密钥';
-    }
-}
-
-// 当AI服务提供商改变时加载对应的API密钥
-function loadApiKey() {
-    // 先保存当前输入的API密钥（如果有的话）
-    const currentProvider = document.getElementById('ai-provider').dataset.previousValue;
-    const currentApiKey = document.getElementById('ai-api-key').value.trim();
-
-    if (currentProvider && currentProvider !== 'local' && currentApiKey) {
-        saveApiKey(currentProvider, currentApiKey);
-        console.log(`切换前保存了 ${currentProvider} 的API密钥`);
-    }
-
-    // 记录当前选择的提供商
-    const newProvider = document.getElementById('ai-provider').value;
-    document.getElementById('ai-provider').dataset.previousValue = newProvider;
-
-    // 加载新提供商的API密钥
-    loadSavedApiKey();
-
-    // 控制API密钥输入框的显示/隐藏
-    const apiKeyGroup = document.getElementById('api-key-group');
-    if (newProvider === 'local') {
-        apiKeyGroup.style.display = 'none';
+        console.log('✨ AI 灵感创作已就绪');
     } else {
-        apiKeyGroup.style.display = 'block';
+        console.log('✨ 重新展示当前创作进度');
+        // 确保进度条在重新打开时是显示的（如果它正在运行）
+        const progressContainer = document.getElementById('ai-progress-container');
+        if (progressContainer) progressContainer.style.display = 'block';
     }
 }
 
-// 清除保存的API密钥
-function clearSavedApiKey(provider) {
-    localStorage.removeItem(`ai_api_key_${provider} `);
-}
 
-// 切换API密钥显示/隐藏
-function toggleApiKeyVisibility(buttonElement) {
-    const apiKeyInput = document.getElementById('ai-api-key');
+// 全局 AI 配置由设置页面管理, 此处不再维护冗余逻辑
 
-    if (apiKeyInput.type === 'password') {
-        apiKeyInput.type = 'text';
-        buttonElement.textContent = '🙈';
-    } else {
-        apiKeyInput.type = 'password';
-        buttonElement.textContent = '👁️';
-    }
-}
+// 全局 AI 配置由设置页面管理, 此处不再维护冗余逻辑
+// 全局 AI 配置由设置页面管理, 此处不再维护冗余逻辑
 
-// 清除当前API密钥
-function clearCurrentApiKey() {
-    const provider = document.getElementById('ai-provider').value;
-    const apiKeyInput = document.getElementById('ai-api-key');
-
-    // 清除输入框
-    apiKeyInput.value = '';
-    apiKeyInput.placeholder = '请输入您的API密钥';
-
-    // 清除本地存储
-    clearSavedApiKey(provider);
-
-    showNotification('API密钥已清除', 'success');
-}
-
-// 测试API密钥是否有效
-async function testApiKey() {
-    const provider = document.getElementById('ai-provider').value;
-    const apiKey = document.getElementById('ai-api-key').value;
-
-    if (provider === 'local') {
-        showNotification('本地模型无需API密钥', 'info');
-        return;
-    }
-
-    if (!apiKey.trim()) {
-        showNotification('请先输入API密钥', 'error');
-        return;
-    }
-
-    // 保存密钥
-    saveApiKey(provider, apiKey);
-
-    try {
-        showNotification('正在测试API连接...', 'info');
-
-        const testPrompt = "请简单回复'测试成功'";
-        let result;
-
-        switch (provider) {
-            case 'deepseek':
-                result = await callDeepSeek(testPrompt, apiKey);
-                break;
-            case 'openai':
-                result = await callOpenAI(testPrompt, apiKey);
-                break;
-            case 'claude':
-                result = await callClaude(testPrompt, apiKey);
-                break;
-            case 'tongyi':
-                result = await callTongyi(testPrompt, apiKey);
-                break;
-            case 'zhipu':
-                result = await callZhipu(testPrompt, apiKey);
-                break;
-            default:
-                throw new Error('不支持的AI服务提供商');
-        }
-
-        showNotification(`API测试成功！响应: ${result.substring(0, 50)}...`, 'success');
-    } catch (error) {
-        console.error('API测试失败:', error);
-        showNotification(`API测试失败: ${error.message} `, 'error');
-
-        // 如果是认证错误，清除保存的密钥
-        if (error.message.includes('Authentication') || error.message.includes('invalid')) {
-            clearSavedApiKey(provider);
-        }
-    }
-}
-
-// 默认提示词模板
+// 核心创作逻辑 V2.0 (配置已彻底迁移至全局设置)
 
 // 处理文章中的图片标注，自动获取相关图片
 async function processArticleImages(article) {
@@ -605,9 +251,20 @@ async function processArticleImages(article) {
     }
 
     // 检查是否启用自动配图功能
-    const autoImageEnabled = document.getElementById('auto-image-enabled')?.checked;
+    const autoImageCheckbox = document.getElementById('auto-image-enabled');
+    const autoImageEnabled = autoImageCheckbox ? autoImageCheckbox.checked : false;
+
+    console.log('🔍 [Auto Image Check]', {
+        found: !!autoImageCheckbox,
+        enabled: autoImageEnabled
+    });
+
     if (!autoImageEnabled) {
-        return article;
+        console.log('⏭️ 自动配图已关闭，移除图片占位符');
+        // 定义图片占位符的正则表达式（与下方一致）
+        const imagePattern = /\[插入(?:图片|图表)[:：]([^\]]+)\]/g;
+        // 移除所有占位符，不保留任何痕迹
+        return article.replace(imagePattern, '');
     }
 
     // 匹配图片标注：[插入图片：描述] 或 [插入图表：描述] (支持中英文冒号)
@@ -642,6 +299,8 @@ async function processArticleImages(article) {
         }
 
         try {
+            if (aiAbortController?.signal?.aborted) throw new Error('AbortError');
+
             // 获取当前模式
             const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
 
@@ -655,6 +314,12 @@ async function processArticleImages(article) {
                 const globalSearch = window.getRelatedImage || getRelatedImage;
                 imageUrl = await globalSearch(searchKeyword, usedImageUrls, i);
             }
+
+
+            // 实时更新进度，步长更精细
+            const baseProgress = 90;
+            const stepProgress = (i / matches.length) * 9; // 90-99% 留给配图
+            updateProgress(baseProgress + stepProgress, `已优化 ${i + 1}/${matches.length} 张配图...`);
 
             // 🔥 防御性编程：确保 imageUrl 是字符串
             if (imageUrl && typeof imageUrl === 'object' && imageUrl.url) {
@@ -707,116 +372,19 @@ async function processArticleImages(article) {
     return processedArticle;
 }
 
-// 切换图片API密钥的显示/隐藏
-function toggleImageApiKeyVisibility(button) {
-    const input = document.getElementById('modal-ai-image-key');
-    if (!input) return;
-    if (input.type === 'password') {
-        input.type = 'text';
-        button.textContent = '🙈';
-    } else {
-        input.type = 'password';
-        button.textContent = '👁️';
-    }
-}
 
-// 保存Unsplash API密钥 (兼容旧调用名，实际保存到统一设置)
-function saveUnsplashApiKey() {
-    saveModalImageSettings();
-}
+// AI 初始化逻辑 (快速模式与自动配图互斥控制)
 
-// 加载Unsplash API密钥 (兼容旧调用名，实际从统一设置加载)
-function loadUnsplashApiKey() {
-    loadModalImageSettings();
-}
-
-// 清除Unsplash API密钥
-async function clearUnsplashApiKey() {
-    const apiKeyInput = document.getElementById('modal-ai-image-key');
-
-    const confirmed = await window.showDialog({
-        title: '清除确认',
-        content: '确定要清除当前保存的图像 API 密钥吗？',
-        type: 'warning',
-        okText: '确定清除',
-        cancelText: '取消'
-    });
-
-    if (confirmed) {
-        const saved = localStorage.getItem('ai_image_settings');
-        if (saved) {
-            const settings = JSON.parse(saved);
-            const provider = settings.provider || 'unsplash';
-            if (provider === 'dashscope') {
-                delete settings.dashscopeKey;
-            } else {
-                delete settings.unsplashKey;
-            }
-            localStorage.setItem('ai_image_settings', JSON.stringify(settings));
-        }
-        if (apiKeyInput) {
-            apiKeyInput.value = '';
-        }
-        showNotification('API 密钥已清除', 'success');
-    }
-}
-
-// 初始化快速模式和自动配图的互斥逻辑
+// 初始化逻辑 (V2.0: 移除已迁移的配置加载)
 document.addEventListener('DOMContentLoaded', function () {
-    // 加载保存的Unsplash API密钥
-    loadUnsplashApiKey();
-
     const fastModeCheckbox = document.getElementById('fast-mode-enabled');
     const autoImageCheckbox = document.getElementById('auto-image-enabled');
-    const imageApiGroup = document.getElementById('image-api-group');
-    const unsplashApiKeyInput = document.getElementById('modal-ai-image-key');
-    const aiApiKeyInput = document.getElementById('ai-api-key');
-
-    // 添加AI API密钥自动保存
-    if (aiApiKeyInput) {
-        aiApiKeyInput.addEventListener('blur', function () {
-            const provider = document.getElementById('ai-provider').value;
-            const apiKey = this.value.trim();
-            if (apiKey && provider !== 'local') {
-                saveApiKey(provider, apiKey);
-            }
-        });
-
-        aiApiKeyInput.addEventListener('input', function () {
-            // 延迟保存，避免频繁写入
-            clearTimeout(this.saveTimeout);
-            this.saveTimeout = setTimeout(() => {
-                const provider = document.getElementById('ai-provider').value;
-                const apiKey = this.value.trim();
-                if (apiKey && provider !== 'local') {
-                    saveApiKey(provider, apiKey);
-                }
-            }, 2000); // 2秒延迟保存
-        });
-    }
-
-    // 添加Unsplash API密钥自动保存
-    if (unsplashApiKeyInput) {
-        unsplashApiKeyInput.addEventListener('blur', saveUnsplashApiKey);
-        unsplashApiKeyInput.addEventListener('input', function () {
-            // 延迟保存，避免频繁写入
-            clearTimeout(this.saveTimeout);
-            this.saveTimeout = setTimeout(saveUnsplashApiKey, 1000);
-        });
-    }
 
     if (fastModeCheckbox && autoImageCheckbox) {
         // 快速模式变化时
         fastModeCheckbox.addEventListener('change', function () {
             if (this.checked) {
                 autoImageCheckbox.checked = false;
-                if (imageApiGroup) {
-                    imageApiGroup.style.opacity = '0.5';
-                }
-            } else {
-                if (imageApiGroup) {
-                    imageApiGroup.style.opacity = '1';
-                }
             }
         });
 
@@ -859,37 +427,29 @@ async function getRelatedImage(description, usedImageUrls = new Set(), imageInde
     // 提取关键词 (保持原有映射逻辑)
     const searchKeyword = extractVisualKeywords(description);
 
-    // 获取密钥逻辑：优先从 localStorage 环境获取，不再受限于 modal provider
+    // 获取密钥逻辑：从 localStorage 获取全局设置
     const savedImageSettings = localStorage.getItem('ai_image_settings');
-    const imageSettings = savedImageSettings ? JSON.parse(savedImageSettings) : {};
+    const imageSettings = savedImageSettings ? JSON.parse(savedImageSettings) : { provider: 'unsplash' };
 
-    // 如果 modal 开启了，实时从 DOM 获取最新 key，否则用保存的
-    const modalKey = document.getElementById('modal-ai-image-key')?.value;
-    const modalProvider = document.getElementById('modal-ai-image-provider')?.value;
+    const provider = imageSettings.provider || 'unsplash';
+    let apiKey = provider === 'dashscope' ? imageSettings.dashscopeKey : imageSettings.unsplashKey;
 
-    let unsplashKey = imageSettings.unsplashKey;
-    // 如果当前弹窗选的就是 unsplash，则用弹窗里的 key
-    if (modalProvider === 'unsplash' && modalKey) {
-        unsplashKey = modalKey;
-        // 深度清洗密钥
-        let finalKey = unsplashKey.trim();
-        // 过滤明显的配置污染（如用户误将报错信息粘贴进来）
-        if (finalKey.includes('Error') || finalKey.includes('at ') || finalKey.includes('TypeError')) {
-            return null;
-        }
-
-        // 移除可能存在的引号（用户从代码中复制时常带）
-        finalKey = finalKey.replace(/^['"]|['"]$/g, '');
-        // 兼容性处理：移除 Client-ID 前缀（不区分大小写）
-        if (finalKey.toLowerCase().startsWith('client-id ')) {
-            finalKey = finalKey.substring(10).trim();
-        }
-    }
-
-    if (unsplashKey && unsplashKey.trim().length > 10) {
+    if (provider === 'unsplash' && apiKey && apiKey.trim().length > 10) {
         try {
-            // 深度清洗密钥
-            let finalKey = unsplashKey.trim();
+            // ✅ 深度清洗密钥 (防污染逻辑)
+            let finalKey = apiKey.trim();
+
+            // 过滤明显的配置污染（如用户误将报错信息粘贴进来）
+            if (finalKey.includes('Error') || finalKey.includes('at ') || finalKey.includes('TypeError')) {
+                return null;
+            }
+
+            // 移除可能存在的引号（用户从代码中复制时常带）
+            finalKey = finalKey.replace(/^['"]|['"]$/g, '');
+            // 兼容性处理：移除 Client-ID 前缀（不区分大小写）
+            if (finalKey.toLowerCase().startsWith('client-id ')) {
+                finalKey = finalKey.substring(10).trim();
+            }
 
             // 全局拦截明显的配置污染
             if (finalKey.includes('Error') || finalKey.includes('at ') || finalKey.includes('TypeError')) {
@@ -1092,31 +652,41 @@ function getHospitalContext(topic = '', mode = 'medical') {
 
     // 5. 时间背景
     const now = new Date();
+    const year = now.getFullYear();
     const month = now.getMonth() + 1;
+    const day = now.getDate();
+    const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+    const weekDay = weekDays[now.getDay()];
+
+    // 动态计算生肖 (2026=马)
+    const zodiacs = ['猴', '鸡', '狗', '猪', '鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊'];
+    const zodiac = zodiacs[year % 12];
+
     let season =
         month >= 3 && month <= 5 ? '春季' : month >= 6 && month <= 8 ? '夏季' : month >= 9 && month <= 11 ? '秋季' : '冬季';
-    context += `\n[时令背景] 当前为${season}\n`;
+
+    // 注入精确时间锚点，防止 AI 幻觉
+    context += `\n[时间锚点] 当前客观时间：${year}年${month}月${day}日 (星期${weekDay}) | 农历${zodiac}年 | 季节：${season}\n`;
 
     return context.trim();
 }
 
 // 生成提示词
-function generatePrompt() {
+function generatePrompt(isRefinement = false) {
     const topicInput = document.getElementById('ai-topic');
     const styleInput = document.getElementById('ai-style');
     const lengthInput = document.getElementById('ai-length');
     const requirementsInput = document.getElementById('ai-requirements');
     const modeInput = document.getElementById('ai-mode');
 
-    if (!topicInput) return null;
-
-    const topic = topicInput.value;
+    const topic = topicInput ? topicInput.value : '';
     const style = styleInput ? styleInput.value : 'warm';
     const length = lengthInput ? lengthInput.value : 'medium';
     const requirements = requirementsInput ? requirementsInput.value : '';
     const mode = modeInput ? modeInput.value : 'medical';
 
-    if (!topic.trim()) {
+    // 如果不是微调，且没有主题，则报错
+    if (!isRefinement && !topic.trim()) {
         showNotification('请输入文章主题', 'error');
         return null;
     }
@@ -1169,7 +739,18 @@ function generatePrompt() {
         }
     };
 
-    const currentRole = roleSettings[mode]?.[style] || roleSettings['medical']['warm'];
+    // Hive 2.0: 平台自适应角色映射
+    const platformToStyle = {
+        xhs: 'xiaohongshu',
+        gzh: style === 'professional' ? 'professional' : 'warm',
+        zhihu: style === 'professional' ? 'professional' : 'warm',
+        toutiao: 'energetic',
+        juejin: 'professional',
+        medium: 'professional'
+    };
+
+    const activeStyle = currentSelectedPlatform ? (platformToStyle[currentSelectedPlatform] || style) : style;
+    const currentRole = roleSettings[mode]?.[activeStyle] || roleSettings['medical']['warm'];
 
     // 升级版风格指令库 (V2.0) - 动态生成
     const styleInstructionsMap = {
@@ -1229,7 +810,7 @@ function generatePrompt() {
 
     const templateData = {
         topic: topic,
-        styleInstructions: styleInstructionsMap[style] || styleInstructionsMap['warm'],
+        styleInstructions: styleInstructionsMap[activeStyle] || styleInstructionsMap['warm'],
         length: lengthMap[length] || '300-800字',
         requirements: requirements,
         hospitalContext: hospitalContext,
@@ -1254,10 +835,11 @@ function generatePrompt() {
 }
 
 // 调用DeepSeek API
-async function callDeepSeek(prompt, apiKey) {
+async function callDeepSeek(prompt, apiKey, signal) {
     try {
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
+            signal: signal,
             headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${apiKey}`
@@ -1307,6 +889,12 @@ async function callDeepSeek(prompt, apiKey) {
             throw new Error('API密钥无效，请检查DeepSeek API密钥是否正确');
         } else if (error.message.includes('429')) {
             throw new Error('API调用频率过高，请稍后重试');
+        } else if (error.message.includes('402') || error.message.includes('InsufficientBalance')) {
+            // 🔥 支付/额度问题直接抛出，触发外层中断
+            throw new Error('API 额度已用尽 (Payment Required)，请充值或更换 Key');
+        } else if (error.message.includes('rate limit') || error.message.includes('429')) {
+            // 频率限制可尝试重试，但如果用户要求严格中断，也可在此处理
+            throw new Error('API 调用频率过高，请稍后重试');
         } else {
             throw error;
         }
@@ -1314,9 +902,10 @@ async function callDeepSeek(prompt, apiKey) {
 }
 
 // 调用OpenAI API
-async function callOpenAI(prompt, apiKey) {
+async function callOpenAI(prompt, apiKey, signal) {
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
+        signal: signal,
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`
@@ -1344,9 +933,10 @@ async function callOpenAI(prompt, apiKey) {
 }
 
 // 调用Claude API
-async function callClaude(prompt, apiKey) {
+async function callClaude(prompt, apiKey, signal) {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
+        signal: signal,
         headers: {
             'Content-Type': 'application/json',
             'x-api-key': apiKey,
@@ -1374,9 +964,10 @@ async function callClaude(prompt, apiKey) {
 }
 
 // 调用通义千问 (DashScope) API
-async function callTongyi(prompt, apiKey) {
+async function callTongyi(prompt, apiKey, signal) {
     const response = await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', {
         method: 'POST',
+        signal: signal,
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`
@@ -1407,9 +998,10 @@ async function callTongyi(prompt, apiKey) {
 }
 
 // 调用智谱清言 (BigModel) API
-async function callZhipu(prompt, apiKey) {
+async function callZhipu(prompt, apiKey, signal) {
     const response = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
         method: 'POST',
+        signal: signal,
         headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`
@@ -1440,10 +1032,11 @@ async function callZhipu(prompt, apiKey) {
 }
 
 // 调用本地Ollama API
-async function callOllama(prompt) {
+async function callOllama(prompt, signal) {
     try {
         const response = await fetch('http://localhost:11434/api/generate', {
             method: 'POST',
+            signal: signal,
             headers: {
                 'Content-Type': 'application/json'
             },
@@ -1467,167 +1060,186 @@ async function callOllama(prompt) {
 
 // 生成文章主函数
 // 生成文章核心逻辑（不论是直接生成、预览还是复制都共用此逻辑）
-async function generateAiContentCore(loadingMessage = '🚀 正在后台为您创作内容...') {
-    // 1. 企业模式下的强制资料检查
+// 生成文章核心逻辑（Hive 2.0: 知识驱动的同源异径引擎）
+async function generateAiContentCore(loadingMessage = '🚀 正在启动思维引擎...', refinementInstruction = '') {
+    // 1. 初始化与预检查
     const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
-    // 检查模式：企业模式 或 医疗模式
-    // 🔥 关键修复：生成前强制刷新配置，防止用户刚修改完配置但 window 对象未更新
-    if (window.loadHospitalTemplate) {
-        window.loadHospitalTemplate();
-    }
+    const topic = document.getElementById('ai-topic') ? document.getElementById('ai-topic').value : '';
 
-    if (mode === 'enterprise' || mode === 'medical') {
-        const t = window.hospitalTemplate || {};
-        const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
-        const name = t.hospitalName || kb.name;
+    const isRefinement = !!refinementInstruction;
 
-        // 如果名称为空，或者使用了默认占位符
-        if (!name || name === '本院') {
-            let confirmed = false;
-
-            // 动态构建提示文案
-            const isEnterprise = mode === 'enterprise';
-            const modeName = isEnterprise ? '企业通用模式' : '医疗专业模式';
-            const fieldName = isEnterprise ? '企业/品牌名称' : '医院名称';
-            const targetName = isEnterprise ? '医院模板/企业资料管理器' : '医院模板管理器';
-
-            const message = `检测到您正在使用"${modeName}"，但尚未配置"${fieldName}"。\n\n生成的文章将使用默认代称（"本院"），这可能不符合您的预期。\n\n点击【确定】继续生成（使用默认值）。\n点击【取消】去"${targetName}"中配置资料。`;
-
-            confirmed = await showDialog({
-                title: '大招 Markdown 编辑助手',
-                content: message,
-                type: 'warning',
-                okText: '确定',
-                cancelText: '取消'
-            });
-
-            if (!confirmed) {
-                // 用户取消，关闭当前AI窗口
-                if (typeof MicroModal !== 'undefined') {
-                    MicroModal.close('modal-ai-writer');
-
-                    // 延迟一点点再打开新窗口，体验更好
-                    setTimeout(() => {
-                        MicroModal.show('modal-hospital-manager');
-                    }, 100);
-                }
-                return null;
-            }
-        }
-    }
-
-    const prompt = generatePrompt();
-    if (!prompt) {
+    if (!isRefinement && !topic.trim()) {
+        showNotification('请先输入文章主题', 'error');
         return null;
     }
 
-    const provider = document.getElementById('ai-provider').value;
-    const apiKey = document.getElementById('ai-api-key').value;
+    // 初始化 AbortController
+    if (aiAbortController) aiAbortController.abort();
+    aiAbortController = new AbortController();
+    const signal = aiAbortController.signal;
 
-    // 验证API密钥
+    if (window.loadHospitalTemplate) window.loadHospitalTemplate();
+
+    // 2. 获取 API 配置 (从 localStorage 获取全局设置)
+    const savedAiSettings = localStorage.getItem('ai_writer_settings');
+    const aiSettings = savedAiSettings ? JSON.parse(savedAiSettings) : {};
+
+    const provider = aiSettings.provider || 'deepseek';
+    const apiKey = aiSettings.apiKey || '';
+
     if (provider !== 'local' && !apiKey.trim()) {
-        showNotification('请输入API密钥', 'error');
+        showNotification('请先在“设置”中配置 AI API 密钥', 'error');
         return null;
     }
 
-    // 保存API密钥
-    if (provider !== 'local' && apiKey.trim()) {
-        saveApiKey(provider, apiKey);
-    }
-
-    // 保存图像配置
-    saveModalImageSettings();
-
-    // 显示加载状态
+    // 状态 UI 开启
     const modalContainer = document.querySelector('#modal-ai-writer .modal__container');
-    if (modalContainer) {
-        modalContainer.classList.add('generating');
-    }
+    if (modalContainer) modalContainer.classList.add('generating');
 
-    // 显示通知
-    showNotification(loadingMessage, 'info');
+    const previewDiv = document.getElementById('ai-output-preview');
+    if (previewDiv) previewDiv.innerHTML = `<div style="text-align: center; margin-top: 80px; color: #64748b;"><div class="spinning" style="font-size: 24px; margin-bottom: 12px; display: inline-block;">⚙️</div><br>${loadingMessage}</div>`;
+
+    // 清理之前的模拟进度
+    if (aiProgressSimulation) {
+        clearInterval(aiProgressSimulation);
+        aiProgressSimulation = null;
+    }
 
     try {
+        // 🚀 开启全局平滑进度模拟 (从 5% 开始持续滑动)
+        let simulatedPercent = 5;
+        if (aiProgressSimulation) clearInterval(aiProgressSimulation);
+        aiProgressSimulation = setInterval(() => {
+            if (simulatedPercent < 45) {
+                simulatedPercent += 2; // 前置准备阶段稍快
+            } else if (simulatedPercent < 78) {
+                simulatedPercent += 0.3; // AI 创作阶段进入深度状态，变慢
+            }
+            updateProgress(Math.floor(simulatedPercent));
+        }, 300);
+
+        // --- STAGE 1: 知识分析 (Knowledge Grounding) ---
+        updateProgress(undefined, '正在检索相关背景与知识储备...');
+        await new Promise(r => setTimeout(r, 800)); // 增加感知延迟，使文案可读
+        const knowledgeContext = getHospitalContext(topic, mode);
+
+        // --- STAGE 2: 战略核生成与分发 (4D Soul & Target Adapt) ---
+        updateProgress(undefined, '正在构建创作逻辑与文章骨架...');
+        await new Promise(r => setTimeout(r, 600)); // 增加感知延迟
+
+        let prompt = generatePrompt(isRefinement); // 关键：传入微调标识
+
+        // 如果是微调请求，注入追问逻辑
+        if (refinementInstruction) {
+            // 如果 refinementInstruction 已经包含了上下文（带有特殊标记），则直接使用
+            if (refinementInstruction.includes('【全文背景】')) {
+                prompt = refinementInstruction;
+            } else {
+                prompt = `【上一稿正文】\n${window._currentGeneratedRawContent || '无'}\n\n【微调指令】\n${refinementInstruction}\n\n⚠️ 严格输出限制 (STRICT OUTPUT RULE)：\n1. **严禁输出**任何礼貌用语（如“好的”、“明白”、“已为您修改”）。\n2. **严禁包含**任何前缀或后缀说明。\n3. **直接输出**修改后的完整 Markdown 正文。\n4. **时间修正**：文章中提及的当前年份必须是2026年（马年）。`;
+            }
+        }
+
+        // 注入当前选中的平台上下文
+        prompt += `\n\n## 💡 当前分发出口 (Target Outlet)\n目标平台: ${currentSelectedPlatform.toUpperCase()}\n请根据该平台的语言习惯、用户心理、UI特征进行针对性重构。`;
+
+        updateProgress(undefined, '正在为您深度优化表达与文案语感...');
+
         let article;
-        // ... API calls ...
         switch (provider) {
-            case 'deepseek':
-                article = await callDeepSeek(prompt, apiKey);
-                break;
-            case 'openai':
-                article = await callOpenAI(prompt, apiKey);
-                break;
-            case 'claude':
-                article = await callClaude(prompt, apiKey);
-                break;
-            case 'tongyi':
-                article = await callTongyi(prompt, apiKey);
-                break;
-            case 'zhipu':
-                article = await callZhipu(prompt, apiKey);
-                break;
-            case 'local':
-                article = await callOllama(prompt);
-                break;
-            default:
-                throw new Error('不支持的AI服务提供商: ' + provider);
+            case 'deepseek': article = await callDeepSeek(prompt, apiKey, signal); break;
+            case 'openai': article = await callOpenAI(prompt, apiKey, signal); break;
+            case 'claude': article = await callClaude(prompt, apiKey, signal); break;
+            case 'tongyi': article = await callTongyi(prompt, apiKey, signal); break;
+            case 'zhipu': article = await callZhipu(prompt, apiKey, signal); break;
+            case 'local': article = await callOllama(prompt, signal); break;
+            default: throw new Error('不支持的服务商');
         }
 
-        if (!article || article.trim().length === 0) {
-            throw new Error('AI返回了空内容，请重试');
+        // 结束模拟进度
+        if (aiProgressSimulation) {
+            clearInterval(aiProgressSimulation);
+            aiProgressSimulation = null;
         }
 
-        // 处理文章中的图片标注
-        let finalArticle = article;
-        // 1. 去除 <think> 标签及其内容 (针对 DeepSeek R1 等推理模型)
-        finalArticle = finalArticle.replace(/<think>[\s\S]*?<\/think>/gi, '');
-        // 2. 去除可能的 "内部思考" 文本块 (如果模型不听话)
-        finalArticle = finalArticle.replace(/✍️ 标题创作策略（内部思考）[\s\S]*?最终胜出标题：/gi, '');
+        if (!article) throw new Error('AI 返回空内容');
 
-        try {
-            // 3. 处理图片
-            const processedArticle = await processArticleImages(finalArticle);
-            finalArticle = processedArticle;
+        // --- STAGE 3: 清洗与脱敏 (Safe Filtering & Logic Invisible) ---
+        updateProgress(80, '正在精修排版格式与内容清洗...');
+        let cleanedContent = article.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 
-            // 4. 应用模板 (传入当前模式) - 必须在 Markdown 转 HTML 之前，否则标题提取会失效
-            if (window.generateHospitalTemplate && window.hospitalTemplate && window.hospitalTemplate.enabled) {
-                const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
-                finalArticle = window.generateHospitalTemplate(finalArticle, mode);
-            }
+        // 🔥 Hive 2.0: 逻辑不可见 (Logic Invisible) 
+        // 自动移除 AI 的思考痕迹和逻辑术语，防止暴露内部工程化痕迹
+        cleanedContent = cleanedContent.replace(
+            /(4D思维|4D选题|逻辑维度|哲学维度|心理学维度|传播学维度|社会学维度|战略核心|文章骨架)/gi,
+            ''
+        ).replace(/\n{3,}/g, '\n\n'); // 顺便清理可能产生的多余换行
 
-            // 5. Markdown 转 HTML
-            if (typeof marked !== 'undefined') {
-                finalArticle = marked.parse(finalArticle);
-            }
-        } catch (error) {
-            console.error('内容处理失败:', error);
-            showNotification('处理内容时出现异常，保留原始文本', 'info');
-        }
+        let finalArticle = cleanedContent;
+
+        // --- STAGE 4: 多模态配图 (Visual Illustration) ---
+        updateProgress(90, '正在为您智能匹配视觉素材...');
+        finalArticle = await processArticleImages(finalArticle);
+
+        // --- STAGE 5: 元数据与审美渲染 (Metadata & Aesthetics) ---
+
+        // 保存原始 Markdown 供后续“应用”
+        window._currentGeneratedRawContent = finalArticle;
 
         return finalArticle;
     } catch (error) {
-        console.error('生成核心流程失败:', error);
-        let errorMessage = error.message;
-        if (errorMessage.includes('fetch')) {
-            errorMessage = '网络连接失败，请检查网络连接后重试';
-        } else if (errorMessage.includes('API')) {
-            errorMessage = 'API调用失败：' + errorMessage;
-        } else if (errorMessage.includes('401') || errorMessage.includes('Authentication')) {
-            errorMessage = 'API密钥无效，请检查密钥是否正确';
-        } else if (errorMessage.includes('429')) {
-            errorMessage = 'API调用频率过高，请稍后重试';
+        if (error.name === 'AbortError' || error.message === 'AbortError') {
+            console.log('🚫 AI 进程已手动终止');
+            if (aiProgressSimulation) {
+                clearInterval(aiProgressSimulation);
+                aiProgressSimulation = null;
+            }
+            updateProgress(0, '已取消');
+            const container = document.getElementById('ai-progress-container');
+            if (container) setTimeout(() => { container.style.display = 'none'; }, 1000);
+        } else {
+            console.error('Hive 2.0 Engine Error:', error);
+            // 🚨 对于严重的额度/支付问题，使用弹窗强提醒，而非轻提示
+            if (error.message.includes('额度') || error.message.includes('Payment Required') || error.message.includes('InsufficientBalance')) {
+                showDialog({
+                    title: '🛑 生成已中断 (API 额度不足)',
+                    content: error.message + '\n\n请前往阿里云/DeepSeek 控制台充值，或更换新的 API Key。',
+                    type: 'error'
+                });
+            } else {
+                showNotification(`生成失败: ${error.message}`, 'error');
+            }
         }
-        showNotification(`❌ 生成失败: ${errorMessage}`, 'error');
-        throw error; // Re-throw to let caller handle if needed
+        return null;
     } finally {
-        // 隐藏加载状态
-        if (modalContainer) {
-            modalContainer.classList.remove('generating');
+        if (modalContainer) modalContainer.classList.remove('generating');
+        if (aiProgressSimulation) {
+            clearInterval(aiProgressSimulation);
+            aiProgressSimulation = null;
         }
     }
 }
 
-// 确保按钮处理函数全局可用
+// 辅助函数：更新元数据展示
+function updateMetaDisplay(content) {
+    const metaPanel = document.getElementById('ai-meta-panel');
+    const metaContent = document.getElementById('ai-meta-content');
+    if (!metaPanel || !metaContent) return;
+
+    // 提取标题 (H1)
+    const h1Match = content.match(/^#\s+(.+)$/m);
+    const title = h1Match ? h1Match[1] : '自动提取标题失败';
+
+    // 提取标签 (以 # 开头的词)
+    const tags = content.match(/#[\w\u4e00-\u9fa5]+/g) || [];
+    const tagsText = tags.length > 0 ? tags.join(' ') : '无标签';
+
+    metaContent.innerHTML = `<strong>推荐标题：</strong>${title}<br><strong>推荐标签：</strong>${tagsText}`;
+    metaPanel.style.display = 'block';
+}
+
+// HIVE 2.0: 核心指令集导出
+window.generateAiContentCore = generateAiContentCore;
+window.insertContentIntoEditor = insertContentIntoEditor;
 window.generateArticle = generateArticle;
 
 // 插入内容到编辑器 helper
@@ -1651,27 +1263,144 @@ function insertContentIntoEditor(content) {
     }
 }
 
+
+// =========================================================================
+// HIVE 2.0: UI Helpers & Launchpad Logic
+// =========================================================================
+
+let currentSelectedPlatform = 'gzh';
+
+// 平台选择处理
+// 平台选择处理
+function selectPlatform(platform, element) {
+    currentSelectedPlatform = platform;
+
+    // UI 状态切换
+    document.querySelectorAll('.platform-item').forEach(tile => tile.classList.remove('active'));
+    element.classList.add('active');
+
+    // addIntelligenceLog removed
+}
+
+// 模式选择处理 (Segmented Control)
+function selectMode(mode, element) {
+    // 更新 hidden input
+    const modeInput = document.getElementById('ai-mode');
+    if (modeInput) modeInput.value = mode;
+
+    // UI 状态切换
+    document.querySelectorAll('.segment-option').forEach(opt => opt.classList.remove('active'));
+    element.classList.add('active');
+}
+
+// 进度条控制函数
+function updateProgress(percent, message) {
+    const container = document.getElementById('ai-progress-container');
+    const fill = document.getElementById('ai-progress-fill');
+    const text = document.getElementById('ai-progress-text');
+    const number = document.getElementById('ai-progress-percent');
+
+    if (!container || !fill) return;
+
+    // 只有在隐藏状态时才显示，避免重复操作触发动画重置
+    if (container.style.display === 'none' || !container.style.display) {
+        container.style.display = 'block';
+    }
+
+    // 使用 requestAnimationFrame 优化性能
+    requestAnimationFrame(() => {
+        if (percent !== undefined) {
+            fill.style.width = `${percent}%`;
+            if (number) number.textContent = `${Math.round(percent)}%`;
+        }
+        if (message && text) {
+            text.textContent = message;
+        }
+    });
+}
+
+
 // 生成文章主函数 (点击"开始灵感创作")
 async function generateArticle() {
-    console.log('👆 点击了生成文章按钮');
-    try {
-        // 保存当前提示词模板
-        saveCurrentPromptTemplate();
+    console.log('👆 点击了生成文章按钮 (Hive 2.0 Single Column)');
+    const modalContainer = document.querySelector('#modal-ai-writer .modal__container');
 
-        const content = await generateAiContentCore('🚀 正在后台为您创作内容，请稍候... (您可以关闭此窗口，生成将在后台继续)');
+    try {
+        if (modalContainer) modalContainer.classList.add('generating');
+        updateProgress(5, '正在启动思维引擎...');
+
+        // 核心生成逻辑
+        const content = await generateAiContentCore();
+
         if (content) {
-            if (insertContentIntoEditor(content)) {
-                MicroModal.close('modal-ai-writer');
-                showNotification('🎉 文章生成成功！', 'success');
-            } else {
-                showNotification('❌ 插入编辑器失败', 'error');
-            }
-        } else {
-            // Content generation returned null (likely due to validation or cancellation), handled inside generateAiContentCore
-            console.log('⚠️ 生成内容为空或被取消');
+            updateProgress(100, '创作完成，正在应用...');
+
+            // 自动应用内容
+            setTimeout(async () => {
+                if (insertContentIntoEditor(content)) {
+                    // 自动同步主题
+                    if (window.selectAestheticThemeByPlatform) {
+                        window.selectAestheticThemeByPlatform(currentSelectedPlatform);
+                    }
+
+                    MicroModal.close('modal-ai-writer');
+                    showNotification('🎉 内容已生成并成功应用！', 'success');
+                }
+            }, 800);
         }
     } catch (e) {
-        console.error('💥 生成按钮点击处理失败:', e);
+        console.error('💥 生成失败:', e);
         showNotification('操作失败: ' + e.message, 'error');
+        const container = document.getElementById('ai-progress-container');
+        if (container) container.style.display = 'none';
+    } finally {
+        if (modalContainer) modalContainer.classList.remove('generating');
     }
 }
+
+// 迭代式微调
+async function refineContent() {
+    const refineInput = document.getElementById('ai-refine-input');
+    const instruction = refineInput ? refineInput.value.trim() : '';
+
+    if (!instruction) {
+        showNotification('请输入修改指令', 'warning');
+        return;
+    }
+
+    // addIntelligenceLog(`接收微调指令: "${instruction}"`, 'info');
+    refineInput.value = '';
+
+    // 调用核心逻辑进行“追问式生成”
+    await generateAiContentCore(`🪄 正在根据您的指令微调内容...`, instruction);
+}
+
+// 确定使用（将内容插入编辑器并关闭弹窗）
+async function applyAiContent() {
+    const previewDiv = document.getElementById('ai-output-preview');
+    // 获取预览区的原始内容（如果是已渲染的 HTML，需要处理，或者保存一份 raw content）
+    const content = window._currentGeneratedRawContent;
+
+    if (!content) {
+        showNotification('没有可应用的内容', 'warning');
+        return;
+    }
+
+    if (insertContentIntoEditor(content)) {
+        // 自动同步主题 (Aesthetic Sync)
+        if (window.selectAestheticThemeByPlatform) {
+            window.selectAestheticThemeByPlatform(currentSelectedPlatform);
+        }
+
+        MicroModal.close('modal-ai-writer');
+        showNotification('🎉 内容已成功应用并同步排版！', 'success');
+    }
+}
+
+// 导出到全局
+window.selectPlatform = selectPlatform;
+window.selectMode = selectMode;
+window.refineContent = refineContent;
+// window.addIntelligenceLog = addIntelligenceLog; // Removed in V2.0
+function addIntelligenceLog(msg, type) { console.log(`[Log] ${msg}`); } // Stub
+window.applyAiContent = applyAiContent;

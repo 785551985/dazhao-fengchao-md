@@ -151,7 +151,7 @@ function getContent() {
     return clonedDazhao.outerHTML;
 }
 
-function getContentWithMathImg() {
+async function getContentWithMathImg(inlineStyles = false) {
     const dazhao = document.getElementById('dazhao');
     const clonedDazhao = dazhao.cloneNode(true);
     const elements = clonedDazhao.querySelectorAll('mjx-container');
@@ -166,6 +166,18 @@ function getContentWithMathImg() {
         parent.appendChild(img);
     });
     revertImages(clonedDazhao);
+
+    // HIVE 2.0: 跨平台样式注入
+    // 如果请求了内联样式（通常用于知乎/头条等支持富文本的平台），则调用核心渲染器注入 CSS
+    if (inlineStyles) {
+        const customCss = document.getElementById('theme')?.textContent || '';
+        const highlightCss = document.getElementById('hljs')?.textContent || '';
+        const isMacStyle = document.getElementById('macStyle') ? true : false;
+
+        // 复用公众号的样式内联逻辑，但不进行微信特有的兼容性阉割
+        return await DazhaoCore.getContentForGzhCustomCss(clonedDazhao, customCss, highlightCss, isMacStyle, false);
+    }
+
     return clonedDazhao.outerHTML;
 }
 

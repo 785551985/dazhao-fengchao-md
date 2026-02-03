@@ -1,0 +1,69 @@
+{
+    "button": [
+        {
+            "name": "产品矩阵",
+            "sub_button": [
+                {
+                    "type": "view",
+                    "name": "鹰眼-全域监控",
+                    "url": "https://www.ylglxt.cn/#products"
+                },
+                {
+                    "type": "view",
+                    "name": "天秤-智能归因",
+                    "url": "https://www.ylglxt.cn/#products"
+                },
+                {
+                    "type": "view",
+                    "name": "蜂巢-内容工厂",
+                    "url": "https://www.ylglxt.cn/#products"
+                },
+                {
+                    "type": "view",
+                    "name": "灯塔-GEO优化",
+                    "url": "https://www.ylglxt.cn/#products"
+                }
+            ]
+        },
+        {
+            "name": "立即开始",
+            "sub_button": [
+                {
+                    "type": "view",
+                    "name": "软件下载",
+                    "url": "http://www.ylglxt.cn/editor"
+                },
+                {
+                    "type": "click",
+                    "name": "客户案例",
+                    "key": "MENU_CASES"
+                },
+                {
+                    "type": "view",
+                    "name": "在线演示",
+                    "url": "https://www.ylglxt.cn/#demo"
+                }
+            ]
+        },
+        {
+            "name": "联系我们",
+            "sub_button": [
+                {
+                    "type": "click",
+                    "name": "商务合作",
+                    "key": "MENU_BIZ_COOPERATION"
+                },
+                {
+                    "type": "view",
+                    "name": "创始人说",
+                    "url": "https://www.ylglxt.cn/#founder"
+                },
+                {
+                    "type": "view",
+                    "name": "官方网站",
+                    "url": "https://www.ylglxt.cn/"
+                }
+            ]
+        }
+    ]
+}

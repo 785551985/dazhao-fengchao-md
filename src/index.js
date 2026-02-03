@@ -80,7 +80,7 @@ const builtinThemes = DazhaoStyles.getAllThemes();
 let selectedTheme = 'gzh_dazhao-tech';
 let codeblockSettings = getCodeblockSettings();
 let paragraphSettings = getParagraphSettings();
-let previewMode = 'style.css';
+let previewMode = 'desktop_style.css';
 let content = '';
 let isFootnotes = false;
 let platform = 'gzh';
@@ -94,7 +94,12 @@ window.addEventListener('message', async (event) => {
         // 🔥 来源校验：仅处理来自顶级 iframe 的消息，阻断来自递归 iframe 的信号
         const leftFrame = document.getElementById('leftFrame');
         const rightFrame = document.getElementById('rightFrame');
-        if (event.source !== leftFrame?.contentWindow && event.source !== rightFrame?.contentWindow) {
+        const settingsFrame = document.getElementById('settingsFrame');
+        if (
+            event.source !== leftFrame?.contentWindow &&
+            event.source !== rightFrame?.contentWindow &&
+            event.source !== settingsFrame?.contentWindow
+        ) {
             return;
         }
 
@@ -206,6 +211,109 @@ async function load() {
             if (themeElement) {
                 themeElement.classList.add('selected');
             }
+
+            // 🎯 初始化配图优先级卡片交互
+            const priorityCards = document.querySelectorAll('.priority-card');
+            if (priorityCards.length > 0) {
+                let selectedOrder = [];
+
+                // 从localStorage恢复已保存的优先级
+                const savedPriority = localStorage.getItem('image_priority_order');
+                if (savedPriority) {
+                    try {
+                        selectedOrder = JSON.parse(savedPriority);
+                        // 恢复UI状态
+                        selectedOrder.forEach((source, index) => {
+                            const card = document.querySelector(`.priority-card[data-source="${source}"]`);
+                            if (card) {
+                                card.style.borderColor = '#0891b2';
+                                card.style.background = 'rgba(8, 145, 178, 0.1)';
+                                card.style.color = '#0891b2';
+                                const badge = card.querySelector('.card-badge');
+                                badge.textContent = index + 1;
+                                badge.style.display = 'block';
+                            }
+                        });
+                    } catch (e) {
+                        console.error('❌ 恢复配图优先级失败', e);
+                    }
+                } else {
+                    // 默认选中本地、Unsplash、AI
+                    selectedOrder = ['local', 'unsplash', 'dashscope'];
+                    localStorage.setItem('image_priority_order', JSON.stringify(selectedOrder));
+                    selectedOrder.forEach((source, index) => {
+                        const card = document.querySelector(`.priority-card[data-source="${source}"]`);
+                        if (card) {
+                            card.style.borderColor = '#0891b2';
+                            card.style.background = 'rgba(8, 145, 178, 0.1)';
+                            card.style.color = '#0891b2';
+                            const badge = card.querySelector('.card-badge');
+                            badge.textContent = index + 1;
+                            badge.style.display = 'block';
+                        }
+                    });
+                }
+
+                // 绑定点击事件
+                priorityCards.forEach(card => {
+                    card.addEventListener('click', () => {
+                        const source = card.dataset.source;
+                        const badge = card.querySelector('.card-badge');
+                        const currentIndex = selectedOrder.indexOf(source);
+
+                        if (currentIndex > -1) {
+                            // 已选中 -> 取消选中
+                            selectedOrder.splice(currentIndex, 1);
+                            card.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+                            card.style.background = 'rgba(255, 255, 255, 0.6)';
+                            card.style.color = '#64748b';
+                            badge.style.display = 'none';
+                        } else {
+                            // 未选中 -> 选中
+                            selectedOrder.push(source);
+                            card.style.borderColor = '#0891b2';
+                            card.style.background = 'rgba(8, 145, 178, 0.1)';
+                            card.style.color = '#0891b2';
+                            badge.textContent = selectedOrder.length;
+                            badge.style.display = 'block';
+                        }
+
+                        // 更新所有已选卡片的序号
+                        selectedOrder.forEach((s, idx) => {
+                            const c = document.querySelector(`.priority-card[data-source="${s}"]`);
+                            if (c) {
+                                const b = c.querySelector('.card-badge');
+                                b.textContent = idx + 1;
+                            }
+                        });
+
+                        // 保存到localStorage
+                        localStorage.setItem('image_priority_order', JSON.stringify(selectedOrder));
+                        console.log('📌 [配图优先级] 已更新为:', selectedOrder);
+                    });
+                });
+
+                // 🎯 智能配图开关联动
+                const autoImageToggle = document.getElementById('auto-image-enabled');
+                if (autoImageToggle) {
+                    const updateCardsState = (enabled) => {
+                        priorityCards.forEach(card => {
+                            if (!enabled) {
+                                card.style.opacity = '0.4';
+                                card.style.pointerEvents = 'none';
+                            } else {
+                                card.style.opacity = '1';
+                                card.style.pointerEvents = 'auto';
+                            }
+                        });
+                    };
+                    updateCardsState(autoImageToggle.checked);
+                    autoImageToggle.addEventListener('change', (e) => {
+                        updateCardsState(e.target.checked);
+                    });
+                }
+            }
+
             onUpdate();
         } catch (error) {
             console.error('Error reading file:', error);
@@ -282,18 +390,27 @@ async function changePlatform(selectedPlatform) {
     hideThemeOverlay();
 
     const isGzh = selectedPlatform === 'gzh';
-    document.getElementById('gzhThemeButton').style.display = isGzh ? '' : 'none';
+    document.getElementById('gzhThemeButton').style.display = ''; // 始终显示主题按钮
     document.getElementById('exportImageButton').style.display = isGzh ? '' : 'none';
     document.getElementById('pushDraftButton').style.display = isGzh ? '' : 'none';
 
     platform = selectedPlatform;
-    let themeToSet = platform + '_dazhao-tech'; // 默认回退到大招科技
+
+    // 重新加载主题列表以适配新平台的前缀 (如 zhihu_dazhao-tech)
+    await loadCustomThemes();
+    let themeToSet = platform === 'gzh' ? 'gzh_dazhao-tech' : platform + '_default'; // 智能回退策略
     if (platform === 'gzh') {
         let gzhTheme = localStorage.getItem('gzhTheme');
         if (gzhTheme) {
             themeToSet = gzhTheme;
         } else {
             themeToSet = 'gzh_dazhao-tech';
+        }
+    } else {
+        // 尝试读取该平台的最后使用主题，如果存在则优先使用
+        const lastTheme = localStorage.getItem(platform + 'Theme');
+        if (lastTheme) {
+            themeToSet = lastTheme;
         }
     }
     changeTheme(themeToSet);
@@ -306,7 +423,8 @@ async function onCopy(button) {
     if (platform === 'gzh') {
         htmlValue = await iframeWindow.getContentForGzh();
     } else if (platform === 'zhihu') {
-        htmlValue = iframeWindow.getContentWithMathImg();
+        // HIVE 2.0: 知乎全样式复制
+        htmlValue = await iframeWindow.getContentWithMathImg(true);
     } else if (platform === 'juejin') {
         htmlValue = iframeWindow.getPostprocessMarkdown();
     } else if (platform === 'medium') {
@@ -314,8 +432,29 @@ async function onCopy(button) {
     } else if (platform === 'xhs') {
         htmlValue = await getContentForXhs(iframeWindow);
     } else {
-        htmlValue = iframeWindow.getContent();
+        // 其他平台 (如头条) 也尝试带样式复制，增强兼容性
+        htmlValue = await iframeWindow.getContentForGzh();
     }
+    // === Auto Anti-Hotlinking (防盗链自动代理) ===
+    // 如果不是公众号平台，且内容包含微信图床链接，则自动包裹防盗链代理
+    if (platform !== 'gzh' && htmlValue) {
+        // 目标格式: https://read.html5.qq.com/image?src=forum&q=5&r=0&imgflag=7&imageUrl=[URL]
+        const proxyBase = 'https://read.html5.qq.com/image?src=forum&q=5&r=0&imgflag=7&imageUrl=';
+
+        // 1. 处理 HTML 中的 src (针对 img 标签)
+        // 使用正则全局替换，比 DOM 解析更通用（同时覆盖 HTML 和 Markdown 中的 URL）
+        // 匹配 mmbiz.qpic.cn 的链接，注意不要重复包裹
+        htmlValue = htmlValue.replace(/https?:\/\/mmbiz\.qpic\.cn\/[^\s"'<>\)]+/g, (match) => {
+            // 如果已经被包裹，则跳过
+            if (htmlValue.includes(proxyBase + match) || htmlValue.includes(encodeURIComponent(match))) {
+                return match;
+            }
+            return proxyBase + match;
+        });
+
+        console.log(`🛡️ 已启用防盗链代理，目标平台: ${platform}`);
+    }
+
     // console.log(htmlValue);
     if (platform === 'juejin' || platform === 'xhs') {
         await writeText(htmlValue);
@@ -682,15 +821,30 @@ async function changeTheme(theme) {
         const id = selectedTheme.replace('customTheme', '');
         customThemeContent = await getCustomThemeById(id);
     } else {
-        const theme =
-            platform === 'gzh'
-                ? DazhaoStyles.themes[selectedTheme.replace('gzh_', '')]
-                : DazhaoStyles.otherThemes[selectedTheme];
-        if (theme) {
-            customThemeContent = await theme.getCss();
+        // HIVE 2.0: 增强型主题识别逻辑
+        const prefix = platform + '_';
+        const baseId = selectedTheme.startsWith(prefix) ? selectedTheme.replace(prefix, '') : selectedTheme;
+
+        // 1. 优先尝试从平台专有主题库中寻找 (otherThemes)
+        let themeObj = platform === 'gzh' ? null : DazhaoStyles.otherThemes[selectedTheme];
+
+        // 2. 如果没找到，尝试在通用主题库中寻找 (themes)
+        if (!themeObj) {
+            themeObj = DazhaoStyles.themes[baseId];
+        }
+
+        // 3. 针对非 GZH 平台，如果还是没找到，回退到平台默认版
+        if (!themeObj && platform !== 'gzh') {
+            themeObj = DazhaoStyles.otherThemes[platform + '_default'];
+        }
+
+        if (themeObj) {
+            customThemeContent = await themeObj.getCss();
         } else {
-            console.error('主题未找到:', selectedTheme);
-            customThemeContent = '';
+            // 最终保底：大招科技通用版
+            console.warn('主题完全不匹配，回退到通用科技蓝:', selectedTheme);
+            const defaultTheme = DazhaoStyles.themes['dazhao-tech'];
+            customThemeContent = await defaultTheme.getCss();
         }
     }
     const iframe = document.getElementById('rightFrame');
@@ -841,7 +995,11 @@ async function loadCustomThemes() {
         ul.innerHTML = '';
         builtinThemes.forEach((i) => {
             const li = document.createElement('li');
-            li.setAttribute('id', 'gzh_' + i.id);
+
+            // HIVE 2.0: 动态前缀 - 让每个平台都能正确引用主题
+            // 之前的硬编码 'gzh_' 导致其他平台切换主题失效
+            li.setAttribute('id', platform + '_' + i.id);
+
             if (i.author) {
                 li.setAttribute('title', `作者: ${i.author}`);
             }
@@ -889,7 +1047,7 @@ async function loadCustomThemes() {
                 changeTheme(item.id);
             });
         });
-        if (customThemes && customThemes.length < 20) {
+        if (customThemes && customThemes.length < 5) {
             const li = document.createElement('li');
             li.setAttribute('id', 'create-theme');
             li.classList.add('border-li');
@@ -921,6 +1079,13 @@ async function saveCustomTheme() {
             selectedCustomTheme
         ]);
     } else {
+        // 增加数量上限检查
+        const customThemes = await querySql('SELECT * FROM CustomTheme');
+        if (customThemes && customThemes.length >= 5) {
+            showNotification('自定义主题已达上限（最多 5 个），请删除部分主题后再创建。', 'warning');
+            return;
+        }
+
         await executeSql('INSERT INTO CustomTheme (name, content, createdAt) VALUES ($1, $2, $3);', [
             name,
             customThemeContent,
@@ -1028,13 +1193,15 @@ async function openCssFile() {
 }
 
 function calcHeight(customThemeCount) {
-    return 240 + Math.min(customThemeCount, 20) * 25;
+    return 240 + Math.min(customThemeCount, 5) * 25;
 }
 
 async function saveSettings() {
     const iframe = document.getElementById('settingsFrame');
-    await iframe.contentWindow.saveSettings();
-    showNotification('保存成功', 'success');
+    const success = await iframe.contentWindow.saveSettings();
+    if (success) {
+        showNotification('保存成功', 'success');
+    }
 }
 
 function setLastArticle(content) {
@@ -1198,6 +1365,170 @@ async function exportLongImage() {
         });
 }
 
+// HIVE 2.0: 智能微调逻辑 (主编辑器集成)
+let refineScopeTimer = null;
+
+function refreshRefineScope() {
+    const scopeBadge = document.getElementById('refine-scope-badge');
+    if (!scopeBadge) return;
+
+    const iframe = document.getElementById('leftFrame');
+    const selection = (iframe && iframe.contentWindow && iframe.contentWindow.getSelection) ? iframe.contentWindow.getSelection() : '';
+    const hasSelection = selection && selection.trim().length > 0;
+
+    if (hasSelection) {
+        if (scopeBadge.textContent !== '针对选定内容精修') {
+            scopeBadge.textContent = '针对选定内容精修';
+            scopeBadge.classList.add('selection');
+        }
+    } else {
+        if (scopeBadge.textContent !== '优化全文内容') {
+            scopeBadge.textContent = '优化全文内容';
+            scopeBadge.classList.remove('selection');
+        }
+    }
+}
+
+function applyRefineSuggestion(text) {
+    const input = document.getElementById('main-refine-input');
+    if (input) {
+        input.value = text;
+        input.focus();
+    }
+}
+
+function toggleRefinePopover() {
+    const popover = document.getElementById('aiRefinePopover');
+    if (popover) {
+        popover.classList.toggle('active');
+        const isActive = popover.classList.contains('active');
+
+        if (isActive) {
+            const input = document.getElementById('main-refine-input');
+            refreshRefineScope();
+            if (input) input.focus();
+
+            // 开启实时监测，确保“打开后再选择”也能即时刷新状态
+            if (!refineScopeTimer) {
+                refineScopeTimer = setInterval(refreshRefineScope, 500);
+            }
+        } else {
+            // 关闭时停止监测
+            if (refineScopeTimer) {
+                clearInterval(refineScopeTimer);
+                refineScopeTimer = null;
+            }
+        }
+    }
+}
+
+async function refineMainContent() {
+    const input = document.getElementById('main-refine-input');
+    const instruction = input ? input.value : '';
+
+    if (!instruction.trim()) {
+        showNotification('请输入微调要求', 'warning');
+        return;
+    }
+
+    if (!window.generateAiContentCore) {
+        showNotification('AI 引擎未就绪', 'error');
+        return;
+    }
+
+    const iframe = document.getElementById('leftFrame');
+    if (!iframe || !iframe.contentWindow) {
+        showNotification('无法访问编辑器', 'error');
+        return;
+    }
+
+    // 获取全文作为背景上下文
+    const fullContent = iframe.contentWindow.getContent();
+
+    // 获取选中文本 (Selection-Aware)
+    const selection = iframe.contentWindow.getSelection ? iframe.contentWindow.getSelection() : '';
+    const hasSelection = selection && selection.trim().length > 0;
+
+    const btn = document.getElementById('refineSubmitButton');
+    let originalText = '';
+
+    if (btn) {
+        // 保存原始状态并设置 Loading UI
+        originalText = btn.innerHTML;
+        btn.innerHTML = '⚡ 正在执行...';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.7';
+        btn.style.cursor = 'wait';
+    }
+
+    showNotification(hasSelection ? '✨ 正在结合上下文精准优化选段...' : '✨ 正在针对全文进行深度优化...', 'info');
+
+    try {
+        // ... (execution logic) ...
+        // --- 核心升级：全局上下文感知 (Global Context Awareness) ---
+        if (hasSelection) {
+            // 如果有选区，我们把全文和选区都传给引擎，但重点说明只修改选区
+            // 辅助：清洗上下文，防止 Context Overflow
+            const sanitizeContext = (text) => {
+                if (!text) return '';
+                // 1. 移除 Base64 图片数据
+                let cleanText = text.replace(/!\[.*?\]\(data:image\/.*?;base64,.*?\)/g, '[图片数据已省略]');
+                // 2. 截断过长文本 (DeepSeek 128k context, 但为了稳妥，限制背景在 20k chars 左右)
+                if (cleanText.length > 20000) {
+                    cleanText = cleanText.substring(0, 10000) + '\n\n... (中间内容已省略) ...\n\n' + cleanText.substring(cleanText.length - 10000);
+                }
+                return cleanText;
+            };
+
+            const safeFullContent = sanitizeContext(fullContent);
+
+            window._currentRefinementContext = {
+                fullContent: fullContent, // 保留原始引用用于逻辑判断（虽然目前主要用 safeFullContent）
+                selection: selection
+            };
+
+            // 此时传递给 generateAiContentCore 的 refinementInstruction 会包含特殊格式
+            const refinedContent = await window.generateAiContentCore('🚀 正在智慧重构...', `【全文背景】\n${safeFullContent}\n\n【需精修的选段】\n${selection}\n\n【修改要求】\n${instruction}\n\n请仅针对“选段”内容进行优化，确保其逻辑、语气能完美融入全文背景并保持连贯。`);
+
+            if (refinedContent) {
+                iframe.contentWindow.replaceSelection(refinedContent);
+                showNotification('✅ 局部优化已完成 (已自动衔接上下文)', 'success');
+            }
+        } else {
+            // 全文优化模式
+            window._currentGeneratedRawContent = fullContent;
+            const refinedContent = await window.generateAiContentCore('🚀 正在智慧重构...', instruction);
+
+            if (refinedContent) {
+                if (window.insertContentIntoEditor) {
+                    window.insertContentIntoEditor(refinedContent);
+                } else {
+                    iframe.contentWindow.postMessage({ type: 'onUpdate', value: refinedContent }, '*');
+                }
+                showNotification('✅ 全文重构已完成', 'success');
+            }
+        }
+
+        if (input) input.value = '';
+        toggleRefinePopover();
+    } catch (e) {
+        console.error('Refinement failed:', e);
+        showNotification('微调失败: ' + e.message, 'error');
+    } finally {
+        if (btn) {
+            // 恢复按钮原始状态
+            btn.innerHTML = originalText || '执行智能重构';
+            btn.style.pointerEvents = 'auto';
+            btn.style.opacity = '1';
+            btn.style.cursor = 'pointer';
+        }
+    }
+}
+
+window.toggleRefinePopover = toggleRefinePopover;
+window.refineMainContent = refineMainContent;
+window.applyRefineSuggestion = applyRefineSuggestion;
+
 window.exportLongImage = exportLongImage;
 
 async function getContentForXhs(iframeWindow) {
@@ -1219,3 +1550,34 @@ document.addEventListener('DOMContentLoaded', () => {
         xhsButton.addEventListener('click', () => changePlatform('xhs'));
     }
 });
+// HIVE 2.0: 审美同步引擎
+function selectAestheticThemeByPlatform(platformId) {
+    console.log(`🎨 审美同步触发: [${platformId}]`);
+
+    // 自动切换平台
+    if (typeof changePlatform === 'function') {
+        changePlatform(platformId);
+    }
+
+    // 如果是小红书，强制进入手机预览模式
+    if (platformId === 'xhs') {
+        previewMode = 'style.css';
+        const previewBtn = document.getElementById('previewModeButton');
+        if (previewBtn) {
+            const useElement = previewBtn.querySelector('use');
+            if (useElement) useElement.setAttribute('href', '#desktopIcon');
+        }
+    } else {
+        // 其他平台默认使用电脑预览以获得更好视野
+        previewMode = 'desktop_style.css';
+        const previewBtn = document.getElementById('previewModeButton');
+        if (previewBtn) {
+            const useElement = previewBtn.querySelector('use');
+            if (useElement) useElement.setAttribute('href', '#mobileIcon');
+        }
+    }
+
+    onUpdate();
+}
+
+window.selectAestheticThemeByPlatform = selectAestheticThemeByPlatform;

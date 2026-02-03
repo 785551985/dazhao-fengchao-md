@@ -15,27 +15,38 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-user-drag: none;
+        }
+
+        html,
+        body {
+            overflow: hidden;
+            /* Lock the viewport */
         }
 
         body {
             display: flex;
             height: 100vh;
-            background-color: var(--color-background);
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
             font-family: var(--font-family);
             color: var(--color-text);
+            overflow: hidden;
         }
 
         /* Sidebar */
         .sidebar {
             width: var(--sidebar-width);
-            background-color: var(--color-surface);
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             padding: 24px 16px;
-            border-right: 1px solid var(--color-border);
+            border-right: 1px solid rgba(0, 0, 0, 0.05);
             overflow-y: auto;
             height: 100vh;
             display: flex;
             flex-direction: column;
             gap: 4px;
+            z-index: 20;
         }
 
         .setting-item {
@@ -91,63 +102,167 @@
             font-weight: 500;
         }
 
-        /* Content Area */
+        /* Content Area Decoration */
+        /* Content Area Decoration */
         .content {
             flex: 1;
-            padding: 32px 40px;
-            overflow-y: auto;
+            padding: 32px 24px;
+            /* Reduced left/right padding */
+            overflow: hidden;
+            /* DECISIVE: Removed scrolls */
+            position: relative;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            /* Explicitly align contents to the left */
         }
 
         .content-container {
             display: none;
-            max-width: 800px;
-            margin: 0 auto;
-            animation: fadeIn 0.3s ease;
+            width: 100%;
+            max-width: 600px;
+            margin: auto 0;
+            animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            z-index: 10;
         }
 
         .content-container.show {
             display: block;
         }
 
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            justify-content: space-between;
+            padding: 0 4px 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .header h3 {
+            font-size: 20px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.01em;
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.65);
+            padding: 20px 24px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.04);
+            margin-bottom: 20px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            background: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.06);
+        }
+
+        .ai-glass-orb {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        .ai-glass-orb-1 {
+            top: -100px;
+            right: -100px;
+            background: rgba(8, 145, 178, 0.2);
+            animation: orbFloat 20s infinite alternate;
+        }
+
+        .ai-glass-orb-2 {
+            bottom: -100px;
+            left: -100px;
+            background: rgba(6, 182, 212, 0.15);
+            animation: orbFloat 25s infinite alternate-reverse;
+        }
+
+        @keyframes orbFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            100% {
+                transform: translate(-30px, 30px) scale(1.1);
+            }
+        }
+
         @keyframes fadeIn {
             from {
                 opacity: 0;
-                transform: translateY(5px);
+                transform: translateY(12px) scale(0.99);
             }
 
             to {
                 opacity: 1;
-                transform: translateY(0);
+                transform: translateY(0) scale(1);
             }
         }
 
-        .header {
+        /* --- GLOBAL GLASSMORPISM SYSTEM --- */
+        .glass-header {
+            padding: 0 4px 12px;
             display: flex;
             align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
             margin-bottom: 24px;
-            justify-content: space-between;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--color-border);
         }
 
-        .header h3 {
-            font-size: 18px;
-            font-weight: 600;
-            color: var(--color-text);
+        .glass-icon-box {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #0891b2, #06b6d4);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 10px 20px rgba(8, 145, 178, 0.2);
         }
 
-        .section {
-            background: var(--color-surface);
-            padding: 24px;
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--color-border);
-            box-shadow: var(--shadow-sm);
-            margin-bottom: 24px;
+        .glass-card {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            margin-bottom: 16px;
+        }
+
+        .glass-section-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+            display: block;
         }
 
         /* Forms */
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 12px;
+            /* Tighten significantly */
+            position: relative;
+            /* Base for absolute tooltips */
         }
 
         .form-group:last-child {
@@ -236,6 +351,7 @@
 
         /* Tooltip */
         #tipsBubble {
+            display: none;
             background-color: #1e293b;
             color: white;
             padding: 8px 12px;
@@ -244,7 +360,22 @@
             box-shadow: var(--shadow-lg);
             font-size: 12px;
             line-height: 1.5;
-            z-index: 1000;
+            z-index: 10000;
+            position: absolute;
+            width: 280px;
+            left: 0;
+            top: 30px;
+            pointer-events: none;
+        }
+
+        #tipsBubble::after {
+            content: "";
+            position: absolute;
+            bottom: 100%;
+            left: 10px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: transparent transparent #1e293b transparent;
         }
 
         /* Scrollbar */
@@ -257,12 +388,8 @@
         }
 
         ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
+            background: rgba(0, 0, 0, 0.1);
             border-radius: 3px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
         }
     </style>
 </head>
@@ -283,7 +410,7 @@
                 <span class="arrow" id="writingArrow">▶</span> 创作辅助
             </div>
             <ul class="sub-menu" id="writingSubMenu" style="display: block">
-                <li id="itemAiImage" class="sub-item" onclick="selectMenuItem(this)">AI 智能配图</li>
+                <li id="itemAiArchitecture" class="sub-item" onclick="selectMenuItem(this)">AI 架构配置</li>
                 <li class="sub-item" onclick="openHospitalManager()">大招模板管理</li>
             </ul>
         </div>
@@ -291,58 +418,527 @@
 
     <!-- 右侧内容 -->
     <div class="content">
-        <div id="content-itemAiImage" class="content-container">
-            <div class="header">
-                <h3>AI 智能配图设置</h3>
-            </div>
-            <div class="section">
-                <div class="form-group">
-                    <label for="aiImageProvider">图片来源</label>
-                    <select id="aiImageProvider" onchange="toggleAiImageFields()">
-                        <option value="unsplash">Unsplash (免费摄影图)</option>
-                        <option value="dashscope">DashScope (AI 绘图 - 推荐)</option>
-                    </select>
+        <div class="ai-glass-orb ai-glass-orb-1"></div>
+        <div class="ai-glass-orb ai-glass-orb-2"></div>
+        <div id="content-itemAiArchitecture" class="content-container">
+            <style>
+                /* PREMIUM AI GLASS GRID STYLES */
+                .ai-glass-content {
+                    padding: 0 0 16px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+
+                .ai-glass-grid {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 8px;
+                }
+
+                .ai-glass-grid-2 {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+
+                .ai-glass-btn {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 10px;
+                    border-radius: 12px;
+                    background: rgba(255, 255, 255, 0.5);
+                    border: 1px solid rgba(0, 0, 0, 0.03);
+                    cursor: pointer;
+                    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                    position: relative;
+                }
+
+                .ai-glass-btn:hover {
+                    background: white;
+                    transform: translateY(-2px);
+                    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+                }
+
+                .ai-glass-btn.active {
+                    background: #f8fafc;
+                    /* Neutral active bg - no green border */
+                    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+                }
+
+                .ai-glass-btn.configured {
+                    border-color: #10b981 !important;
+                    background: #fff;
+                    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+                }
+
+                /* Active AND Configured: enhance slightly or keep same */
+                .ai-glass-btn.configured.active {
+                    background: #ecfdf5;
+                }
+
+                .ai-glass-btn-badge {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 6px;
+                    background: #f1f5f9;
+                    color: #94a3b8;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 9px;
+                    font-weight: 800;
+                    transition: all 0.2s;
+                }
+
+                .ai-glass-btn.active .ai-glass-btn-badge {
+                    /* Active alone does NOT change badge color */
+                    background: #e2e8f0;
+                    color: #64748b;
+                }
+
+                .ai-glass-btn.configured .ai-glass-btn-badge {
+                    background: #10b981 !important;
+                    color: white !important;
+                }
+
+                /* New Checkmark Badge Style */
+                .ai-glass-btn-selected-badge {
+                    position: absolute;
+                    top: -6px;
+                    right: -6px;
+                    width: 18px;
+                    height: 18px;
+                    background: #94a3b8;
+                    /* Default gray if selected but not configured */
+                    color: white;
+                    border-radius: 50%;
+                    display: none;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 10px;
+                    font-weight: bold;
+                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                    border: 2px solid white;
+                    z-index: 2;
+                }
+
+                .ai-glass-btn.configured .ai-glass-btn-selected-badge {
+                    background: #10b981;
+                }
+
+                .ai-glass-btn.active .ai-glass-btn-selected-badge {
+                    display: flex;
+                }
+
+                .ai-glass-btn-name {
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: #475569;
+                }
+
+                .ai-glass-btn.active .ai-glass-btn-name {
+                    color: #0e7490;
+                }
+
+                /* Inputs specific to AI config */
+                .ai-glass-input-wrapper {
+                    position: relative;
+                    margin-top: 12px;
+                }
+
+                .ai-glass-input {
+                    width: 100%;
+                    height: 44px;
+                    padding: 0 44px 0 12px;
+                    border-radius: 12px;
+                    border: 1px solid #e2e8f0;
+                    background: rgba(255, 255, 255, 0.8);
+                    outline: none;
+                    font-family: monospace;
+                    font-size: 14px;
+                }
+
+                .ai-glass-eye {
+                    position: absolute;
+                    right: 8px;
+                    top: 8px;
+                    width: 28px;
+                    height: 28px;
+                    border: none;
+                    background: transparent;
+                    color: #cbd5e1;
+                    cursor: pointer;
+                }
+
+                .ai-glass-test-btn {
+                    font-size: 12px;
+                    padding: 6px 12px;
+                    border-radius: 8px;
+                    border: none;
+                    background: #f1f5f9;
+                    color: #475569;
+                    cursor: pointer;
+                }
+
+                .ai-glass-test-btn.success {
+                    background: #10b981;
+                    color: white;
+                }
+
+                .ai-glass-test-btn.error {
+                    background: #ef4444;
+                    color: white;
+                }
+
+                .ai-glass-section-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    margin-bottom: 8px;
+                }
+
+                .ai-glass-card {
+                    background: rgba(255, 255, 255, 0.4);
+                    border: 1px solid rgba(255, 255, 255, 0.6);
+                    border-radius: 16px;
+                    padding: 16px;
+                    margin-top: 16px;
+                    transition: all 0.3s ease;
+                }
+
+                .ai-glass-card:hover {
+                    background: rgba(255, 255, 255, 0.6);
+                    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
+                }
+
+                .ai-glass-card-header {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+
+                .ai-glass-card-title {
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: #0f172a;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+            </style>
+
+            <div class="header" style="border-bottom: none; margin-bottom: 8px;">
+                <div style="display: flex; align-items: center;">
+                    <h3 style="margin: 0; font-size: 20px;">AI 创作引擎</h3>
                 </div>
-                <div id="unsplash-fields" class="ai-image-fields">
-                    <div class="form-group">
-                        <label for="unsplashApiKey" style="display: flex; justify-content: space-between">
-                            <span>Unsplash Access Key</span>
-                            <div style="display: flex; gap: 10px; align-items: center">
-                                <a href="javascript:void(0)" onclick="togglePasswordVisibility('unsplashApiKey')"
-                                    style="color: #666; font-size: 11px; text-decoration: none">👁️ 显示/隐藏</a>
-                                <a href="https://unsplash.com/developers" target="_blank"
-                                    style="color: #409eff; text-decoration: none; font-size: 12px">申请 Key</a>
-                            </div>
-                        </label>
-                        <input type="password" id="unsplashApiKey" placeholder="请粘贴您的 Unsplash Access Key" />
-                        <p class="help-text" style="font-size: 11px; color: #666; margin-top: 4px">
-                            注意：请确保粘贴的是 <b>Access Key</b>，而不是 Secret Key 或报错信息
-                        </p>
+            </div>
+
+            <div class="ai-glass-content" style="padding-top: 16px;">
+                <!-- Text -->
+                <div>
+                    <div class="ai-glass-section-head" style="margin-bottom: 6px;"><span
+                            class="ai-glass-section-label">文本模型</span></div>
+                    <div class="ai-glass-grid" id="ai-glass-text-grid"></div>
+                </div>
+
+                <!-- Image -->
+                <div>
+                    <div class="ai-glass-section-head"><span class="ai-glass-section-label">配图模型</span></div>
+                    <div class="ai-glass-grid ai-glass-grid-2" id="ai-glass-image-grid"></div>
+                </div>
+
+                <!-- Config -->
+                <div class="ai-glass-card">
+                    <div class="ai-glass-card-header">
+                        <span class="ai-glass-card-title" id="ai-glass-cur-name">DeepSeek</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button id="ai-glass-test-btn" class="ai-glass-test-btn"
+                                onclick="aiGlass.test()">验证链接</button>
+                            <a id="ai-glass-cur-link" href="#" class="ai-glass-card-link external-link">获取密钥
+                                &nearr;</a>
+                        </div>
+                    </div>
+                    <div class="ai-glass-input-wrapper">
+                        <input type="password" id="ai-glass-cur-input" class="ai-glass-input" placeholder="请输入 API Key">
+                        <button class="ai-glass-eye" onclick="aiGlass.toggleEye()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
-                <div id="dashscope-fields" class="ai-image-fields" style="display: none">
-                    <div class="form-group">
-                        <label for="dashscopeApiKey" style="display: flex; justify-content: space-between">
-                            <span>DashScope API Key</span>
-                            <div style="display: flex; gap: 10px; align-items: center">
-                                <a href="javascript:void(0)" onclick="togglePasswordVisibility('dashscopeApiKey')"
-                                    style="color: #666; font-size: 11px; text-decoration: none">👁️ 显示/隐藏</a>
-                                <a href="https://dashscope.console.aliyun.com/apiKey" target="_blank"
-                                    style="color: #409eff; text-decoration: none; font-size: 12px">获取 Key</a>
-                            </div>
-                        </label>
-                        <input type="password" id="dashscopeApiKey" placeholder="输入您的 阿里云 DashScope API Key" />
-                        <p class="help-text" style="font-size: 11px; color: #666; margin-top: 4px">
-                            支持 Z-Image-Turbo 模型，生成专业医疗配图
-                        </p>
-                    </div>
-                </div>
             </div>
+
+            <!-- Hidden Sync Fields -->
+            <input type="hidden" id="aiProvider">
+            <input type="hidden" id="aiImageProvider">
+            <input type="hidden" id="aiApiKey">
+            <input type="hidden" id="dashscopeApiKey">
+            <input type="hidden" id="unsplashApiKey">
+
+            <script>
+                const aiGlass = (function () {
+                    const cfg = {
+                        text: [
+                            { id: "deepseek", name: "DeepSeek", badge: "DS", url: "https://platform.deepseek.com/api_keys" },
+                            { id: "tongyi", name: "通义千问", badge: "千", url: "https://dashscope.console.aliyun.com/apiKey" },
+                            { id: "zhipu", name: "智谱清言", badge: "GLM", url: "https://open.bigmodel.cn/usercenter/apikeys" }
+                        ],
+                        image: [
+                            { id: "unsplash", name: "Unsplash (摄影图)", badge: "U", url: "https://unsplash.com/developers" },
+                            { id: "dashscope", name: "Z-Image (文生图)", badge: "Z", url: "https://dashscope.console.aliyun.com/apiKey" }
+                        ]
+                    };
+                    let state = {
+                        text: 'deepseek', img: 'unsplash',
+                        tab: 'text', // 'text'|'img'
+                        keys: { deepseek: '', tongyi: '', zhipu: '', unsplash: '', dashscope: '' },
+                        show: false
+                    };
+
+                    function render() {
+                        const tg = document.getElementById('ai-glass-text-grid');
+                        const ig = document.getElementById('ai-glass-image-grid');
+
+                        tg.innerHTML = cfg.text.map(m => `
+                            <div class="ai-glass-btn ${state.text === m.id ? 'active' : ''} ${state.keys[m.id] ? 'configured' : ''}" onclick="aiGlass.select('text', '${m.id}')">
+                                <div class="ai-glass-btn-badge">${m.badge}</div>
+                                <span class="ai-glass-btn-name">${m.name}</span>
+                                <span class="ai-glass-btn-selected-badge">✓</span>
+                            </div>
+                        `).join('');
+
+                        ig.innerHTML = cfg.image.map(m => `
+                            <div class="ai-glass-btn ${state.img === m.id ? 'active' : ''} ${state.keys[m.id] ? 'configured' : ''}" onclick="aiGlass.select('img', '${m.id}')">
+                                <div class="ai-glass-btn-badge">${m.badge}</div>
+                                <span class="ai-glass-btn-name">${m.name}</span>
+                            </div>
+                        `).join('');
+
+                        const curId = state.tab === 'text' ? state.text : state.img;
+                        const curM = [...cfg.text, ...cfg.image].find(m => m.id === curId);
+
+                        document.getElementById('ai-glass-cur-name').innerText = curM.name;
+                        document.getElementById('ai-glass-cur-link').href = curM.url;
+
+
+                        const input = document.getElementById('ai-glass-cur-input');
+                        input.value = state.keys[curId] || '';
+                        input.type = state.show ? 'text' : 'password';
+
+                        // Sync to hidden
+                        document.getElementById('aiProvider').value = state.text;
+                        document.getElementById('aiImageProvider').value = state.img;
+                        document.getElementById('aiApiKey').value = state.keys[state.text] || '';
+                        document.getElementById('dashscopeApiKey').value = state.keys.dashscope || '';
+                        document.getElementById('unsplashApiKey').value = state.keys.unsplash || '';
+                    }
+
+                    document.getElementById('ai-glass-cur-input').addEventListener('input', e => {
+                        const curId = state.tab === 'text' ? state.text : state.img;
+                        state.keys[curId] = e.target.value;
+                        render();
+                    });
+
+                    return {
+                        select: (t, id) => { state.tab = t; if (t === 'text') state.text = id; else state.img = id; render(); },
+                        toggleEye: () => { state.show = !state.show; render(); },
+                        test: async () => {
+                            const curId = state.tab === 'text' ? state.text : state.img;
+                            const apiKey = state.keys[curId];
+
+                            if (!apiKey || !apiKey.trim()) {
+                                showNotification('请先输入要测试的密钥', 'warning');
+                                return;
+                            }
+
+                            const btn = document.getElementById('ai-glass-test-btn');
+                            btn.classList.add('testing');
+                            btn.innerHTML = '正在验证...';
+
+                            try {
+                                const isText = state.tab === 'text';
+                                let success = false;
+                                let balanceError = false;
+                                let resp = null;
+
+                                // 统一使用 tauriFetch
+                                const fetchFn = typeof tauriFetch !== 'undefined' ? tauriFetch : fetch;
+
+                                if (isText) {
+                                    const testPrompt = "Hi";
+                                    let url = '';
+                                    let body = {};
+
+                                    if (curId === 'deepseek') {
+                                        url = 'https://api.deepseek.com/v1/chat/completions';
+                                        body = { model: 'deepseek-chat', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                    } else if (curId === 'tongyi') {
+                                        url = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+                                        body = { model: 'qwen-plus', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                    } else if (curId === 'zhipu') {
+                                        url = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+                                        body = { model: 'glm-4', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                    }
+
+                                    if (url) {
+                                        resp = await fetchFn(url, {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                                            body: JSON.stringify(body)
+                                        });
+                                    }
+                                } else {
+                                    if (curId === 'unsplash') {
+                                        resp = await fetchFn(`https://api.unsplash.com/search/photos?query=nature&per_page=1`, {
+                                            headers: { 'Authorization': `Client-ID ${apiKey}` }
+                                        });
+                                    } else if (curId === 'dashscope') {
+                                        // Z-Image-Turbo verification (Real Image Gen Request to trigger Quota check)
+                                        // Z-Image-Turbo verification via Rust Proxy (Fix 403/CORS)
+                                        const TAURI = window.__TAURI__ || window.parent.__TAURI__;
+                                        if (TAURI) {
+                                            const responseText = await TAURI.core.invoke('proxy_dashscope_request', {
+                                                url: 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation',
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Authorization': `Bearer ${apiKey}`
+                                                },
+                                                body: JSON.stringify({
+                                                    model: 'z-image-turbo',
+                                                    input: {
+                                                        messages: [{ role: 'user', content: [{ text: 'test' }] }]
+                                                    },
+                                                    parameters: {
+                                                        size: '1024*1024',
+                                                        n: 1
+                                                    }
+                                                })
+                                            });
+                                            // Mock a fetch-like response object for consistency
+                                            const data = JSON.parse(responseText);
+                                            // Rust proxy returns JSON text directly. 
+                                            // If code is present, it's an error. 200 OK usually has output.task_id or similar.
+                                            let status = 200;
+                                            if (data.code) { // DashScope error structure
+                                                status = 400; // Assume bad request if error code exists
+                                                if (data.code.includes('AllocationQuota') || data.code.includes('Arrears')) status = 402;
+                                                if (data.code.includes('InvalidApiKey')) status = 401;
+                                            }
+
+                                            resp = {
+                                                ok: status >= 200 && status < 300,
+                                                status: status,
+                                                text: async () => responseText,
+                                                data: data // Direct access
+                                            };
+                                        } else {
+                                            throw new Error("Tauri environment not found");
+                                        }
+                                    }
+                                }
+
+                                if (resp) {
+                                    success = resp.ok;
+                                    if (!success) {
+                                        try {
+                                            let txt = '';
+                                            // Safe body reading
+                                            if (typeof resp.text === 'function') {
+                                                txt = await resp.text();
+                                            } else if (resp.data) {
+                                                txt = typeof resp.data === 'object' ? JSON.stringify(resp.data) : String(resp.data);
+                                            } else {
+                                                txt = JSON.stringify(resp);
+                                            }
+
+                                            let errorDetail = '';
+
+                                            // Try to parse JSON for better error message
+                                            try {
+                                                const json = JSON.parse(txt);
+                                                // Handle OpenAI format (error.message) or standard (message)
+                                                errorDetail = json.error?.message || json.message || '';
+
+                                                // Check DashScope specific code
+                                                if (json.code && /Quota|FreeTier|Arrears/i.test(json.code)) {
+                                                    balanceError = true;
+                                                }
+                                            } catch (e) {
+                                                errorDetail = txt.substring(0, 200).replace(/\n/g, ' '); // Fallback to raw text
+                                            }
+
+                                            // Check specifically for balance/quota issues
+                                            // Keywords: quota, balance, arrears, credit, payment, insufficient, limit, bill, exceeded, exhausted, tier, allocation
+                                            if (!balanceError && (resp.status === 402 || /quota|balance|arrears|credit|payment|insufficient|limit|bill|exceeded|exhausted|tier|allocation/i.test(txt))) {
+                                                balanceError = true;
+                                            }
+
+                                            // Store specific error to show user if not a balance error
+                                            if (!balanceError) {
+                                                resp.customErrorMsg = errorDetail || `Status: ${resp.status}`;
+                                            }
+                                        } catch (e) {
+                                            console.error('Error parsing response:', e);
+                                            resp.customErrorMsg = `Parse Error: ${e.message}`;
+                                        }
+                                    }
+                                }
+
+                                if (success) {
+                                    btn.classList.add('success');
+                                    btn.innerHTML = '验证通过';
+                                    showNotification('密钥有效，连接成功！', 'success');
+                                } else {
+                                    btn.classList.add('error');
+                                    btn.innerHTML = '验证失败';
+                                    if (balanceError) {
+                                        showNotification('连接成功，但账户余额不足或额度耗尽', 'error');
+                                    } else {
+                                        // Ensure we show SOMETHING
+                                        const statusPart = resp?.status ? `[${resp.status}] ` : '';
+                                        const extraMsg = resp?.customErrorMsg ? `: ${resp.customErrorMsg}` : '';
+                                        showNotification(`验证失败 ${statusPart}${extraMsg}，请检查配置`, 'error');
+                                    }
+                                }
+                            } catch (e) {
+                                btn.classList.add('error');
+                                btn.innerHTML = '请求异常';
+                                showNotification('网络请求失败: ' + e.message, 'error');
+                            } finally {
+                                btn.classList.remove('testing');
+                                setTimeout(() => {
+                                    btn.classList.remove('success', 'error');
+                                    btn.innerHTML = '验证链接';
+                                }, 3000);
+                            }
+                        },
+                        update: () => {
+                            try {
+                                const tS = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                                if (tS.provider) state.text = tS.provider;
+                                if (tS.apiKey) state.keys[state.text] = tS.apiKey;
+                                const iS = JSON.parse(localStorage.getItem('ai_image_settings') || '{}');
+                                if (iS.provider) state.img = iS.provider;
+                                if (iS.unsplashKey) state.keys.unsplash = iS.unsplashKey;
+                                if (iS.dashscopeKey) state.keys.dashscope = iS.dashscopeKey;
+                            } catch (e) { }
+                            render();
+                        }
+                    };
+                })();
+
+                window.updateAiConfigUI = aiGlass.update;
+                aiGlass.update();
+            </script>
         </div>
         <div id="content-itemGzh" class="content-container">
             <div class="header">
                 <h3>公众号图床</h3>
-                <div id="gzhToggle" class="toggle"></div>
+                <div id="gzhToggle" class="toggle on"></div>
             </div>
             <div class="section">
                 <div class="form-group">
@@ -353,18 +949,16 @@
                     <label for="appSecret">开发者密码(AppSecret)</label>
                     <input type="text" id="appSecret" placeholder="如：d9f1abcdef01234567890abcdef82397" />
                 </div>
-                <div class="form-group" align="right">
-                    <p>请务必开启"IP白名单"</p>
-                    <p>
-                        <a href="javascript:void(0)" onclick="openHelp('image-host')" class="external-link">使用帮助</a>
-                    </p>
+                <div class="form-group" style="margin-bottom: 0px; text-align: right;">
+                    <p style="font-size: 12px; color: #64748b;">请务必开启"IP白名单" | <a href="javascript:void(0)"
+                            onclick="openHelp('image-host')" class="external-link">使用帮助</a></p>
                 </div>
             </div>
         </div>
 
         <div id="content-itemOss" class="content-container">
             <div class="header">
-                <h3>阿里云 OSS 设置</h3>
+                <h3>阿里云 OSS</h3>
                 <div id="ossToggle" class="toggle"></div>
             </div>
             <div class="section">
@@ -388,20 +982,20 @@
                     <label for="ossCustomDomain">自定义域名 (可选)</label>
                     <input type="text" id="ossCustomDomain" placeholder="如：https://img.example.com (留空则使用默认)" />
                 </div>
-                <div class="form-group" align="right">
-                    <p>用于存储文章中的图片</p>
+                <div class="form-group" style="text-align: right; margin-top: -4px;">
+                    <p style="font-size: 11px; color: #64748b;">用于存储文章中的图片</p>
                 </div>
             </div>
         </div>
 
         <div id="content-itemCodeblock" class="content-container">
             <div class="header">
-                <h3>代码块设置</h3>
+                <h3>代码美化</h3>
+                <div id="macStyleToggle" class="toggle"></div>
             </div>
             <div class="section">
-                <div class="form-group one-line-form-group">
+                <div class="form-group one-line-form-group" style="display: none">
                     <label for="macStyleToggle">Mac 风格</label>
-                    <div id="macStyleToggle" class="toggle"></div>
                 </div>
                 <div class="form-group">
                     <label for="codeblockThemeSelect">高亮主题</label>
@@ -420,7 +1014,8 @@
                 <div class="form-group">
                     <div class="one-line-form-group" style="justify-content: start">
                         <label for="codeblockFontFamily">字体</label>
-                        <span id="tipsButton">
+                        <span id="tipsButton"
+                            style="cursor: pointer; margin-left: 4px; display: flex; align-items: center;">
                             <svg width="14" height="14" viewBox="0 0 48 48" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
                                 <path
@@ -433,15 +1028,15 @@
                                     d="M24 37.6248C25.3807 37.6248 26.5 36.5055 26.5 35.1248C26.5 33.7441 25.3807 32.6248 24 32.6248C22.6193 32.6248 21.5 33.7441 21.5 35.1248C21.5 36.5055 22.6193 37.6248 24 37.6248Z"
                                     fill="#333" />
                             </svg>
+                            <div id="tipsBubble">
+                                你可以在这里设置你本机上已经安装的字体，但请注意：这里设置的字体只会影响你本地预览、导出图片时的显示，并不会影响公众号发布后用户看到的字体。具体说明请参阅“使用帮助”。
+                            </div>
                         </span>
-                        <div id="tipsBubble">
-                            你可以在这里设置你本机上已经安装的字体，但请注意：这里设置的字体只会影响你本地预览、导出图片时的显示，并不会影响公众号发布后用户看到的字体。具体说明请参阅“使用帮助”。
-                        </div>
                     </div>
                     <input type="text" id="codeblockFontFamily" placeholder="如：JetBrains Mono" />
                 </div>
-                <div class="form-group" align="right">
-                    <p>
+                <div class="form-group" style="text-align: right; margin-top: -4px;">
+                    <p style="font-size: 11px;">
                         <a href="javascript:void(0)" onclick="openHelp('codeblock')" class="external-link">使用帮助</a>
                     </p>
                 </div>
@@ -450,12 +1045,12 @@
 
         <div id="content-itemParagraphSettings" class="content-container">
             <div class="header">
-                <h3>段落设置</h3>
+                <h3>内容排版</h3>
+                <div id="paragraphSettingsEnabledToggle" class="toggle"></div>
             </div>
             <div class="section">
-                <div class="form-group one-line-form-group">
+                <div class="form-group one-line-form-group" style="display: none">
                     <label for="paragraphSettingsEnabledToggle">启用文字排版微调</label>
-                    <div id="paragraphSettingsEnabledToggle" class="toggle"></div>
                 </div>
                 <div class="form-group">
                     <label for="paragraphSettingsFontSizeSelect">字体大小</label>
@@ -528,6 +1123,23 @@
 
             if (unsplashFields) unsplashFields.style.display = provider === 'unsplash' ? 'block' : 'none';
             if (dashscopeFields) dashscopeFields.style.display = provider === 'dashscope' ? 'block' : 'none';
+        }
+
+        function updateProviderLink() {
+            const provider = document.getElementById('aiProvider').value;
+            const link = document.getElementById('ai-provider-link');
+            if (!link) return;
+
+            const links = {
+                deepseek: 'https://platform.deepseek.com/',
+                tongyi: 'https://dashscope.console.aliyun.com/apiKey',
+                zhipu: 'https://open.bigmodel.cn/usercenter/apikeys',
+                openai: 'https://platform.openai.com/api-keys',
+                claude: 'https://console.anthropic.com/settings/keys'
+            };
+
+            link.href = links[provider] || '#';
+            link.style.display = provider === 'local' ? 'none' : 'inline';
         }
 
         let activedItem = '';
@@ -623,24 +1235,35 @@
             paragraphSettings.paragraphSpacing = document.getElementById('paragraphSettingsParagraphSpacingSelect').value;
             saveParagraphSettings(paragraphSettings);
             window.parent.postMessage({ type: 'onParagraphSettingsChange', value: paragraphSettings }, '*');
+            // 5. 保存文本 AI 设置
+            const textProvider = document.getElementById('aiProvider').value;
+            const textApiKey = document.getElementById('aiApiKey').value.trim();
 
+            // 校验：如果当前选中的文本模型没有 Key，提示用户
+            if (!textApiKey) {
+                showNotification(`保存失败：请先为选中的 ${textProvider} 模型填写 API Key。`, 'error');
+                return false;
+            }
+
+            const textAiSettings = {
+                provider: textProvider,
+                apiKey: textApiKey
+            };
+            localStorage.setItem('ai_writer_settings', JSON.stringify(textAiSettings));
+
+            // 6. 保存图片 AI 设置 (配图模型非必填，仅同步)
+            const imageProvider = document.getElementById('aiImageProvider').value;
             const uKey = document.getElementById('unsplashApiKey').value.trim();
             const dKey = document.getElementById('dashscopeApiKey').value.trim();
 
-            // 基础校验：拦截报错内容的误粘贴
-            if (uKey.includes('TypeError') || uKey.includes('at ai-writer')) {
-                showNotification('警告：检测到 Unsplash Key 包含报错信息，请先清空并填入正确的密钥！', 'warning');
-                return;
-            }
-
-            const aiSettings = {
-                provider: document.getElementById('aiImageProvider').value,
+            const imageAiSettings = {
+                provider: imageProvider,
                 unsplashKey: uKey,
                 dashscopeKey: dKey
             };
 
-            localStorage.setItem('ai_image_settings', JSON.stringify(aiSettings));
-            showNotification('设置已保存', 'success');
+            localStorage.setItem('ai_image_settings', JSON.stringify(imageAiSettings));
+            return true;
         }
 
         function togglePasswordVisibility(id) {
@@ -652,10 +1275,20 @@
 
         // 已提升到顶部
 
-        function updateAiImageSettingsUI() {
-            const saved = localStorage.getItem('ai_image_settings');
-            if (saved) {
-                const settings = JSON.parse(saved);
+        function updateAiConfigUI() {
+            // 加载文本 AI 设置
+            const savedText = localStorage.getItem('ai_writer_settings');
+            if (savedText) {
+                const settings = JSON.parse(savedText);
+                document.getElementById('aiProvider').value = settings.provider || 'deepseek';
+                document.getElementById('aiApiKey').value = settings.apiKey || '';
+                updateProviderLink();
+            }
+
+            // 加载图片 AI 设置
+            const savedImage = localStorage.getItem('ai_image_settings');
+            if (savedImage) {
+                const settings = JSON.parse(savedImage);
                 document.getElementById('aiImageProvider').value = settings.provider || 'unsplash';
                 document.getElementById('unsplashApiKey').value = settings.unsplashKey || '';
                 document.getElementById('dashscopeApiKey').value = settings.dashscopeKey || '';
@@ -667,9 +1300,6 @@
 
         tipsButton.addEventListener('mouseenter', () => {
             tipsBubble.style.display = 'block';
-            const rect = tipsButton.getBoundingClientRect();
-            tipsBubble.style.left = rect.right + 5 + 'px';
-            tipsBubble.style.top = rect.top + 'px';
         });
 
         tipsButton.addEventListener('mouseleave', () => {
@@ -701,15 +1331,9 @@
             );
         }
 
-        // 医院模板相关功能
+
         function openHospitalManager() {
-            // Send message to parent to open the modal
-            window.parent.postMessage(
-                {
-                    type: 'OPEN_HOSPITAL_MANAGER'
-                },
-                '*'
-            );
+            window.parent.postMessage({ type: 'OPEN_HOSPITAL_MANAGER' }, '*');
         }
 
         function updateCodeblockSettingsUI() {
@@ -720,6 +1344,7 @@
                 document.getElementById('codeblockFontFamily').value = codeblockState.fontFamily;
             }
         }
+
         function updateParagraphSettingsUI() {
             setToggleUI(paragraphSettings.isEnabled, 'paragraphSettingsEnabledToggle');
             document.getElementById('paragraphSettingsFontSizeSelect').value = paragraphSettings.fontSize;
@@ -746,7 +1371,7 @@
         updateOssSettingsUI();
         updateCodeblockSettingsUI();
         updateParagraphSettingsUI();
-        updateAiImageSettingsUI();
+        updateAiConfigUI();
 
         function toggleWritingMenu() {
             const menu = document.getElementById('writingSubMenu');

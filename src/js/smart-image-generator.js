@@ -7,6 +7,9 @@ class SmartImageGenerator {
     constructor() {
         this.usedImageUrls = new Set();
         this.searchHistory = [];
+        this.lastErrorTime = 0;
+        this.lastErrorCode = null;
+        this.isQuotaExhausted = false; // 熔断标志位
     }
 
     // 获取配图配置
@@ -47,24 +50,41 @@ class SmartImageGenerator {
         }
     }
 
-    async getRelatedImage(description, imageIndex = 0, searchKeyword = null, mode = 'medical') {
+    async getRelatedImage(description, imageIndex = 0, searchKeyword = null, mode = 'medical', priorityOrder = null) {
         console.log(`🚀 [智能配图] "${description.substring(0, 20)}..." (Mode: ${mode})`);
 
         const aiSettings = this.getAiImageSettings();
-        const preferredProvider = aiSettings.provider || 'unsplash';
 
-        // 🎯 [P1] 优先级 1: 医院自有/本地实拍素材 (始终最高优先级)
-        if (window.imageLibrary && window.imageLibrary.metadataLoaded) {
-            // 获取排除名单
+        // 🎯 读取用户自定义优先级（若未传入则从 localStorage 读取）
+        if (!priorityOrder) {
+            const savedPriority = localStorage.getItem('image_priority_order');
+            if (savedPriority) {
+                try {
+                    priorityOrder = JSON.parse(savedPriority);
+                } catch (e) {
+                    console.error('❌ 配图优先级解析失败，使用默认顺序', e);
+                }
+            }
+        }
+        // 默认优先级：本地 → Unsplash → AI
+        if (!priorityOrder || !Array.isArray(priorityOrder)) {
+            priorityOrder = ['local', 'unsplash', 'dashscope'];
+        }
+        console.log(`📌 [配图优先级]`, priorityOrder);
+
+        // 🎯 [P1] 本地图库尝试函数
+        const tryLocal = async () => {
+            if (!window.imageLibrary || !window.imageLibrary.metadataLoaded) {
+                return null;
+            }
+
             const excludedUrls = aiSettings.excludedUrls || [];
-
-            let libraryImages = window.imageLibrary.findMatchingImages(description, 10); // 扩大搜索范围以便过滤
+            let libraryImages = window.imageLibrary.findMatchingImages(description, 10);
             if ((!libraryImages || libraryImages.length === 0) && searchKeyword) {
                 libraryImages = window.imageLibrary.findMatchingImages(searchKeyword, 10);
             }
 
             if (libraryImages && libraryImages.length > 0) {
-                // 🔥 核心修复：剔除掉已经在模板中展示的 Logo 或横幅
                 const availableImages = libraryImages.filter(img => {
                     const url = img.wechatUrl || img.thumbnail || img.localPath;
                     return !excludedUrls.includes(url);
@@ -74,10 +94,12 @@ class SmartImageGenerator {
                     const selected = availableImages[imageIndex % availableImages.length];
                     await window.imageLibrary.recordUsage(selected.id);
                     this.recordSearchHistory(description, 'image-library', true);
+                    console.log('✅ 本地图库匹配成功');
                     return selected.wechatUrl || selected.thumbnail;
                 }
             }
-        }
+            return null;
+        };
 
         // 定义 Unsplash 尝试流程
         const tryUnsplash = async () => {
@@ -107,8 +129,13 @@ class SmartImageGenerator {
 
         // 定义 DashScope 尝试流程
         const tryDashScope = async () => {
+            // 🔌 熔断检查：如果额度已耗尽，跳过
+            if (this.isQuotaExhausted) {
+                console.log('🔌 AI 配额已耗尽，跳过 DashScope');
+                return null;
+            }
+
             const dashscopeKey = aiSettings.dashscopeKey;
-            // 移除 startsWith('sk-') 限制，避免误杀有效 Key
             if (dashscopeKey && dashscopeKey.trim().length > 5) {
                 let optimizedDescription = description;
                 try {
@@ -122,29 +149,27 @@ class SmartImageGenerator {
                 if (image) {
                     this.usedImageUrls.add(image);
                     this.recordSearchHistory(description, 'z-image-turbo', true);
+                    console.log('✅ DashScope AI 生图成功');
                     return image;
                 }
             }
             return null;
         };
 
-        // 🎯 根据用户偏好决定优先级
-        if (preferredProvider === 'dashscope') {
-            // 用户显式选择了 AI 绘图 -> 优先 DashScope
-            const result = await tryDashScope();
-            if (result) return result;
+        // 🎯 根据用户自定义优先级依次尝试
+        for (const provider of priorityOrder) {
+            let result = null;
+            if (provider === 'local') {
+                result = await tryLocal();
+            } else if (provider === 'unsplash') {
+                result = await tryUnsplash();
+            } else if (provider === 'dashscope') {
+                result = await tryDashScope();
+            }
 
-            // 失败则回退到 Unsplash
-            const fallback = await tryUnsplash();
-            if (fallback) return fallback;
-        } else {
-            // 默认或 Unsplash -> 优先 Unsplash
-            const result = await tryUnsplash();
-            if (result) return result;
-
-            // 失败则回退到 DashScope
-            const fallback = await tryDashScope();
-            if (fallback) return fallback;
+            if (result) {
+                return result;
+            }
         }
 
         // 🎯 [Last Resort] 兜底占位图
@@ -275,9 +300,28 @@ class SmartImageGenerator {
             // 错误处理
             if (data.code) {
                 console.error(`🚫 DashScope 请求失败: [${data.code}] ${data.message}`);
-                // 🔥 显示具体错误给用户，方便调试 Key 问题
+
+                let friendlyMessage = `AI 配图失败: ${data.message}`;
+
+                // 针对特定错误码进行翻译和引导
+                if (data.code === 'AllocationQuota.FreeTierOnly') {
+                    friendlyMessage = 'AI 配图失败：您的阿里通义免费额度已用完，请前往阿里云控制台开启付费或更换密钥，或者暂时切换至 Unsplash 模式。';
+                    // 🔌 熔断机制 (Circuit Breaker)
+                    // 一旦检测到额度耗尽，本次会话不再尝试请求，避免连续报错和无效等待
+                    this.isQuotaExhausted = true;
+                    console.warn('🔌 API 额度已耗尽，已触发熔断，后续请求将自动跳过。');
+                } else if (data.code === 'InvalidApiKey') {
+                    friendlyMessage = 'AI 配图失败：密钥无效，请检查您的 DashScope API Key。';
+                }
+
+                // 🛑 频率限制：不仅根据错误码，还加上时间限制（1分钟内不重复弹窗相同错误）
+                const now = Date.now();
                 if (typeof showNotification === 'function') {
-                    showNotification(`AI 配图失败: ${data.message} (${data.code})`, 'error');
+                    if (this.lastErrorCode !== data.code || (now - this.lastErrorTime > 60000)) {
+                        showNotification(friendlyMessage, 'error');
+                        this.lastErrorCode = data.code;
+                        this.lastErrorTime = now;
+                    }
                 }
                 return null;
             }
@@ -396,16 +440,23 @@ class SmartImageGenerator {
                 const blob = new Blob([imageData], { type: 'image/png' });
                 const file = new File([blob], `z_image_${Date.now()}.png`, { type: 'image/png' });
 
-                const uploadResult = await uploader.uploadToWeChat(file);
+                const uploadResult = await uploader.uploadImage(file);
                 if (uploadResult && uploadResult.url) {
                     console.log('✅ 已成功桥接至微信图床:', uploadResult.url);
                     return uploadResult.url;
                 }
             } catch (uploadError) {
-                console.warn('⚠️ 微信图床上传失败，使用 Base64 兜底:', uploadError);
+                console.warn('⚠️ 微信图床上传失败，准备兜底策略:', uploadError);
             }
 
-            // 如果上传失败，返回 Base64data URI (比原始链接更安全，不会触发追踪保护)
+            // 策略调整：只要原始链接存在，优先使用原始链接 (避免 Base64 导致文档过大)
+            // 仅在非常极端的情况下（如原始链失效但我们内存里有 buffer）才使用 Base64
+            if (imageUrl && imageUrl.startsWith('http')) {
+                console.log('↩️ 回退使用原始图片链接');
+                return imageUrl;
+            }
+
+            // 如果连原始链接都没有，才使用 Base64
             if (base64Fallback) return base64Fallback;
 
             return imageUrl;

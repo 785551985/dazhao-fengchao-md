@@ -239,6 +239,12 @@ var DazhaoStyles = (function (e) {
     border-left: 4px solid #ff2442;
     line-height: 1.4;
 }
+#dazhao h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 12px 0 8px;
+    color: #444;
+}
 #dazhao p {
     margin: 0 0 12px;
     letter-spacing: 0.5px;
@@ -269,6 +275,63 @@ var DazhaoStyles = (function (e) {
 }
 #dazhao li {
     margin-bottom: 5px;
+}
+#dazhao table {
+    width: 100%;
+    margin: 16px 0;
+    border-collapse: collapse;
+    border: 1px solid #f0f0f0;
+    font-size: 14px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+#dazhao thead tr {
+    background-color: rgba(255, 36, 66, 0.05);
+}
+#dazhao th {
+    padding: 10px;
+    font-weight: 600;
+    color: #ff2442;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f0;
+}
+#dazhao td {
+    padding: 10px;
+    color: #444;
+    border-bottom: 1px solid #f0f0f0;
+    background-color: #fff;
+}
+#dazhao tr:last-child td {
+    border-bottom: none;
+}
+#dazhao a {
+    color: #ff2442;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 36, 66, 0.3);
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #eee;
+    margin: 20px 0;
+}
+#dazhao pre {
+    background: #f6f6f6;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px 0;
+    overflow-x: auto;
+}
+#dazhao code {
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.9em;
+    background: #f6f6f6;
+    padding: 2px 4px;
+    border-radius: 4px;
+    color: #444;
+}
+#dazhao pre code {
+    padding: 0;
+    background: transparent;
 }
 `
             },

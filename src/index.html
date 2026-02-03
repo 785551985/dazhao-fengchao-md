@@ -136,7 +136,7 @@
                 </button>
                 <button class="sidebar-btn" type="button" title="预览模式" onclick="onPreviewModeChange(this);">
                     <svg width="20" height="20" fill="none">
-                        <use href="#desktopIcon"></use>
+                        <use href="#mobileIcon"></use>
                     </svg>
                 </button>
                 <button id="footnoteButton" class="sidebar-btn" type="button" title="脚注"
@@ -145,15 +145,53 @@
                         <use href="#footnoteIcon"></use>
                     </svg>
                 </button>
+
+                <!-- 智能微调气泡窗口 -->
+                <div id="aiRefinePopover" class="refine-popover glass-panel">
+                    <div class="refine-popover-header">
+                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                            <span style="font-size: 14px; color: #1e293b;">✨ 智能微调</span>
+                            <span id="refine-scope-badge" class="scope-badge">正在优化：全文内容</span>
+                        </div>
+                        <button onclick="toggleRefinePopover()"
+                            style="background:none; border:none; color:#64748b; cursor:pointer; padding: 4px;">✕</button>
+                    </div>
+                    <div class="refine-popover-body">
+                        <textarea id="main-refine-input" placeholder="输入修改要求，或选择下方建议..."
+                            onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); refineMainContent(); }"></textarea>
+
+                        <div class="refine-suggestions">
+                            <span class="suggestion-tag" onclick="applyRefineSuggestion('更亲和生动')">✨ 亲和生动</span>
+                            <span class="suggestion-tag" onclick="applyRefineSuggestion('更专业严谨')">🎓 专业严谨</span>
+                            <span class="suggestion-tag" onclick="applyRefineSuggestion('增加Emoji')">🌈 增加Emoji</span>
+                            <span class="suggestion-tag" onclick="applyRefineSuggestion('插入智能配图')">🖼️ 插入配图</span>
+                            <span class="suggestion-tag" onclick="applyRefineSuggestion('精简内容')">📋 更加精简</span>
+                            <span class="suggestion-tag" onclick="applyRefineSuggestion('扩充细节')">✍️ 扩充细节</span>
+                        </div>
+
+                        <button id="refineSubmitButton" class="refine-submit-btn"
+                            onclick="refineMainContent()">执行智能重构</button>
+                        <div class="refine-guidance">
+                            💡 提示：支持划线精修、局部补图、一键转表格等。在左侧<span style="color: #0891b2; font-weight: 700;"> Markdown 编辑区
+                            </span>划线即可精准锁定。
+                        </div>
+                    </div>
+                </div>
                 <button id="exportImageButton" class="sidebar-btn" type="button" title="生成长图"
                     onclick="exportLongImage();">
                     <svg width="20" height="20" fill="none">
                         <use href="#screenShotIcon"></use>
                     </svg>
                 </button>
-                <button id="aiWriterButton" class="sidebar-btn" type="button" title="AI写作" onclick="openAiWriter();">
+                <button id="aiWriterButton" class="sidebar-btn" type="button" title="AI灵感创作" onclick="openAiWriter();">
                     <svg width="20" height="20" fill="none">
                         <use href="#aiIcon"></use>
+                    </svg>
+                </button>
+                <button id="aiRefineButton" class="sidebar-btn" type="button" title="智能微调"
+                    onclick="toggleRefinePopover();">
+                    <svg width="20" height="20" fill="none">
+                        <use href="#refineIcon"></use>
                     </svg>
                 </button>
                 <div class="sidebar-divider"></div>
@@ -249,6 +287,13 @@
                     stroke-linecap="round" stroke-linejoin="round" />
                 <rect x="14" y="14" width="20" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="4" />
             </symbol>
+            <symbol id="refineIcon" viewBox="0 0 48 48">
+                <path d="M7 42L12 42L38 16L33 11L7 37L7 42Z" fill="none" stroke="currentColor" stroke-width="4"
+                    stroke-linejoin="round" />
+                <path d="M31 7L36 2M16 8L16 5M10 14L7 14M40 30L43 30M36 38L39 41" stroke="currentColor" stroke-width="4"
+                    stroke-linecap="round" />
+            </symbol>
+            </symbol>
             <symbol id="plusIcon" viewBox="0 0 48 48">
                 <path d="M24.0605 10L24.0239 38" stroke="currentColor" stroke-width="4" stroke-linecap="round"
                     stroke-linejoin="round" />
@@ -328,322 +373,220 @@
                         <h2 class="modal__title" id="modal-ai-writer-title">AI 灵感创作</h2>
                         <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
                     </header>
-                    <div class="ai-tabs">
-                        <button class="ai-header-tab active" onclick="switchAiTab('content', this)">内容创作</button>
-                        <button class="ai-header-tab" onclick="switchAiTab('settings', this)">系统配置</button>
-                    </div>
                     <main class="modal__content" id="modal-ai-writer-content">
                         <!-- 内容创作 Tab -->
                         <div id="ai-tab-content" class="ai-tab-content active">
-                            <!-- 创作指南组件 -->
-                            <div class="ai-usage-guide">
-                                <div class="guide-item">
-                                    <span>💡 知识库学习</span>
-                                    <span>完善业务信息与知识库，AI 将自动引用真实业务资料。</span>
-                                </div>
-                                <div class="guide-item">
-                                    <span>🖼️ 素材联动</span>
-                                    <span>上传图片并点击“AI自动识别”，写作时将优先调取实拍素材。</span>
-                                </div>
-                                <div class="guide-item">
-                                    <span>⚖️ 合规护航</span>
-                                    <span>系统自动规避风险词，并根据模式进行专业合规检查。</span>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="ai-topic"><span></span> 文章主题/关键词</label>
-                                <input type="text" id="ai-topic" placeholder="例如：春季流感防护指南" />
-                            </div>
-
-                            <div class="form-row" style="display: flex; gap: 15px">
-                                <div class="form-group" style="flex: 2">
-                                    <label for="ai-mode"><span></span> 创作模式</label>
-                                    <select id="ai-mode">
-                                        <option value="medical" selected>医疗模式 (默认)</option>
-                                        <option value="enterprise">企业通用模式</option>
-                                    </select>
-                                </div>
-                                <div class="form-group" style="flex: 3">
-                                    <label for="ai-length"><span></span> 期望篇幅</label>
-                                    <select id="ai-length">
-                                        <option value="short">轻量阅读 (400-600字)</option>
-                                        <option value="medium" selected>黄金篇幅 (600-1200字)</option>
-                                        <option value="long">深度长文 (1200-2500字)</option>
-                                    </select>
-                                </div>
-                                <div class="form-group" style="flex: 3">
-                                    <label for="ai-style"><span></span> 文案风格</label>
-                                    <select id="ai-style">
-                                        <option value="professional">权威专家风 (严谨)</option>
-                                        <option value="warm" selected>邻家朋友风 (亲切)</option>
-                                        <option value="energetic">热点吃瓜风 (活泼)</option>
-                                        <option value="xiaohongshu">种草体验风 (网红)</option>
-                                        <option value="custom">🛠️ 自定义 (在下方填写)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <p style="font-size: 11px; color: #64748b; margin-top: -10px; margin-bottom: 20px">
-                                * 医疗模式会自动调用业务知识库并进行合规检查；企业模式适用于一般性品牌宣传。
-                            </p>
-
-                            <div class="form-group">
-                                <label for="ai-requirements"><span></span> 参考素材 / 特殊要求 (可选)</label>
-                                <textarea id="ai-requirements" placeholder="例如：粘贴业务草稿进行润色、输入核心数据，或指定具体要求..."
-                                    style="height: 150px"></textarea>
-                            </div>
-
-                            <div
-                                style="margin-top: 20px; padding: 15px; border-radius: 12px; border: 1px dashed #cbd5e1">
-                                <div style="display: flex; gap: 24px; align-items: center">
-                                    <div class="checkbox-group" style="display: flex; align-items: center; gap: 8px">
-                                        <input type="checkbox" id="auto-image-enabled" checked />
-                                        <label for="auto-image-enabled"
-                                            style="margin: 0; color: #334155; font-size: 14px">自动插入智能配图</label>
+                            <div class="workflow-container">
+                                <!-- Left Side: Content Input (65%) -->
+                                <!-- Left Side: Configuration (35%) (Moved) -->
+                                <div class="workflow-right"
+                                    style="border-left: none; border-right: 1px solid var(--color-slate-100);">
+                                    <div class="config-section">
+                                        <label class="section-label">创作模式</label>
+                                        <!-- Segmented Control -->
+                                        <div class="segmented-control">
+                                            <input type="hidden" id="ai-mode" value="enterprise">
+                                            <div class="segment-option" data-value="medical"
+                                                onclick="selectMode('medical', this)">
+                                                医疗模式
+                                            </div>
+                                            <div class="segment-option active" data-value="enterprise"
+                                                onclick="selectMode('enterprise', this)">
+                                                企业模式
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="checkbox-group" style="display: flex; align-items: center; gap: 8px">
-                                        <input type="checkbox" id="fast-mode-enabled" />
-                                        <label for="fast-mode-enabled"
-                                            style="margin: 0; color: #334155; font-size: 14px">极速生成模式</label>
+
+                                    <div class="config-section">
+                                        <label class="section-label">发布平台</label>
+                                        <!-- Platform Grid 3x2 -->
+                                        <div class="platform-grid">
+                                            <div class="platform-item active" data-platform="gzh"
+                                                onclick="selectPlatform('gzh', this)">
+                                                <img src="assets/icon/gzh.svg" alt="GZH">
+                                                <span>公众号</span>
+                                            </div>
+                                            <div class="platform-item" data-platform="xhs"
+                                                onclick="selectPlatform('xhs', this)">
+                                                <img src="assets/icon/xhs.svg" alt="XHS">
+                                                <span>小红书</span>
+                                            </div>
+                                            <div class="platform-item" data-platform="zhihu"
+                                                onclick="selectPlatform('zhihu', this)">
+                                                <img src="assets/icon/zhihu.svg" alt="Zhihu">
+                                                <span>知乎</span>
+                                            </div>
+                                            <div class="platform-item" data-platform="toutiao"
+                                                onclick="selectPlatform('toutiao', this)">
+                                                <img src="assets/icon/toutiao.svg" alt="Toutiao">
+                                                <span>头条</span>
+                                            </div>
+                                            <div class="platform-item" data-platform="juejin"
+                                                onclick="selectPlatform('juejin', this)">
+                                                <img src="assets/icon/juejin.svg" alt="Juejin">
+                                                <span>掘金</span>
+                                            </div>
+                                            <div class="platform-item" data-platform="medium"
+                                                onclick="selectPlatform('medium', this)">
+                                                <img src="assets/icon/medium.svg" alt="Medium">
+                                                <span>Medium</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="config-section switch-section">
+                                        <label class="section-label">智能配图</label>
+                                        <!-- iOS Style Switch -->
+                                        <label class="switch">
+                                            <input type="checkbox" id="auto-image-enabled" checked>
+                                            <span class="slider round"></span>
+                                        </label>
+                                    </div>
+
+                                    <!-- 配图优先级选择器 -->
+                                    <div class="config-section" id="image-priority-section" style="margin-top: 12px;">
+                                        <label class="section-label"
+                                            style="font-size: 12px; color: #64748b; margin-bottom: 8px; display: block;">配图来源<span
+                                                style="color: #94a3b8; font-size: 11px; margin-left: 4px;">(点击启用，序号=优先级)</span></label>
+                                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                            <button type="button" class="priority-card" data-source="local"
+                                                style="flex: 1; min-width: 80px; padding: 10px 8px; border: 2px solid rgba(148, 163, 184, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.6); font-size: 12px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.2s; position: relative; text-align: center;">
+                                                <span class="card-badge"
+                                                    style="display: none; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #0891b2, #06b6d4); color: white; font-size: 11px; font-weight: 700; line-height: 18px; box-shadow: 0 2px 6px rgba(8, 145, 178, 0.4);"></span>
+                                                本地图库
+                                            </button>
+                                            <button type="button" class="priority-card" data-source="unsplash"
+                                                style="flex: 1; min-width: 80px; padding: 10px 8px; border: 2px solid rgba(148, 163, 184, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.6); font-size: 12px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.2s; position: relative; text-align: center;">
+                                                <span class="card-badge"
+                                                    style="display: none; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #0891b2, #06b6d4); color: white; font-size: 11px; font-weight: 700; line-height: 18px; box-shadow: 0 2px 6px rgba(8, 145, 178, 0.4);"></span>
+                                                Unsplash
+                                            </button>
+                                            <button type="button" class="priority-card" data-source="dashscope"
+                                                style="flex: 1; min-width: 80px; padding: 10px 8px; border: 2px solid rgba(148, 163, 184, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.6); font-size: 12px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.2s; position: relative; text-align: center;">
+                                                <span class="card-badge"
+                                                    style="display: none; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #0891b2, #06b6d4); color: white; font-size: 11px; font-weight: 700; line-height: 18px; box-shadow: 0 2px 6px rgba(8, 145, 178, 0.4);"></span>
+                                                AI生成
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div id="ai-meta-summary"
+                                        style="margin-top: auto; font-size: 11px; color: #94a3b8; min-height: 20px;">
                                     </div>
                                 </div>
-                                <p style="font-size: 11px; color: #64748b; margin-top: 10px; margin-bottom: 0">
-                                    * 自动配图会基于语义从 Unsplash 或 DashScope 获取图片
-                                </p>
+
+                                <!-- Right Side: Content Input (65%) -->
+                                <div class="workflow-left">
+                                    <div class="input-zone">
+                                        <!-- Topic Title Input -->
+                                        <div class="topic-header">
+                                            <input type="text" id="ai-topic" class="topic-input"
+                                                placeholder="输入核心选题,如“深度思考的力量”..." />
+                                        </div>
+                                        <!-- Requirements Area -->
+                                        <div class="requirements-area">
+                                            <textarea id="ai-requirements" class="requirements-input"
+                                                placeholder="💡 想要作品更有你的灵魂？丢进一点想法作为最高指引（选填）：&#10;• 碎片灵感、语气风格或参考素材，大招将以此为核心灵魂进行重构。&#10;• 您提供的每一份资料，都会被系统置于最高优先级进行深度融合。&#10;（不填也没关系，大招将为您开启全自动深度智慧模式 ✨）"></textarea>
+
+                                            <!-- Quick Toolbar -->
+                                            <div class="quick-toolbar">
+                                                <button class="tool-btn" title="插入文档">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path
+                                                            d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                                                        <polyline points="14 2 14 8 20 8" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+
+                                            <!-- Action Buttons Moved to Bottom Right -->
+                                            <div class="workflow-actions"
+                                                style="position: absolute; bottom: 12px; right: 12px; display: flex; gap: 10px;">
+                                                <button class="modal__btn" data-micromodal-close
+                                                    style="padding: 6px 16px; height: 32px; font-size: 13px; background: white; border: 1px solid #e2e8f0; color: #64748b;">取消</button>
+                                                <button class="modal__btn modal__btn-primary" id="ai-generate-btn"
+                                                    onclick="generateArticle()"
+                                                    style="padding: 6px 16px; height: 32px; font-size: 13px; display: flex; align-items: center;">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                        style="margin-right: 4px;">
+                                                        <path
+                                                            d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                                                    </svg>
+                                                    开始创作
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Progress Bar (Integrated Glass Design) -->
+                                    <div id="ai-progress-container" class="ai-progress-container"
+                                        style="display: none; margin-top: 24px;">
+                                        <div class="ai-progress-glass-card">
+                                            <div class="ai-progress-header">
+                                                <div class="ai-progress-icon-box">
+                                                    <span class="ai-progress-spin-icon">☕</span>
+                                                </div>
+                                                <div class="ai-progress-info">
+                                                    <div class="ai-progress-status-row">
+                                                        <span id="ai-progress-text"
+                                                            class="progress-text">正在启动思维引擎...</span>
+                                                        <span id="ai-progress-percent"
+                                                            class="progress-percent">0%</span>
+                                                    </div>
+                                                    <div class="progress-track">
+                                                        <div id="ai-progress-fill" class="progress-fill"
+                                                            style="width: 0%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="ai-progress-tip">
+                                                💡 生成优质内容需要深度思考，您可以先喝个咖啡。大招正在后台为您全速创作，完成后将自动同步至编辑器...
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-
-                        <!-- 配置中心 Tab -->
-                        <div id="ai-tab-settings" class="ai-tab-content">
-                            <!-- 1. 文本模型设置 -->
-                            <div style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9">
-                                <h4 style="
-                                            font-size: 14px;
-                                            color: #334155;
-                                            margin-bottom: 16px;
-                                            display: flex;
-                                            align-items: center;
-                                            gap: 6px;
-                                        ">
-                                    文本 AI 模型
-                                </h4>
-                                <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
-                                    <div class="form-group" style="margin-bottom: 0; gap: 6px">
-                                        <label for="ai-provider" style="
-                                                    display: flex;
-                                                    justify-content: space-between;
-                                                    align-items: center;
-                                                    width: 100%;
-                                                    height: 24px;
-                                                ">
-                                            <span>服务商</span>
-                                            <a id="ai-provider-link" href="https://platform.deepseek.com/"
-                                                target="_blank" style="
-                                                        color: #64748b;
-                                                        font-size: 11px;
-                                                        font-weight: 400;
-                                                        text-decoration: none;
-                                                    ">🔗 获取 Key</a>
-                                        </label>
-                                        <select id="ai-provider" onchange="updateProviderLink()"
-                                            style="height: 40px; padding: 0 12px; box-sizing: border-box; line-height: 38px">
-                                            <option value="deepseek">DeepSeek (推荐)</option>
-                                            <option value="tongyi">通义千问</option>
-                                            <option value="zhipu">智谱清言</option>
-                                        </select>
-                                    </div>
-                                    <div id="api-key-group" class="form-group" style="margin-bottom: 0; gap: 6px">
-                                        <label for="ai-api-key" style="
-                                                    display: flex;
-                                                    justify-content: space-between;
-                                                    align-items: center;
-                                                    width: 100%;
-                                                    height: 30px;
-                                                ">
-                                            <span>API Key</span>
-                                            <span class="ai-label-actions">
-                                                <small onclick="testApiKey()" class="action-test">测试</small>
-                                                <small
-                                                    onclick="let el=document.getElementById('ai-api-key'); el.type=el.type==='password'?'text':'password'; this.innerText=el.type==='password'?'显示':'隐藏'"
-                                                    class="action-toggle">显示</small>
-                                                <small onclick="clearCurrentApiKey()" class="action-clear">清除</small>
-                                            </span>
-                                        </label>
-                                        <input type="password" id="ai-api-key" placeholder="填写 API 密钥" style="
-                                                    width: 100%;
-                                                    box-sizing: border-box;
-                                                    height: 40px;
-                                                    padding: 0 12px;
-                                                    line-height: 38px;
-                                                " />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 2. 图像生成设置 -->
-                            <div style="margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9">
-                                <h4 style="
-                                            font-size: 14px;
-                                            color: #334155;
-                                            margin-bottom: 16px;
-                                            display: flex;
-                                            align-items: center;
-                                            gap: 6px;
-                                        ">
-                                    智能配图来源
-                                </h4>
-                                <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px">
-                                    <div class="form-group" style="margin-bottom: 0; gap: 6px">
-                                        <label for="modal-ai-image-provider" style="
-                                                    display: flex;
-                                                    justify-content: space-between;
-                                                    align-items: center;
-                                                    width: 100%;
-                                                    height: 30px;
-                                                ">
-                                            <span>配图服务</span>
-                                            <a id="modal-ai-image-link" href="https://unsplash.com/developers"
-                                                target="_blank" class="ai-provider-link">🔗 申请密钥</a>
-                                        </label>
-                                        <select id="modal-ai-image-provider" onchange="updateImageProviderLink()"
-                                            style="height: 40px; padding: 0 12px; box-sizing: border-box; line-height: 38px">
-                                            <option value="unsplash">Unsplash (摄影图)</option>
-                                            <option value="dashscope">DashScope (AI 绘图)</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group" style="margin-bottom: 0; gap: 6px">
-                                        <label for="modal-ai-image-key" style="
-                                                    display: flex;
-                                                    justify-content: space-between;
-                                                    align-items: center;
-                                                    width: 100%;
-                                                    height: 30px;
-                                                ">
-                                            <span>服务密钥</span>
-                                            <span class="ai-label-actions">
-                                                <small
-                                                    onclick="const el=document.getElementById('modal-ai-image-key'); el.type=el.type==='password'?'text':'password'; this.innerText=el.type==='password'?'显示':'隐藏'"
-                                                    class="action-toggle">显示</small>
-                                                <small
-                                                    onclick="document.getElementById('modal-ai-image-key').value=''; localStorage.removeItem('ai_image_settings')"
-                                                    class="action-clear">清除</small>
-                                            </span>
-                                        </label>
-                                        <input type="password" id="modal-ai-image-key" placeholder="填写对应的 Key" style="
-                                                    width: 100%;
-                                                    box-sizing: border-box;
-                                                    height: 40px;
-                                                    padding: 0 12px;
-                                                    line-height: 38px;
-                                                " />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <style>
-                                .ai-label-actions {
-                                    display: flex;
-                                    gap: 12px;
-                                    user-select: none;
-                                }
-
-                                .ai-label-actions small {
-                                    cursor: pointer;
-                                    font-size: 11px;
-                                    font-weight: 500;
-                                    transition: all 0.2s ease;
-                                }
-
-                                .action-test {
-                                    color: #64748b;
-                                }
-
-                                .action-test:hover {
-                                    color: var(--primary, #64748b);
-                                    transform: translateY(-1px);
-                                }
-
-                                .action-toggle {
-                                    color: #64748b;
-                                }
-
-                                .action-toggle:hover {
-                                    color: var(--primary, #3ac3ed);
-                                }
-
-                                .action-clear {
-                                    color: #94a3b8;
-                                }
-
-                                .action-clear:hover {
-                                    color: var(--error, #ef4444);
-                                }
-
-                                .ai-provider-link {
-                                    color: #64748b !important;
-                                    font-size: 11px;
-                                    font-weight: 400;
-                                    text-decoration: none;
-                                    transition: opacity 0.2s;
-                                }
-
-                                .ai-provider-link:hover {
-                                    color: var(--primary, #7c3aed) !important;
-                                    opacity: 0.8;
-                                    text-decoration: underline;
-                                }
-
-                                #ai-provider-link {
-                                    color: #64748b !important;
-                                }
-                            </style>
-
-                            <div class="form-group">
-                                <label for="prompt-template">提示词增强覆盖 (可选)</label>
-                                <textarea id="prompt-template" placeholder="留空则使用内置最佳大招创作助手提示词"
-                                    style="height: 60px; font-size: 12px"></textarea>
-                            </div>
-                        </div>
-                    </main>
-                    <footer class="modal__footer">
-                        <div
-                            style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: 100%">
-                            <div style="display: flex; justify-content: flex-end; gap: 12px">
-                                <button class="modal__btn" data-micromodal-close style="
-                                            padding: 10px 20px;
-                                            border-radius: 8px;
-                                            border: 1px solid #e2e8f0;
-                                            background: #fff;
-                                            color: #64748b;
-                                            font-weight: 500;
-                                        ">
-                                    取消操作
-                                </button>
-                                <button class="modal__btn modal__btn-primary" id="ai-generate-btn"
-                                    onclick="generateArticle()">
-                                    开始灵感创作
-                                </button>
-                            </div>
-                            <p style="font-size: 11px; color: #94a3b8; margin: 0">
-                                生成时可关闭此窗口，任务将在后台继续完成
-                            </p>
-                        </div>
-                    </footer>
                 </div>
+                </main>
+                <footer class="modal__footer" style="display: none;">
+                    <div style="display: flex; gap: 12px; width: 100%; justify-content: flex-end;">
+                        <button class="modal__btn" data-micromodal-close>取消</button>
+                        <button class="modal__btn modal__btn-primary" id="ai-generate-btn" onclick="generateArticle()">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" style="margin-right: 6px;">
+                                <path
+                                    d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                            </svg>
+                            开始创作
+                        </button>
+                        <button class="modal__btn modal__btn-primary" id="ai-apply-btn" onclick="applyAiContent()"
+                            style="background: #10b981 !important; color: white !important; display: none;">
+                            🚀 采用内容并应用排版
+                        </button>
+                    </div>
             </div>
+            </footer>
         </div>
-        <!-- Template Copy Modal -->
-        <div class="modal micromodal-slide" id="modal-template-copy" aria-hidden="true">
-            <div class="modal__overlay" tabindex="-1" data-micromodal-close>
-                <div class="modal__container" role="dialog" aria-modal="true"
-                    aria-labelledby="modal-template-copy-title" style="max-width: 600px">
-                    <header class="modal__header">
-                        <h2 class="modal__title" id="modal-template-copy-title">模板内容已生成</h2>
-                        <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
-                    </header>
-                    <main class="modal__content" id="modal-template-copy-content">
-                        <p style="color: #6b7280; margin-bottom: 16px">模板已准备就绪！请复制以下内容到您的编辑器中：</p>
-                        <textarea id="template-copy-textarea" readonly style="
+    </div>
+    </div>
+    <!-- Template Copy Modal -->
+    <div class="modal micromodal-slide" id="modal-template-copy" aria-hidden="true">
+        <div class="modal__overlay" tabindex="-1" data-micromodal-close>
+            <div class="modal__container" role="dialog" aria-modal="true" aria-labelledby="modal-template-copy-title"
+                style="max-width: 600px">
+                <header class="modal__header">
+                    <h2 class="modal__title" id="modal-template-copy-title">模板内容已生成</h2>
+                    <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
+                </header>
+                <main class="modal__content" id="modal-template-copy-content">
+                    <p style="color: #6b7280; margin-bottom: 16px">模板已准备就绪！请复制以下内容到您的编辑器中：</p>
+                    <textarea id="template-copy-textarea" readonly style="
                                     width: 100%;
                                     height: 300px;
                                     padding: 12px;
@@ -657,18 +600,18 @@
                                     background: #f8fafc;
                                     color: #1e293b;
                                 "></textarea>
-                    </main>
-                    <footer class="modal__footer">
-                        <div style="display: flex; justify-content: flex-end; gap: 12px">
-                            <button class="modal__btn" data-micromodal-close aria-label="Close this dialog window">
-                                关闭
-                            </button>
-                            <button class="modal__btn modal__btn-primary" id="btn-copy-template">复制内容</button>
-                        </div>
-                    </footer>
-                </div>
+                </main>
+                <footer class="modal__footer">
+                    <div style="display: flex; justify-content: flex-end; gap: 12px">
+                        <button class="modal__btn" data-micromodal-close aria-label="Close this dialog window">
+                            关闭
+                        </button>
+                        <button class="modal__btn modal__btn-primary" id="btn-copy-template">复制内容</button>
+                    </div>
+                </footer>
             </div>
         </div>
+    </div>
     </div>
     <!-- Help Modal -->
     <div class="modal micromodal-slide" id="modal-help" aria-hidden="true">
@@ -722,6 +665,7 @@
 <script src="js/utils.js"></script>
 <script src="index.js"></script>
 <script src="js/ai-writer.js"></script>
+<script src="js/quick-toolbar.js"></script>
 <script src="js/image-library.js"></script>
 <script src="js/unsplash-handler.js"></script>
 <script src="js/smart-image-generator.js"></script>
