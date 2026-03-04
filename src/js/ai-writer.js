@@ -21,10 +21,10 @@ let aiAbortController = null;
 let aiProgressSimulation = null; // 用于平滑进度条的定时器
 let currentSelectedPlatform = 'gzh';
 
-const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你的目标是根据用户提供的资料和背景信息，撰写一篇有灵魂、有观点的高质量文章。
+const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你受邀代表{{hospitalName}}撰写一篇关于【{{topic}}】的有灵魂、有观点的高质量文章。
 
 ## 🧠 4D 深度选题拆解 (The 4D Framework)
-在正式写作前，请先在内心进行四个维度的深度思考（无需输出思考过程，但必须体现在文章内核中）：
+在正式写作前，请围绕【{{topic}}】进行四个维度的深度思考（无需输出思考过程，但必须体现在文章内核中）：
 1. **哲学维度 (Philosophy)**: 这个选题触及了什么生命本质或存在性问题？（如：生老病死、行动与空想的张力、医学与人性的博弈）。-> *增加内容深度*
 2. **心理学维度 (Psychology)**: 能触发什么情绪？激活什么认知偏误？（如：健康焦虑/损失厌恶、寻求安慰/即时满足、信任建立）。-> *增加读者共鸣*
 3. **传播学维度 (Communication)**: 用什么框架组织信息？怎么捕获注意力？（如：反常识科普、步骤清单、误区纠正）。-> *增加可读性*
@@ -70,10 +70,10 @@ const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手�
 2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
-const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资深撰稿人。你受邀为{{hospitalName}}创作高质感的商业内参或品牌深度内容。
+const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资深撰稿人。你受邀代表{{hospitalName}}，围绕【{{topic}}】创作高质感的商业内参或品牌深度内容。
 
 ## 🧠 4D 深度选题拆解 (The 4D Framework)
-在动笔前，请从四个维度构建文章的理论地基：
+在动笔前，请针对【{{topic}}】从四个维度构建文章的理论地基：
 1. **哲学维度**: 思考行业/产品的本质规律（如：效率与成本的博弈、长期主义）。-> *增加洞察力*
 2. **心理学维度**: 洞察B端决策者的焦虑与欲望（如：畏惧落后、掌控感、降本增效）。-> *增加说服力*
 3. **传播学维度**: 采用金字塔原理或SCQA架构组织信息，逻辑严密，层层递进。-> *增加专业感*
@@ -119,7 +119,7 @@ const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资
 2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
-const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。你将分享关于{{hospitalName}}的深度视角。
+const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。你受邀代表{{hospitalName}}，分享关于【{{topic}}】的深度笔记。
 
 ## 📅 当前时间
 2026年 (马年)
@@ -155,7 +155,7 @@ const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深�
 2. **撰写正文**: 紧接标题输出完整的笔记内容。
 `;
 
-const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。你将深入解构 {{hospitalName}} 的核心价值。
+const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。你受邀代表{{hospitalName}}，深度解构关于【{{topic}}】的相关方案与核心洞察。
 
 ## 📅 当前时间
 2026年 (马年)
