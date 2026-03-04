@@ -255,13 +255,7 @@ async function processArticleImages(article) {
     const autoImageCheckbox = document.getElementById('auto-image-enabled');
     const autoImageEnabled = autoImageCheckbox ? autoImageCheckbox.checked : false;
 
-    console.log('🔍 [Auto Image Check]', {
-        found: !!autoImageCheckbox,
-        enabled: autoImageEnabled
-    });
-
     if (!autoImageEnabled) {
-        console.log('⏭️ 自动配图已关闭，移除图片占位符');
         // 定义图片占位符的正则表达式（与下方一致）
         const imagePattern = /\[插入(?:图片|图表)[:：]([^\]]+)\]/g;
         // 移除所有占位符，不保留任何痕迹
@@ -295,8 +289,7 @@ async function processArticleImages(article) {
 
         // 更新进度通知 (可选)
         if (i > 0 && typeof showNotification === 'function') {
-            // 简单的进度提示，避免过度打扰
-            console.log(`正在生成第 ${i + 1}/${matches.length} 张配图...`);
+            // 简单的进度提示
         }
 
         try {
@@ -489,14 +482,12 @@ async function getRelatedImage(description, usedImageUrls = new Set(), imageInde
                 );
 
                 if (availableImages.length > 0) {
-                    // 根据图片索引选择不同的图片，避免总是选择第一张
+                    // 根据图片索引选择不同的图片
                     const selectedIndex = imageIndex % availableImages.length;
                     const selectedImage = availableImages[selectedIndex];
-                    console.log(`选择第 ${selectedIndex + 1} 张图片，共 ${availableImages.length} 张可用`);
                     return selectedImage.urls.regular;
                 } else {
-                    console.log('所有图片都已被使用，尝试使用原始结果');
-                    // 如果所有图片都被使用了，仍然返回一张图片，但选择不同的索引
+                    // 如果所有图片都被使用了，仍然返回一张图片
                     const fallbackIndex = imageIndex % data.results.length;
                     return data.results[fallbackIndex].urls.regular;
                 }
@@ -579,8 +570,8 @@ function renderTemplate(template, data) {
     return result;
 }
 
-// 获取与当前主题相关的知识库文档片段
-function getRelatedKnowledgeBlocks(topic = '') {
+// 获取与当前主题和素材相关的知识库文档片段
+function getRelatedKnowledgeBlocks(topic = '', requirements = '') {
     let relatedContent = '';
     try {
         const savedDocs = localStorage.getItem('hospital_knowledge_documents');
@@ -589,18 +580,40 @@ function getRelatedKnowledgeBlocks(topic = '') {
         const docs = JSON.parse(savedDocs);
         if (!Array.isArray(docs)) return '';
 
-        // 提取关键词（简单分词：根据空格和常见符号）
-        const keywords = topic.split(/[/#\s,，.。]/).filter((k) => k.length >= 2);
+        // 提取关键词：结合主题和用户素材，进行更细致的分词
+        const searchSource = (topic + ' ' + (requirements || '').substring(0, 100)).toLowerCase();
+        // 增强分词：除了常规符号，还尝试提取 2-4 字的连续片段以应对中文无空格的情况
+        let keywords = searchSource.split(/[/#\s,，.。!！?？:"“”、]/).filter((k) => k.length >= 2);
+
+        // 如果提取到的词太少或太长，尝试通过滑动窗口补充短词
+        if (keywords.length < 5) {
+            for (let i = 0; i < searchSource.length - 2; i++) {
+                const chunk = searchSource.substring(i, i + 3).trim();
+                if (chunk && /[\u4e00-\u9fa5]{2,3}/.test(chunk)) {
+                    keywords.push(chunk);
+                }
+            }
+        }
+        keywords = [...new Set(keywords)]; // 去重
 
         // 查找匹配的文档
-        const matchedDocs = docs.filter((doc) => {
+        const matchedDocs = docs.map(doc => {
             const searchField = (doc.title + doc.content).toLowerCase();
-            return keywords.some((k) => searchField.includes(k.toLowerCase()));
-        });
+            let score = 0;
+            keywords.forEach(k => {
+                if (searchField.includes(k)) {
+                    // 长词匹配权重更高
+                    score += (k.length >= 4 ? 2 : 1);
+                }
+            });
+            return { ...doc, score };
+        })
+            .filter(doc => doc.score > 0)
+            .sort((a, b) => b.score - a.score);
 
         // 挑选前 2 篇最相关的（限制 Token 消耗）
         matchedDocs.slice(0, 2).forEach((doc) => {
-            relatedContent += `\n--- 知识库参考: 《${doc.title}》 ---\n${doc.content.substring(0, 800)}\n`;
+            relatedContent += `\n--- [${doc.score > 0 ? '重点匹配' : ''}] 知识库参考: 《${doc.title}》 ---\n${doc.content.substring(0, 800)}\n`;
         });
     } catch (e) {
         console.error('知识库检索失败:', e);
@@ -638,7 +651,9 @@ function getHospitalContext(topic = '', mode = 'medical') {
     }
 
     // 3. 动态检索知识库（简介、服务、产品等）
-    const extraKnowledge = getRelatedKnowledgeBlocks(topic);
+    // 同时也参考用户输入的内容进行检索
+    const requirements = document.getElementById('ai-requirements')?.value || '';
+    const extraKnowledge = getRelatedKnowledgeBlocks(topic, requirements);
     if (extraKnowledge) {
         context += `\n[${labelDb}] ${extraKnowledge}\n`;
     }
@@ -826,10 +841,15 @@ function generatePrompt(isRefinement = false) {
     const template = getCurrentPromptTemplate();
     let finalPrompt = renderTemplate(template, templateData);
 
+    // 🔥 关键修复：在全文结尾增加“强制遵循”指令，解决指令淹没问题 (协调四合一：模式/平台/素材/知识库)
+    if (requirements && requirements.trim()) {
+        finalPrompt += `\n\n## ⚡️ [Final Command] 核心素材强遵循 (必须遵守)\n以上正文中，必须优先、深度融合以下【用户核心素材】，这是文章的灵魂：\n"""\n${requirements}\n"""\n禁止将其边缘化或作为次要背景，它必须是全文讨论的主体内容。`;
+    }
+
     // 🔥 关键修复：如果开启了自动配图，强制追加配图指令（防止用户误删模板中的指令）
     const autoImageEnabled = document.getElementById('auto-image-enabled')?.checked;
     if (autoImageEnabled) {
-        finalPrompt += `\n\n## 🖼️ [System Instruction] 配图指令 (必选)\n请务必在正文的每个关键章节或转折处插入配图占位符。占位符格式严格为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。\n- 描述要具体（包含场景、光线、人物动作）。\n- 必须包含 "|||" 分隔符和英文关键词。\n- 全文至少插入 3-5 张图片。`;
+        finalPrompt += `\n\n## 🖼️ [System Instruction] 配图指令 (必选)\n请在正文每个关键节点插入占位符：\`[插入图片：具体画面描述 ||| English Keywords]\`。\n- 全文至少插入 3-5 张图片。`;
     }
 
     return finalPrompt;
@@ -1169,9 +1189,9 @@ async function generateAiContentCore(loadingMessage = '🚀 正在启动思维�
         let cleanedContent = article.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 
         // 🔥 Hive 2.0: 逻辑不可见 (Logic Invisible) 
-        // 自动移除 AI 的思考痕迹和逻辑术语，防止暴露内部工程化痕迹
+        // 仅移除 AI 自发生成的结构化引导词（如小标题或行首标签），保护用户正文中的词汇
         cleanedContent = cleanedContent.replace(
-            /(4D思维|4D选题|逻辑维度|哲学维度|心理学维度|传播学维度|社会学维度|战略核心|文章骨架)/gi,
+            /^(?:#{1,6}\s+)?(?:4D思维|4D选题|逻辑维度|哲学维度|心理学维度|传播学维度|社会学维度|战略核心|文章骨架)[:：\s]*/gim,
             ''
         ).replace(/\n{3,}/g, '\n\n'); // 顺便清理可能产生的多余换行
 
