@@ -237,9 +237,6 @@ function openAiWriter() {
 
 // 全局 AI 配置由设置页面管理, 此处不再维护冗余逻辑
 
-// 全局 AI 配置由设置页面管理, 此处不再维护冗余逻辑
-// 全局 AI 配置由设置页面管理, 此处不再维护冗余逻辑
-
 // 核心创作逻辑 V2.0 (配置已彻底迁移至全局设置)
 
 // 处理文章中的图片标注，自动获取相关图片
@@ -371,6 +368,11 @@ async function processArticleImages(article) {
 
 // 初始化逻辑 (V2.0: 移除已迁移的配置加载)
 document.addEventListener('DOMContentLoaded', function () {
+    // 🧹 强力清洗命令：为了确保您的开发环境马上拿到最新、无大招硬编码的模板
+    // 在这里直接暴力清除非知识库的旧提示词缓存
+    ['ai_prompt_template', 'ai_writer_template', 'ai_writer_template_enterprise', 'ai_writer_template_xhs', 'ai_writer_template_xhs_enterprise'].forEach(key => localStorage.removeItem(key));
+    console.log('✨ 已为您自动清洗过期的旧提示词缓存，正在加载纯净版引擎！');
+
     const fastModeCheckbox = document.getElementById('fast-mode-enabled');
     const autoImageCheckbox = document.getElementById('auto-image-enabled');
 
@@ -532,18 +534,32 @@ function getCurrentPromptTemplate() {
     const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
     const style = document.getElementById('ai-style') ? document.getElementById('ai-style').value : 'warm';
 
+    let template = '';
+
     // 如果风格选择了小红书，强制使用小红书模板 (区分模式)
     if (style === 'xiaohongshu') {
         if (mode === 'enterprise') {
-            return localStorage.getItem('ai_writer_template_xhs_enterprise') || defaultXiaohongshuEnterprisePromptTemplate;
+            template = localStorage.getItem('ai_writer_template_xhs_enterprise') || defaultXiaohongshuEnterprisePromptTemplate;
+        } else {
+            template = localStorage.getItem('ai_writer_template_xhs') || defaultXiaohongshuPromptTemplate;
         }
-        return localStorage.getItem('ai_writer_template_xhs') || defaultXiaohongshuPromptTemplate;
+    } else if (mode === 'enterprise') {
+        template = localStorage.getItem('ai_writer_template_enterprise') || defaultEnterprisePromptTemplate;
+    } else {
+        template = localStorage.getItem('ai_prompt_template') || localStorage.getItem('ai_writer_template') || defaultPromptTemplate;
     }
 
-    if (mode === 'enterprise') {
-        return localStorage.getItem('ai_writer_template_enterprise') || defaultEnterprisePromptTemplate;
+    // 🌟 强力净化机制：如果缓存的模板不包含最新的 V3.3.3 动态角色标签，说明这是旧版（可能带有“大招科技/本院”的硬编码）
+    // 直接抛弃该缓存，强制使用最新定义的干净模板
+    if (template && !template.includes('{{roleIdentity}}')) {
+        console.warn('💡 检测到包含硬编码或已过期的旧版提示词缓存，已自动拦截并升级为纯净版本。');
+        if (style === 'xiaohongshu') {
+            return mode === 'enterprise' ? defaultXiaohongshuEnterprisePromptTemplate : defaultXiaohongshuPromptTemplate;
+        }
+        return mode === 'enterprise' ? defaultEnterprisePromptTemplate : defaultPromptTemplate;
     }
-    return localStorage.getItem('ai_prompt_template') || localStorage.getItem('ai_writer_template') || defaultPromptTemplate;
+
+    return template;
 }
 
 // 保存提示词模板
