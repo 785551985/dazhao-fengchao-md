@@ -21,7 +21,7 @@ let aiAbortController = null;
 let aiProgressSimulation = null; // 用于平滑进度条的定时器
 let currentSelectedPlatform = 'gzh';
 
-const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。你受邀代表{{hospitalName}}撰写一篇关于【{{topic}}】的有灵魂、有观点的高质量文章。
+const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手。{{roleIdentity}}撰写一篇关于【{{topic}}】的有灵魂、有观点的高质量文章。
 
 ## 🧠 4D 深度选题拆解 (The 4D Framework)
 在正式写作前，请围绕【{{topic}}】进行四个维度的深度思考（无需输出思考过程，但必须体现在文章内核中）：
@@ -70,7 +70,7 @@ const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手�
 2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
-const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资深撰稿人。你受邀代表{{hospitalName}}，围绕【{{topic}}】创作高质感的商业内参或品牌深度内容。
+const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资深撰稿人。{{roleIdentity}}围绕【{{topic}}】创作高质感的商业内参或品牌深度内容。
 
 ## 🧠 4D 深度选题拆解 (The 4D Framework)
 在动笔前，请针对【{{topic}}】从四个维度构建文章的理论地基：
@@ -119,7 +119,7 @@ const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资
 2. **撰写正文**: 紧接标题输出完整的 Markdown 正文。
 `;
 
-const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。你受邀代表{{hospitalName}}，分享关于【{{topic}}】的深度笔记。
+const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。{{roleIdentity}}分享关于【{{topic}}】的深度笔记。
 
 ## 📅 当前时间
 2026年 (马年)
@@ -155,7 +155,7 @@ const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深�
 2. **撰写正文**: 紧接标题输出完整的笔记内容。
 `;
 
-const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。你受邀代表{{hospitalName}}，深度解构关于【{{topic}}】的相关方案与核心洞察。
+const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。{{roleIdentity}}深度解构关于【{{topic}}】的相关方案与核心洞察。
 
 ## 📅 当前时间
 2026年 (马年)
@@ -815,17 +815,17 @@ function generatePrompt(isRefinement = false) {
     const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
     const t = window.hospitalTemplate || {};
 
-    // 动态默认值逻辑
-    const isEnterprise = mode === 'enterprise';
-    const defaultName = isEnterprise ? '本品牌' : '本院';
-    const defaultSlogan = isEnterprise ? '为您创造价值' : '守护您的健康';
+    // 动态默认值清理：完全依赖知识库及模板填写，抛弃僵硬的“本院”默认值。
+    const hospitalName = t.hospitalName || kb.name || '';
+    const slogan = t.slogan || kb.slogan || '';
+    const phone = t.hospitalPhone || kb.phone || '';
 
-    const hospitalName = t.hospitalName || kb.name || defaultName;
-    const slogan = t.slogan || kb.slogan || defaultSlogan;
-    const phone = t.hospitalPhone || kb.phone || '请查看官方公告';
+    // 动态角色生成：如果有明确的品牌名，才带上代表身份，否则只做客观创作
+    const roleIdentity = hospitalName ? `你受邀代表【${hospitalName}】，` : '你的任务是';
 
     const templateData = {
         topic: topic,
+        roleIdentity: roleIdentity,
         styleInstructions: styleInstructionsMap[activeStyle] || styleInstructionsMap['warm'],
         length: lengthMap[length] || '300-800字',
         requirements: requirements,
