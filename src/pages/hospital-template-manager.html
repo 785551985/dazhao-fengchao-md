@@ -619,6 +619,20 @@
 
     <!-- Main Content -->
     <div class="main-content">
+        <!-- 🔥 多主体方案切换控制栏 (已支持多医院/多企业独立知识库与无缝切换) -->
+        <div style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);">
+            <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+                <span style="font-weight: 700; font-size: 14px; white-space: nowrap;">🏢 当前生效主体方案:</span>
+                <select id="profile-select-dropdown" style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; border: none; background: #ffffff; color: #0f172a; min-width: 220px; cursor: pointer; outline: none; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" onchange="handleProfileSelectChange(this.value)">
+                </select>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" style="font-size: 12px; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleCreateNewProfile()">+ 新建主体方案</button>
+                <button type="button" style="font-size: 12px; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleRenameCurrentProfile()">✏️ 重命名</button>
+                <button type="button" style="font-size: 12px; background: rgba(239, 68, 68, 0.88); color: #fff; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleDeleteCurrentProfile()">🗑️ 删除</button>
+            </div>
+        </div>
+
         <!-- Template Configuration Tab -->
         <div id="template-tab" class="tab-content active">
             <div class="section-card">
@@ -1322,8 +1336,17 @@
         });
 
         // --- STORAGE LOGIC ---
+        function getDocKey() {
+            const activeId = (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.getActiveProfileId === 'function')
+                ? window.hospitalKnowledgeBase.getActiveProfileId()
+                : (localStorage.getItem('active_hospital_profile_id') || 'default');
+            return `hospital_knowledge_documents_${activeId}`;
+        }
+
         function saveDocumentsToStorage() {
             try {
+                const key = getDocKey();
+                localStorage.setItem(key, JSON.stringify(knowledgeDocuments));
                 localStorage.setItem('hospital_knowledge_documents', JSON.stringify(knowledgeDocuments));
             } catch (error) {
                 console.error(error);
@@ -1332,7 +1355,11 @@
 
         function loadDocumentsFromStorage() {
             try {
-                const saved = localStorage.getItem('hospital_knowledge_documents');
+                const key = getDocKey();
+                let saved = localStorage.getItem(key);
+                if (!saved && key !== 'hospital_knowledge_documents') {
+                    saved = localStorage.getItem('hospital_knowledge_documents');
+                }
                 if (saved) {
                     knowledgeDocuments = JSON.parse(saved);
                     filteredDocuments = [...knowledgeDocuments];
@@ -1983,10 +2010,96 @@
             a.click();
         }
 
-        // showNotification is now provided by utils.js
+        // --- MULTI-PROFILE KNOWLEDGE BASE HANDLERS ---
+        function renderProfileDropdown() {
+            const dropdown = document.getElementById('profile-select-dropdown');
+            if (!dropdown || !window.hospitalKnowledgeBase) return;
+
+            const profiles = window.hospitalKnowledgeBase.getProfiles();
+            const activeId = window.hospitalKnowledgeBase.getActiveProfileId();
+
+            dropdown.innerHTML = profiles.map(p => 
+                `<option value="${p.id}" ${p.id === activeId ? 'selected' : ''}>${p.name}</option>`
+            ).join('');
+        }
+
+        function handleProfileSelectChange(profileId) {
+            if (!window.hospitalKnowledgeBase) return;
+            if (typeof saveTemplateConfig === 'function') saveTemplateConfig();
+            
+            if (window.hospitalKnowledgeBase.switchProfile(profileId)) {
+                syncProfileDataToUI();
+                showNotification('已成功切换主体方案', 'success');
+            }
+        }
+
+        function handleCreateNewProfile() {
+            const name = prompt('请输入新企业/医院方案名称（例如：XX第二人民医院 / 美年体检）:');
+            if (!name || !name.trim()) return;
+
+            if (window.hospitalKnowledgeBase) {
+                if (typeof saveTemplateConfig === 'function') saveTemplateConfig();
+                window.hospitalKnowledgeBase.createProfile(name.trim());
+                syncProfileDataToUI();
+                showNotification(`新方案“${name.trim()}”已成功创建`, 'success');
+            }
+        }
+
+        function handleRenameCurrentProfile() {
+            if (!window.hospitalKnowledgeBase) return;
+            const currentProfiles = window.hospitalKnowledgeBase.getProfiles();
+            const activeId = window.hospitalKnowledgeBase.getActiveProfileId();
+            const cur = currentProfiles.find(p => p.id === activeId);
+
+            const newName = prompt('请输入新的方案名称:', cur ? cur.name : '');
+            if (!newName || !newName.trim()) return;
+
+            window.hospitalKnowledgeBase.renameProfile(activeId, newName.trim());
+            const nameInput = document.getElementById('hospitalName');
+            if (nameInput) nameInput.value = newName.trim();
+            if (typeof saveTemplateConfig === 'function') saveTemplateConfig();
+            renderProfileDropdown();
+            showNotification('方案重命名成功', 'success');
+        }
+
+        function handleDeleteCurrentProfile() {
+            if (!window.hospitalKnowledgeBase) return;
+            const activeId = window.hospitalKnowledgeBase.getActiveProfileId();
+            const currentProfiles = window.hospitalKnowledgeBase.getProfiles();
+            const cur = currentProfiles.find(p => p.id === activeId);
+
+            if (!confirm(`确定要删除主体方案“${cur ? cur.name : ''}”及其所属知识库资料吗？`)) return;
+
+            if (window.hospitalKnowledgeBase.deleteProfile(activeId)) {
+                syncProfileDataToUI();
+                showNotification('方案已删除', 'info');
+            }
+        }
+
+        function syncProfileDataToUI() {
+            renderProfileDropdown();
+            if (window.hospitalKnowledgeBase) {
+                const info = window.hospitalKnowledgeBase.getHospitalInfo();
+                if (info) {
+                    const nameInput = document.getElementById('hospitalName');
+                    if (nameInput) nameInput.value = info.name || '';
+                    const sloganInput = document.getElementById('hospitalSlogan');
+                    if (sloganInput) sloganInput.value = info.slogan || '';
+                    const addrInput = document.getElementById('hospitalAddress');
+                    if (addrInput) addrInput.value = info.address || '';
+                    const phoneInput = document.getElementById('hospitalPhone');
+                    if (phoneInput) phoneInput.value = info.phone || '';
+                    const webInput = document.getElementById('hospitalWebsite');
+                    if (webInput) webInput.value = info.website || '';
+                }
+            }
+            knowledgeDocuments = [];
+            loadKnowledgeList();
+        }
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
+            renderProfileDropdown();
             if (document.getElementById('hospitalName')) {
                 // Try to init existing data
                 if (localStorage.getItem('hospital_template')) {

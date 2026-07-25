@@ -590,7 +590,9 @@ function renderTemplate(template, data) {
 function getRelatedKnowledgeBlocks(topic = '', requirements = '') {
     let relatedContent = '';
     try {
-        const savedDocs = localStorage.getItem('hospital_knowledge_documents');
+        const activeProfileId = localStorage.getItem('active_hospital_profile_id') || 'default';
+        const profileKey = `hospital_knowledge_documents_${activeProfileId}`;
+        const savedDocs = localStorage.getItem(profileKey) || localStorage.getItem('hospital_knowledge_documents');
         if (!savedDocs) return '';
 
         const docs = JSON.parse(savedDocs);

@@ -1,9 +1,8 @@
 /*
- * 医院知识库管理系统
- * 为AI写作提供医院相关信息查询和模板支持
+ * 医院/企业多主体知识库管理系统
+ * 支持无限多主体/多医院独立配置与实时一键切换
  */
 
-// 医院知识库
 class HospitalKnowledgeBase {
     constructor() {
         this.hospitalInfo = {};
@@ -13,70 +12,240 @@ class HospitalKnowledgeBase {
         this.prices = {};
         this.policies = {};
         this.rawDocument = null; // 存储原始导入的文档
+
+        this.profiles = {};
+        this.activeProfileId = 'default';
+
         this.loadKnowledgeBase();
     }
 
-    // 加载知识库
+    // 辅助初始化干净的结构
+    getDefaultDataStructure() {
+        return {
+            hospitalInfo: {
+                name: '',
+                slogan: '',
+                address: '',
+                phone: '',
+                website: '',
+                workingHours: '',
+                emergencyHours: '',
+                transportation: '',
+                type: '',
+                level: '',
+                features: []
+            },
+            departments: {},
+            doctors: {},
+            services: {
+                specialties: [],
+                checkupPackages: { gynecology: [], obstetrics: [], urology: [] }
+            },
+            prices: {},
+            policies: { discount: '', insurance: '', appointment: '', documents: '' }
+        };
+    }
+
+    // 加载所有主体方案并恢复当前激活方案
     loadKnowledgeBase() {
-        // 从localStorage加载保存的知识库
-        const saved = localStorage.getItem('hospital_knowledge_base');
-        if (saved) {
-            const data = JSON.parse(saved);
-            Object.assign(this, data);
-        } else {
-            // 初始化默认知识库
+        try {
+            const savedProfilesStr = localStorage.getItem('hospital_knowledge_profiles');
+            const savedActiveId = localStorage.getItem('active_hospital_profile_id');
+            const oldSingleSaved = localStorage.getItem('hospital_knowledge_base');
+
+            if (savedProfilesStr) {
+                this.profiles = JSON.parse(savedProfilesStr);
+            } else if (oldSingleSaved) {
+                // 向后平滑迁移：将旧的单主体平滑迁移为默认主体
+                const oldData = JSON.parse(oldSingleSaved);
+                const hospitalName = (oldData.hospitalInfo && oldData.hospitalInfo.name) ? oldData.hospitalInfo.name : '默认主体';
+                this.profiles = {
+                    'default': {
+                        id: 'default',
+                        name: hospitalName,
+                        createdAt: Date.now(),
+                        data: oldData
+                    }
+                };
+            } else {
+                // 初始化默认空主体
+                this.profiles = {
+                    'default': {
+                        id: 'default',
+                        name: '默认主体',
+                        createdAt: Date.now(),
+                        data: this.getDefaultDataStructure()
+                    }
+                };
+            }
+
+            // 确定当前使用的 activeProfileId
+            if (savedActiveId && this.profiles[savedActiveId]) {
+                this.activeProfileId = savedActiveId;
+            } else {
+                const keys = Object.keys(this.profiles);
+                this.activeProfileId = keys.length > 0 ? keys[0] : 'default';
+            }
+
+            // 载入当前选中的主体数据
+            const activeProfile = this.profiles[this.activeProfileId];
+            if (activeProfile && activeProfile.data) {
+                Object.assign(this, activeProfile.data);
+            } else {
+                this.initializeDefaultKnowledge();
+            }
+
+            this.saveKnowledgeBase();
+        } catch (e) {
+            console.error('加载多主体知识库失败，已重置为默认值:', e);
             this.initializeDefaultKnowledge();
         }
     }
 
-    // 初始化默认知识库
+    // 初始化默认知识库数据
     initializeDefaultKnowledge() {
-        this.hospitalInfo = {
-            name: '',
-            slogan: '',
-            address: '',
-            phone: '',
-            website: '',
-            workingHours: '',
-            emergencyHours: '',
-            transportation: '',
-            type: '',
-            level: '',
-            features: []
-        };
-
-        this.departments = {};
-
-        this.services = {
-            specialties: [],
-            checkupPackages: {
-                gynecology: [],
-                obstetrics: [],
-                urology: []
-            }
-        };
-
-        this.policies = {
-            discount: '',
-            insurance: '',
-            appointment: '',
-            documents: ''
-        };
-
+        const defaultData = this.getDefaultDataStructure();
+        Object.assign(this, defaultData);
+        if (!this.profiles[this.activeProfileId]) {
+            this.profiles[this.activeProfileId] = {
+                id: this.activeProfileId,
+                name: '默认主体',
+                createdAt: Date.now(),
+                data: defaultData
+            };
+        }
         this.saveKnowledgeBase();
     }
 
-    // 保存知识库
+    // 保存当前选中的主体知识库到全量结构中
     saveKnowledgeBase() {
         const data = {
-            hospitalInfo: this.hospitalInfo,
-            departments: this.departments,
-            doctors: this.doctors,
-            services: this.services,
-            prices: this.prices,
-            policies: this.policies
+            hospitalInfo: this.hospitalInfo || {},
+            departments: this.departments || {},
+            doctors: this.doctors || {},
+            services: this.services || {},
+            prices: this.prices || {},
+            policies: this.policies || {}
         };
+
+        if (!this.profiles[this.activeProfileId]) {
+            this.profiles[this.activeProfileId] = {
+                id: this.activeProfileId,
+                name: this.hospitalInfo.name || '默认主体',
+                createdAt: Date.now(),
+                data: data
+            };
+        } else {
+            this.profiles[this.activeProfileId].data = data;
+            if (this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
+                this.profiles[this.activeProfileId].name = this.hospitalInfo.name.trim();
+            }
+        }
+
+        // 保存全部方案列表与当前激活 ID
+        localStorage.setItem('hospital_knowledge_profiles', JSON.stringify(this.profiles));
+        localStorage.setItem('active_hospital_profile_id', this.activeProfileId);
+        // 保留旧字段兼容性
         localStorage.setItem('hospital_knowledge_base', JSON.stringify(data));
+    }
+
+    // 获取所有可用方案列表
+    getProfiles() {
+        return Object.values(this.profiles).map(p => ({
+            id: p.id,
+            name: p.name || '未命名主体',
+            isCurrent: p.id === this.activeProfileId
+        }));
+    }
+
+    // 获取当前生效的方案 ID
+    getActiveProfileId() {
+        return this.activeProfileId;
+    }
+
+    // 切换到指定的主体方案
+    switchProfile(profileId) {
+        if (!this.profiles[profileId]) {
+            console.warn(`方案 ${profileId} 不存在`);
+            return false;
+        }
+
+        // 1. 保存当前方案修改
+        this.saveKnowledgeBase();
+
+        // 2. 切换当前活跃 ID 并同步结构
+        this.activeProfileId = profileId;
+        const targetProfile = this.profiles[profileId];
+        const targetData = targetProfile.data || this.getDefaultDataStructure();
+
+        this.hospitalInfo = targetData.hospitalInfo || {};
+        this.departments = targetData.departments || {};
+        this.doctors = targetData.doctors || {};
+        this.services = targetData.services || {};
+        this.prices = targetData.prices || {};
+        this.policies = targetData.policies || {};
+
+        this.saveKnowledgeBase();
+
+        // 触发方案切换事件通知全界面更新
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('hospital_profile_changed', { detail: { profileId, profile: targetProfile } }));
+        }
+
+        return true;
+    }
+
+    // 新建主体方案
+    createProfile(name) {
+        const newId = 'profile_' + Date.now();
+        const profileName = name && name.trim() ? name.trim() : '新医院/企业方案';
+        const newStructure = this.getDefaultDataStructure();
+        newStructure.hospitalInfo.name = profileName;
+
+        this.profiles[newId] = {
+            id: newId,
+            name: profileName,
+            createdAt: Date.now(),
+            data: newStructure
+        };
+
+        this.switchProfile(newId);
+        return newId;
+    }
+
+    // 重命名当前/指定主体方案
+    renameProfile(profileId, newName) {
+        const targetId = profileId || this.activeProfileId;
+        if (!this.profiles[targetId] || !newName || !newName.trim()) return false;
+
+        const cleanName = newName.trim();
+        this.profiles[targetId].name = cleanName;
+        if (targetId === this.activeProfileId && this.hospitalInfo) {
+            this.hospitalInfo.name = cleanName;
+        }
+        this.saveKnowledgeBase();
+        return true;
+    }
+
+    // 删除主体方案
+    deleteProfile(profileId) {
+        const keys = Object.keys(this.profiles);
+        if (keys.length <= 1) {
+            alert('至少需要保留一个企业/医院方案，无法删除当前唯一方案');
+            return false;
+        }
+
+        if (!this.profiles[profileId]) return false;
+
+        delete this.profiles[profileId];
+
+        if (this.activeProfileId === profileId) {
+            const remainingKeys = Object.keys(this.profiles);
+            this.switchProfile(remainingKeys[0]);
+        } else {
+            this.saveKnowledgeBase();
+        }
+        return true;
     }
 
     // 查询医院基本信息
@@ -118,26 +287,26 @@ class HospitalKnowledgeBase {
         const searchText = keyword.toLowerCase();
 
         // 搜索医院信息
-        Object.entries(this.hospitalInfo).forEach(([key, value]) => {
-            if (value.toString().toLowerCase().includes(searchText)) {
+        Object.entries(this.hospitalInfo || {}).forEach(([key, value]) => {
+            if (value && value.toString().toLowerCase().includes(searchText)) {
                 results.push({
                     type: 'hospital_info',
                     key: key,
                     value: value,
-                    context: '医院基本信息'
+                    context: '医院/企业基本信息'
                 });
             }
         });
 
         // 搜索科室信息
-        Object.entries(this.departments).forEach(([deptKey, dept]) => {
+        Object.entries(this.departments || {}).forEach(([deptKey, dept]) => {
             if (typeof dept === 'object' && dept.name) {
                 if (dept.name.toLowerCase().includes(searchText) || dept.description?.toLowerCase().includes(searchText)) {
                     results.push({
                         type: 'department',
                         key: deptKey,
                         value: dept,
-                        context: '科室信息'
+                        context: '业务/科室信息'
                     });
                 }
             }
@@ -179,16 +348,12 @@ class HospitalKnowledgeBase {
         };
     }
 
-    // 清空所有知识库
+    // 清空当前激活主体数据
     clearAll() {
-        this.hospitalInfo = {};
-        this.departments = {};
-        this.doctors = {};
-        this.services = {};
-        this.prices = {};
-        this.policies = {};
+        const emptyStructure = this.getDefaultDataStructure();
+        Object.assign(this, emptyStructure);
         this.saveKnowledgeBase();
-        console.log('知识库已清空');
+        console.log('当前主体知识库数据已重置');
     }
 }
 
