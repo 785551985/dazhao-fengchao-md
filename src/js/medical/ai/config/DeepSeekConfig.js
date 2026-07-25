@@ -12,7 +12,15 @@ export const DEEPSEEK_CONFIG = {
     endpoint: 'https://api.deepseek.com/v1/chat/completions',
 
     // 模型选择
-    model: 'deepseek-chat', // 或 'deepseek-coder' 用于代码生成
+    model: (function() {
+        try {
+            if (typeof localStorage !== 'undefined') {
+                const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                return saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model') || 'deepseek-chat';
+            }
+        } catch (e) {}
+        return 'deepseek-chat';
+    })(),
 
     // 默认参数
     maxTokens: 4000,

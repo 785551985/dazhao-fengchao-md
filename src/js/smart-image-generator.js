@@ -216,14 +216,21 @@ class SmartImageGenerator {
 5. **色彩影调**：采用自然中性的色彩，避免高饱和度或过度的滤镜美感。
 6. 输出为一段短小精悍、富有视觉张力的英文描述（约 100 词内），不要任何前缀。`;
 
-            const response = await fetch('https://api.deepseek.com/chat/completions', {
+            let modelToUse = (function() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                    return saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model');
+                } catch(e) { return null; }
+            })() || 'deepseek-chat';
+
+            let response = await fetch('https://api.deepseek.com/chat/completions', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${deepseekKey}`
                 },
                 body: JSON.stringify({
-                    model: 'deepseek-chat',
+                    model: modelToUse,
                     messages: [
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: description }
@@ -233,6 +240,40 @@ class SmartImageGenerator {
                     stream: false
                 })
             });
+
+            if (!response.ok) {
+                const errJson = await response.json().catch(() => null);
+                const errMsg = errJson?.error?.message || errJson?.message || response.statusText;
+                if (errMsg && (errMsg.includes('supported API model names') || errMsg.includes('supported model') || errMsg.includes('passed deepseek-chat'))) {
+                    let altModel = errMsg.includes('deepseek-v4-pro') ? 'deepseek-v4-pro' : (errMsg.includes('deepseek-v4-flash') ? 'deepseek-v4-flash' : 'deepseek-v4-pro');
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                        saved.deepseekModel = altModel;
+                        saved.model = altModel;
+                        localStorage.setItem('ai_writer_settings', JSON.stringify(saved));
+                        localStorage.setItem('ai_deepseek_model', altModel);
+                    } catch (e) {
+                        console.error('保存模型配置失败:', e);
+                    }
+                    response = await fetch('https://api.deepseek.com/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${deepseekKey}`
+                        },
+                        body: JSON.stringify({
+                            model: altModel,
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: description }
+                            ],
+                            temperature: 0.7,
+                            max_tokens: 150,
+                            stream: false
+                        })
+                    });
+                }
+            }
 
             if (!response.ok) throw new Error(`DeepSeek API 错误: ${response.status}`);
 

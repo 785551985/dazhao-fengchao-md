@@ -871,8 +871,75 @@ function generatePrompt(isRefinement = false) {
     return finalPrompt;
 }
 
+// 动态从 API 端点获取当前 API Key 允许调用的最新模型列表
+async function fetchDeepSeekModels(apiKey) {
+    if (!apiKey) return [];
+    try {
+        let response = await fetch('https://api.deepseek.com/v1/models', {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${apiKey}` }
+        });
+        if (!response.ok) {
+            response = await fetch('https://api.deepseek.com/models', {
+                method: 'GET',
+                headers: { Authorization: `Bearer ${apiKey}` }
+            });
+        }
+        if (response.ok) {
+            const data = await response.json();
+            if (Array.isArray(data.data)) {
+                return data.data.map(item => item.id).filter(Boolean);
+            }
+        }
+    } catch (e) {
+        console.warn('在线获取 DeepSeek 模型列表失败:', e);
+    }
+    return [];
+}
+
+// 预设 DeepSeek 常见主流模型降级备选列表
+const DEEPSEEK_FALLBACK_CANDIDATES = ['deepseek-v4-pro', 'deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner'];
+
+// 提取 API 报错中推荐的新模型名称（通用正则解析 + 多级兜底策略）
+function extractSuggestedModel(errorMessage, currentModel = 'deepseek-chat') {
+    if (!errorMessage || typeof errorMessage !== 'string') return null;
+
+    // 1. 优先解析 API 报错中的显式模型提示 (如 supported API model names are xxx)
+    const match1 = errorMessage.match(/supported (?:API )?model names? (?:are|is)\s+([a-zA-Z0-9_-]+)/i);
+    if (match1 && match1[1]) return match1[1].trim();
+
+    // 2. 解析 Supported models: xxx 或 Available models: xxx
+    const match2 = errorMessage.match(/(?:supported|available) models?:?\s*([a-zA-Z0-9_-]+)/i);
+    if (match2 && match2[1]) return match2[1].trim();
+
+    // 3. 提取 API 提示中返回的带有 deepseek- 前缀的非当前模型标识
+    const match3 = errorMessage.match(/(deepseek-[a-zA-Z0-9_-]+)/i);
+    if (match3 && match3[1] && match3[1].toLowerCase() !== (currentModel || '').toLowerCase()) {
+        return match3[1].trim();
+    }
+
+    // 4. 🔥 无明确模型名称提示时的兜底策略：如果报错包含 model/invalid/unknown，从备选列表中按顺序自动尝试下一个主流模型
+    const lowerErr = errorMessage.toLowerCase();
+    if (lowerErr.includes('model') || lowerErr.includes('invalid') || lowerErr.includes('not found') || lowerErr.includes('unsupported')) {
+        for (const candidate of DEEPSEEK_FALLBACK_CANDIDATES) {
+            if (candidate.toLowerCase() !== (currentModel || '').toLowerCase()) {
+                return candidate;
+            }
+        }
+    }
+
+    return null;
+}
+
 // 调用DeepSeek API
-async function callDeepSeek(prompt, apiKey, signal) {
+async function callDeepSeek(prompt, apiKey, signal, overrideModel = null) {
+    const modelToUse = overrideModel || (function() {
+        try {
+            const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+            return saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model');
+        } catch (e) { return null; }
+    })() || 'deepseek-chat';
+
     try {
         const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
             method: 'POST',
@@ -882,7 +949,7 @@ async function callDeepSeek(prompt, apiKey, signal) {
                 Authorization: `Bearer ${apiKey}`
             },
             body: JSON.stringify({
-                model: 'deepseek-chat',
+                model: modelToUse,
                 messages: [
                     {
                         role: 'user',
@@ -903,6 +970,35 @@ async function callDeepSeek(prompt, apiKey, signal) {
             } catch (e) {
                 console.log('无法解析错误响应');
             }
+
+            // 🤖 自动适配模型名称：通用解析 API 报错 + 在线查询 /v1/models 模型列表
+            if (!overrideModel && (errorMessage.includes('supported') || errorMessage.includes('model') || errorMessage.includes('passed'))) {
+                let suggestedModel = extractSuggestedModel(errorMessage, modelToUse);
+
+                // 🌐 如果报错中未提取到模型，尝试在线主动查询 API 端点支持的最新模型列表
+                if (!suggestedModel) {
+                    const onlineModels = await fetchDeepSeekModels(apiKey);
+                    if (onlineModels && onlineModels.length > 0) {
+                        const validModel = onlineModels.find(m => m !== modelToUse);
+                        if (validModel) suggestedModel = validModel;
+                    }
+                }
+
+                if (suggestedModel && suggestedModel !== modelToUse) {
+                    console.warn(`⚠️ DeepSeek API 不支持模型 [${modelToUse}]，自动识别并切换为最新兼容模型 [${suggestedModel}]`);
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                        saved.deepseekModel = suggestedModel;
+                        saved.model = suggestedModel;
+                        localStorage.setItem('ai_writer_settings', JSON.stringify(saved));
+                        localStorage.setItem('ai_deepseek_model', suggestedModel);
+                    } catch (e) {
+                        console.error('保存模型配置失败:', e);
+                    }
+                    return await callDeepSeek(prompt, apiKey, signal, suggestedModel);
+                }
+            }
+
             throw new Error(`DeepSeek API错误: ${errorMessage}`);
         }
 

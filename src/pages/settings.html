@@ -668,6 +668,21 @@
                             </svg>
                         </button>
                     </div>
+                    <!-- 🔥 动态模型名称配置区 (无任何静态硬编码，完全由 API 与用户定义驱动) -->
+                    <div id="ai-glass-model-row" style="margin-top: 12px; padding: 10px 12px; background: rgba(248, 250, 252, 0.9); border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 10px; display: block;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                            <span style="font-size: 12px; color: #475569; font-weight: 600;">模型选择:</span>
+                            <button id="ai-glass-fetch-models-btn" type="button" style="font-size: 11px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 6px; padding: 2px 10px; cursor: pointer; white-space: nowrap; font-weight: 500; transition: all 0.2s;" onclick="aiGlass.fetchOnlineModels()">
+                                自动探测可用模型
+                            </button>
+                        </div>
+                        <select id="ai-glass-model-select" class="ai-glass-input" style="width: 100%; font-size: 13px; color: #0f172a; font-weight: 500; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; cursor: pointer; outline: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                            <!-- 动态加载，无硬编码 option -->
+                        </select>
+                        <div id="ai-glass-custom-box" style="display: none; margin-top: 8px;">
+                            <input type="text" id="ai-glass-custom-input" class="ai-glass-input" placeholder="请输入自定义模型名称 (如 deepseek-v5)" style="width: 100%; font-size: 12px; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; outline: none;">
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -691,12 +706,46 @@
                             { id: "dashscope", name: "Z-Image (文生图)", badge: "Z", url: "https://dashscope.console.aliyun.com/apiKey" }
                         ]
                     };
+
+                    let initialDsModel = 'deepseek-v4-pro';
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                        initialDsModel = saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model') || 'deepseek-v4-pro';
+                    } catch(e) {}
+
                     let state = {
                         text: 'deepseek', img: 'unsplash',
                         tab: 'text', // 'text'|'img'
                         keys: { deepseek: '', tongyi: '', zhipu: '', unsplash: '', dashscope: '' },
+                        models: { deepseek: initialDsModel, tongyi: 'qwen-plus', zhipu: 'glm-4' },
                         show: false
                     };
+
+                    function updateModelSelectOptions(modelList, selectedModel) {
+                        const sel = document.getElementById('ai-glass-model-select');
+                        const customBox = document.getElementById('ai-glass-custom-box');
+                        const customInput = document.getElementById('ai-glass-custom-input');
+                        if (!sel) return;
+
+                        let list = modelList && modelList.length > 0 ? [...modelList] : [];
+                        const curVal = selectedModel || state.models[state.text] || (list[0] || 'deepseek-v4-pro');
+
+                        if (curVal && !list.includes(curVal) && curVal !== '__custom__') {
+                            list.push(curVal);
+                        }
+
+                        let html = list.map(m => `<option value="${m}" ${m === curVal ? 'selected' : ''}>${m}</option>`).join('');
+                        html += `<option value="__custom__" ${curVal === '__custom__' ? 'selected' : ''}>+ 手动输入自定义模型名称...</option>`;
+                        sel.innerHTML = html;
+
+                        if (curVal === '__custom__') {
+                            if (customBox) customBox.style.display = 'block';
+                        } else {
+                            if (customBox) customBox.style.display = 'none';
+                            state.models[state.text] = curVal;
+                        }
+                        sel.value = curVal;
+                    }
 
                     function render() {
                         const tg = document.getElementById('ai-glass-text-grid');
@@ -723,10 +772,20 @@
                         document.getElementById('ai-glass-cur-name').innerText = curM.name;
                         document.getElementById('ai-glass-cur-link').href = curM.url;
 
-
                         const input = document.getElementById('ai-glass-cur-input');
                         input.value = state.keys[curId] || '';
                         input.type = state.show ? 'text' : 'password';
+
+                        const modelRow = document.getElementById('ai-glass-model-row');
+                        if (state.tab === 'text' && state.text === 'deepseek') {
+                            if (modelRow) modelRow.style.display = 'block';
+                            updateModelSelectOptions(null, state.models.deepseek);
+                        } else if (state.tab === 'text') {
+                            if (modelRow) modelRow.style.display = 'block';
+                            updateModelSelectOptions([state.models[state.text] || 'default'], state.models[state.text]);
+                        } else {
+                            if (modelRow) modelRow.style.display = 'none';
+                        }
 
                         // Sync to hidden
                         document.getElementById('aiProvider').value = state.text;
@@ -742,9 +801,89 @@
                         render();
                     });
 
+                    document.getElementById('ai-glass-model-select').addEventListener('change', e => {
+                        if (state.tab === 'text') {
+                            state.models[state.text] = e.target.value;
+                        }
+                    });
+
                     return {
                         select: (t, id) => { state.tab = t; if (t === 'text') state.text = id; else state.img = id; render(); },
                         toggleEye: () => { state.show = !state.show; render(); },
+                        fetchOnlineModels: async () => {
+                            const curId = state.tab === 'text' ? state.text : state.img;
+                            const apiKey = state.keys[curId];
+                            if (!apiKey || !apiKey.trim()) {
+                                showNotification('请先在输入框中填写 API Key 后再探测可用模型', 'warning');
+                                return;
+                            }
+                            const btn = document.getElementById('ai-glass-fetch-models-btn');
+                            if (btn) { btn.innerText = '探测中...'; btn.disabled = true; }
+
+                            const endpointMap = {
+                                deepseek: ['https://api.deepseek.com/v1/models', 'https://api.deepseek.com/models'],
+                                tongyi: ['https://dashscope.aliyuncs.com/compatible-mode/v1/models'],
+                                zhipu: ['https://open.bigmodel.cn/api/paas/v4/models']
+                            };
+                            const fallbackCandidates = {
+                                deepseek: ['deepseek-v4-pro', 'deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner'],
+                                tongyi: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwen-long'],
+                                zhipu: ['glm-4-flash', 'glm-4', 'glm-4-plus', 'glm-4-air']
+                            };
+
+                            const urls = endpointMap[curId] || ['https://api.deepseek.com/v1/models'];
+
+                            try {
+                                const TAURI = window.__TAURI__ || (window.parent && window.parent.__TAURI__);
+                                let responseText = null;
+
+                                for (const targetUrl of urls) {
+                                    if (TAURI && TAURI.core && TAURI.core.invoke) {
+                                        try {
+                                            responseText = await TAURI.core.invoke('proxy_dashscope_request', {
+                                                url: targetUrl,
+                                                method: 'GET',
+                                                headers: { 'Authorization': `Bearer ${apiKey.trim()}` },
+                                                body: null
+                                            });
+                                            if (responseText) break;
+                                        } catch (e) {}
+                                    }
+                                    if (!responseText) {
+                                        const fetchFn = typeof tauriFetch !== 'undefined' ? tauriFetch : fetch;
+                                        const res = await fetchFn(targetUrl, {
+                                            method: 'GET',
+                                            headers: { Authorization: `Bearer ${apiKey.trim()}` }
+                                        }).catch(() => null);
+                                        if (res && res.ok) {
+                                            responseText = typeof res.text === 'function' ? await res.text() : JSON.stringify(res.data || {});
+                                            if (responseText) break;
+                                        }
+                                    }
+                                }
+
+                                if (responseText) {
+                                    const data = typeof responseText === 'string' ? JSON.parse(responseText) : responseText;
+                                    if (data && Array.isArray(data.data) && data.data.length > 0) {
+                                        const onlineList = data.data.map(m => m.id).filter(Boolean);
+                                        updateModelSelectOptions(onlineList, onlineList[0]);
+                                        showNotification(`自动探测成功，已匹配可用模型：${onlineList.join(', ')}`, 'success');
+                                        return;
+                                    }
+                                }
+
+                                const fallbacks = fallbackCandidates[curId] || ['default'];
+                                updateModelSelectOptions(fallbacks, fallbacks[0]);
+                                showNotification('模型接口未能返回动态列表，已为您载入常用模型备选项', 'info');
+                            } catch (e) {
+                                console.error('探测模型异常:', e);
+                                const fallbacks = fallbackCandidates[curId] || ['default'];
+                                updateModelSelectOptions(fallbacks, fallbacks[0]);
+                                showNotification('在线探测未成功，已保留常用模型选项', 'warning');
+                            } finally {
+                                if (btn) { btn.innerText = '自动探测可用模型'; btn.disabled = false; }
+                            }
+                        },
                         test: async () => {
                             const curId = state.tab === 'text' ? state.text : state.img;
                             const apiKey = state.keys[curId];
@@ -774,7 +913,13 @@
 
                                     if (curId === 'deepseek') {
                                         url = 'https://api.deepseek.com/v1/chat/completions';
-                                        body = { model: 'deepseek-chat', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                        const dsModel = (function() {
+                                            try {
+                                                const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                                                return saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model');
+                                            } catch (e) { return null; }
+                                        })() || 'deepseek-chat';
+                                        body = { model: dsModel, messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
                                     } else if (curId === 'tongyi') {
                                         url = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
                                         body = { model: 'qwen-plus', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
@@ -789,6 +934,30 @@
                                             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
                                             body: JSON.stringify(body)
                                         });
+
+                                        if (!resp.ok && curId === 'deepseek') {
+                                            try {
+                                                const errText = await resp.clone().text();
+                                                if (errText.includes('supported API model names') || errText.includes('supported model') || errText.includes('passed deepseek-chat')) {
+                                                    const altModel = errText.includes('deepseek-v4-pro') ? 'deepseek-v4-pro' : (errText.includes('deepseek-v4-flash') ? 'deepseek-v4-flash' : 'deepseek-v4-pro');
+                                                    body.model = altModel;
+                                                    resp = await fetchFn(url, {
+                                                        method: 'POST',
+                                                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                                                        body: JSON.stringify(body)
+                                                    });
+                                                    if (resp.ok) {
+                                                        try {
+                                                            const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+                                                            saved.deepseekModel = altModel;
+                                                            saved.model = altModel;
+                                                            localStorage.setItem('ai_writer_settings', JSON.stringify(saved));
+                                                            localStorage.setItem('ai_deepseek_model', altModel);
+                                                        } catch (e) {}
+                                                    }
+                                                }
+                                            } catch (e) {}
+                                        }
                                     }
                                 } else {
                                     if (curId === 'unsplash') {
@@ -931,6 +1100,7 @@
                     };
                 })();
 
+                window.aiGlass = aiGlass;
                 window.updateAiConfigUI = aiGlass.update;
                 aiGlass.update();
             </script>
@@ -1245,11 +1415,19 @@
                 return false;
             }
 
+            const textModelSelect = document.getElementById('ai-glass-model-select');
+            const textModel = textModelSelect ? textModelSelect.value.trim() : 'deepseek-v4-pro';
+
             const textAiSettings = {
                 provider: textProvider,
-                apiKey: textApiKey
+                apiKey: textApiKey,
+                model: textModel,
+                deepseekModel: textModel
             };
             localStorage.setItem('ai_writer_settings', JSON.stringify(textAiSettings));
+            if (textProvider === 'deepseek') {
+                localStorage.setItem('ai_deepseek_model', textModel);
+            }
 
             // 6. 保存图片 AI 设置 (配图模型非必填，仅同步)
             const imageProvider = document.getElementById('aiImageProvider').value;
@@ -1282,6 +1460,10 @@
                 const settings = JSON.parse(savedText);
                 document.getElementById('aiProvider').value = settings.provider || 'deepseek';
                 document.getElementById('aiApiKey').value = settings.apiKey || '';
+                const mSelect = document.getElementById('ai-glass-model-select');
+                if (mSelect && (settings.model || settings.deepseekModel)) {
+                    mSelect.value = settings.deepseekModel || settings.model;
+                }
                 updateProviderLink();
             }
 
