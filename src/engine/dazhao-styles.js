@@ -78,6 +78,13 @@ var DazhaoStyles = (function (e) {
                 description: '岐黄中医 - 典雅古风主题：朱砂红与艾草绿，宣纸质感排版',
                 appName: '岐黄中医',
                 author: 'Dazhao'
+            },
+            {
+                id: 'gynecology',
+                name: 'Gynecology',
+                description: '馨海妇科 - 典雅关怀主题：柔和玫瑰胭脂粉与樱花暖粉排版',
+                appName: '馨海妇科',
+                author: 'Dazhao'
             }
         ],
         r = Object.assign({
@@ -140,6 +147,10 @@ var DazhaoStyles = (function (e) {
             './themes/tcm.css': () =>
                 Promise.resolve()
                     .then(() => tcmStyle)
+                    .then((n) => n.default),
+            './themes/gynecology.css': () =>
+                Promise.resolve()
+                    .then(() => gynecologyStyle)
                     .then((n) => n.default)
         });
     function d(n) {
@@ -961,6 +972,168 @@ var DazhaoStyles = (function (e) {
     color: #8c7e70;
     margin-top: -0.8em;
     margin-bottom: 1.5em;
+}
+`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+    const gynecologyStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 
+ * 馨海妇科 / 玫瑰粉黛典雅医疗主题 CSS
+ * 玫瑰胭脂粉 (#b85b74) + 樱花暖粉 (#e8a7b8) + 珍珠柔白 (#fdfbfb)
+ */
+
+:root {
+    --gyn-primary: #b85b74;      /* 玫瑰胭脂粉 */
+    --gyn-secondary: #e8a7b8;    /* 樱花暖粉 */
+    --gyn-accent: #9b4b60;       /* 熟莓红 */
+    --gyn-bg-paper: #fff8f9;     /* 柔粉珍珠白背景 */
+    --gyn-text: #33282b;         /* 深焦茶色文字 */
+    --gyn-border: #f2d6de;       /* 典雅玫瑰线 */
+}
+
+#dazhao {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Serif SC", serif;
+    color: var(--gyn-text);
+    line-height: 1.85;
+    font-size: 16px;
+    background-color: #ffffff;
+    padding: 10px;
+}
+
+/* 一级标题：温馨玫瑰卡片 */
+#dazhao h1 {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--gyn-primary);
+    text-align: center;
+    margin: 35px auto 25px auto;
+    padding: 12px 20px;
+    background: var(--gyn-bg-paper);
+    border: 1px solid var(--gyn-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(184, 91, 116, 0.08);
+}
+
+/* 二级标题：左侧玫瑰粗边框 + 下划线 */
+#dazhao h2 {
+    font-size: 18px;
+    font-weight: bold;
+    color: var(--gyn-primary);
+    margin: 30px 0 18px 0;
+    padding: 6px 12px;
+    border-left: 4px solid var(--gyn-primary);
+    border-bottom: 1px dashed var(--gyn-border);
+    background: linear-gradient(90deg, rgba(232, 167, 184, 0.12) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* 三级标题 */
+#dazhao h3 {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--gyn-accent);
+    margin: 22px 0 12px 0;
+    padding-left: 8px;
+    border-left: 3px solid var(--gyn-secondary);
+}
+
+/* 段落 */
+#dazhao p {
+    margin-top: 0;
+    margin-bottom: 1.3em;
+    letter-spacing: 0.5px;
+    color: var(--gyn-text);
+    text-align: justify;
+}
+
+/* 引用块：温馨粉红卡片 */
+#dazhao blockquote {
+    margin: 20px 0;
+    padding: 16px 20px;
+    background-color: var(--gyn-bg-paper);
+    border-left: 4px solid var(--gyn-primary);
+    border-radius: 0 10px 10px 0;
+    color: #5c444a;
+    font-size: 15px;
+}
+
+#dazhao blockquote p {
+    margin: 0;
+    line-height: 1.75;
+}
+
+/* 强调字体 */
+#dazhao strong {
+    color: var(--gyn-primary);
+    font-weight: bold;
+    padding: 0 2px;
+}
+
+#dazhao em {
+    color: var(--gyn-accent);
+    font-style: italic;
+}
+
+/* 链接 */
+#dazhao a {
+    color: var(--gyn-primary);
+    text-decoration: none;
+    border-bottom: 1.5px solid var(--gyn-secondary);
+}
+
+/* 列表 */
+#dazhao ul, #dazhao ol {
+    padding-left: 20px;
+    margin-bottom: 1.3em;
+}
+
+#dazhao li {
+    margin-bottom: 0.5em;
+    color: var(--gyn-text);
+}
+
+#dazhao ul li::marker {
+    color: var(--gyn-primary);
+}
+
+/* 表格：典雅玫瑰色表头 */
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14.5px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+#dazhao th {
+    background-color: var(--gyn-primary);
+    color: #ffffff;
+    font-weight: bold;
+    padding: 10px 14px;
+    text-align: left;
+}
+
+#dazhao td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--gyn-border);
+    background-color: #ffffff;
+}
+
+#dazhao tr:nth-child(even) td {
+    background-color: var(--gyn-bg-paper);
+}
+
+/* 代码块与分割线 */
+#dazhao hr {
+    border: none;
+    border-top: 1px solid var(--gyn-border);
+    margin: 30px 0;
 }
 `
             },

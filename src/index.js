@@ -95,10 +95,12 @@ window.addEventListener('message', async (event) => {
         const leftFrame = document.getElementById('leftFrame');
         const rightFrame = document.getElementById('rightFrame');
         const settingsFrame = document.getElementById('settingsFrame');
+        const cssLeftFrame = document.getElementById('cssLeftFrame');
         if (
             event.source !== leftFrame?.contentWindow &&
             event.source !== rightFrame?.contentWindow &&
-            event.source !== settingsFrame?.contentWindow
+            event.source !== settingsFrame?.contentWindow &&
+            event.source !== cssLeftFrame?.contentWindow
         ) {
             return;
         }
@@ -798,19 +800,34 @@ async function downloadAndPrepareFile(imgSrc) {
     return new File([blob], `image_${Date.now()}.${ext}`, { type: blob.type });
 }
 
-function displayThemeOverlay(e) {
+async function displayThemeOverlay(e) {
     if (e && typeof e.stopPropagation === 'function') {
         e.stopPropagation();
     }
     const themeOverlay = document.getElementById('themeOverlay');
     if (!themeOverlay) return;
-    const isVisible = themeOverlay.style.display === 'block';
-    themeOverlay.style.display = isVisible ? 'none' : 'block';
+
+    const ul = document.getElementById('gzhThemeSelector');
+    if (ul && ul.children.length === 0) {
+        await loadCustomThemes();
+    }
+
+    const isVisible = themeOverlay.style.display === 'block' || themeOverlay.style.display === 'flex' || themeOverlay.classList.contains('active');
+    if (isVisible) {
+        themeOverlay.style.display = 'none';
+        themeOverlay.classList.remove('active');
+    } else {
+        themeOverlay.style.display = 'flex';
+        themeOverlay.classList.add('active');
+    }
 }
 
 function hideThemeOverlay() {
     const themeOverlay = document.getElementById('themeOverlay');
-    themeOverlay.style.display = 'none';
+    if (themeOverlay) {
+        themeOverlay.style.display = 'none';
+        themeOverlay.classList.remove('active');
+    }
 }
 
 function hideMenu() {
@@ -964,6 +981,47 @@ async function exportLongImage() {
         });
 }
 
+function getHiddenThemes() {
+    try {
+        return JSON.parse(localStorage.getItem('dazhao_hidden_themes') || '[]');
+    } catch {
+        return [];
+    }
+}
+
+function saveHiddenThemes(hiddenArr) {
+    localStorage.setItem('dazhao_hidden_themes', JSON.stringify(hiddenArr));
+}
+
+function hideBuiltinTheme(themeId, e) {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    const hidden = getHiddenThemes();
+    if (!hidden.includes(themeId)) {
+        hidden.push(themeId);
+        saveHiddenThemes(hidden);
+    }
+    loadCustomThemes();
+}
+
+function resetHiddenThemes(e) {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    saveHiddenThemes([]);
+    loadCustomThemes();
+}
+
+async function showBuiltinThemeEditor(themeId, e) {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    const themeObj = DazhaoStyles.themes[themeId];
+    if (themeObj) {
+        customThemeContent = await themeObj.getCss();
+    }
+    showCssEditor();
+    const themeNameInput = document.getElementById('themeNameInput');
+    if (themeNameInput && themeObj) {
+        themeNameInput.value = `${themeObj.appName || themeObj.name || '主题'} (副本)`;
+    }
+}
+
 async function showCssEditor(customTheme) {
     const element = document.getElementById('btnDeleteTheme');
     if (element) {
@@ -998,80 +1056,157 @@ async function showCssEditor(customTheme) {
 
 async function loadCustomThemes() {
     const ul = document.getElementById('gzhThemeSelector');
-    if (ul) {
-        ul.innerHTML = '';
-        builtinThemes.forEach((i) => {
-            const li = document.createElement('li');
+    if (!ul) return;
 
-            // HIVE 2.0: 动态前缀 - 让每个平台都能正确引用主题
-            // 之前的硬编码 'gzh_' 导致其他平台切换主题失效
-            li.setAttribute('id', platform + '_' + i.id);
+    ul.innerHTML = '';
+    const hiddenThemes = getHiddenThemes();
 
-            if (i.author) {
-                li.setAttribute('title', `作者: ${i.author}`);
-            }
-            const span1 = document.createElement('span');
-            span1.innerHTML = i.appName; // Use appName which contains the Chinese name
-            li.appendChild(span1);
-            // Removed direct author display
-            ul.appendChild(li);
-        });
-        await executeSql(`CREATE TABLE IF NOT EXISTS CustomTheme (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                content TEXT NOT NULL,
-                createdAt TEXT NOT NULL
-            );
-        `);
-        const customThemes = await querySql('SELECT * FROM CustomTheme');
-        // console.log(customThemes);
-        if (customThemes && customThemes.length > 0) {
-            customThemes.forEach((i, index) => {
-                const li = document.createElement('li');
-                li.setAttribute('id', `customTheme${i.id}`);
-                const span1 = document.createElement('span');
-                span1.innerHTML = `${i.name}`;
-                const span2 = document.createElement('span');
-                span2.innerHTML = `<svg width="12" height="16" fill="none" xmlns="http://www.w3.org/2000/svg"><use href="#editIcon"></use></svg>`;
-                span2.addEventListener('click', () => showCssEditor(`${i.id}`));
-                li.appendChild(span1);
-                li.appendChild(span2);
-                if (index === 0) {
-                    li.classList.add('border-li');
-                }
-                ul.appendChild(li);
-            });
-            const height = calcHeight(customThemes.length);
-            document.getElementById('themeOverlay').setAttribute('style', `height: ${height}px;`);
-        } else {
-            document.getElementById('themeOverlay').removeAttribute('style');
+    const themesToRender = (typeof DazhaoStyles !== 'undefined' && typeof DazhaoStyles.getAllThemes === 'function')
+        ? DazhaoStyles.getAllThemes()
+        : builtinThemes;
+
+    const visibleBuiltin = themesToRender.filter((i) => !hiddenThemes.includes(i.id));
+
+    visibleBuiltin.forEach((i) => {
+        const li = document.createElement('li');
+        li.setAttribute('id', platform + '_' + i.id);
+
+        if (i.author) {
+            li.setAttribute('title', `作者: ${i.author}`);
         }
-        const listItems = ul.querySelectorAll('li');
-        listItems.forEach((item) => {
-            item.addEventListener('click', function () {
-                listItems.forEach((li) => li.classList.remove('selected'));
-                this.classList.add('selected');
-                changeTheme(item.id);
-                hideThemeOverlay();
-            });
-        });
-        if (customThemes && customThemes.length < 5) {
+
+        const span1 = document.createElement('span');
+        span1.innerHTML = i.appName;
+        li.appendChild(span1);
+
+        // 操作区：编辑副本 & 隐藏删除
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'theme-actions';
+
+        // 1. 基于此内置主题复制编辑
+        const editBtn = document.createElement('span');
+        editBtn.innerHTML = `<svg width="12" height="14" fill="none" xmlns="http://www.w3.org/2000/svg"><use href="#editIcon"></use></svg>`;
+        editBtn.title = '基于此主题副本编辑';
+        editBtn.style.cursor = 'pointer';
+        editBtn.onclick = (e) => showBuiltinThemeEditor(i.id, e);
+        actionsDiv.appendChild(editBtn);
+
+        // 2. 隐藏/移除不常用的内置主题 (保留核心 dazhao-tech 不被隐藏)
+        if (i.id !== 'dazhao-tech') {
+            const hideBtn = document.createElement('span');
+            hideBtn.innerHTML = `✕`;
+            hideBtn.title = '从列表中隐藏此不常用主题';
+            hideBtn.style.fontSize = '12px';
+            hideBtn.style.color = '#94a3b8';
+            hideBtn.style.cursor = 'pointer';
+            hideBtn.style.padding = '0 2px';
+            hideBtn.onmouseenter = () => hideBtn.style.color = '#ef4444';
+            hideBtn.onmouseleave = () => hideBtn.style.color = '#94a3b8';
+            hideBtn.onclick = (e) => hideBuiltinTheme(i.id, e);
+            actionsDiv.appendChild(hideBtn);
+        }
+
+        li.appendChild(actionsDiv);
+        ul.appendChild(li);
+    });
+
+    await executeSql(`CREATE TABLE IF NOT EXISTS CustomTheme (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            content TEXT NOT NULL,
+            createdAt TEXT NOT NULL
+        );
+    `);
+
+    // 自动清理之前遗留的空白/模板占位记录
+    await executeSql(`DELETE FROM CustomTheme WHERE content IS NULL OR content = '' OR (name = '自定义主题' AND content LIKE '%欢迎使用%');`);
+    const customThemes = await querySql('SELECT * FROM CustomTheme');
+
+    if (customThemes && customThemes.length > 0) {
+        customThemes.forEach((i, index) => {
             const li = document.createElement('li');
-            li.setAttribute('id', 'create-theme');
-            li.classList.add('border-li');
+            li.setAttribute('id', `customTheme${i.id}`);
+
             const span1 = document.createElement('span');
-            span1.innerHTML = '创建新主题';
+            span1.innerHTML = `${i.name}`;
+
+            const span2Div = document.createElement('div');
+            span2Div.className = 'theme-actions';
             const span2 = document.createElement('span');
-            span2.innerHTML = `<svg width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg"><use href="#plusIcon"></use></svg>`;
-            li.onclick = () => showCssEditor();
-            li.style.cursor = 'pointer';
-            // 让子元素不阻挡点击事件
-            span1.style.pointerEvents = 'none';
-            span2.style.pointerEvents = 'none';
+            span2.innerHTML = `<svg width="12" height="16" fill="none" xmlns="http://www.w3.org/2000/svg"><use href="#editIcon"></use></svg>`;
+            span2.title = '编辑自定义主题';
+            span2.addEventListener('click', (e) => {
+                if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+                showCssEditor(`${i.id}`);
+            });
+            span2Div.appendChild(span2);
+
             li.appendChild(span1);
-            li.appendChild(span2);
+            li.appendChild(span2Div);
+
+            if (index === 0) {
+                li.classList.add('border-li');
+            }
             ul.appendChild(li);
-        }
+        });
+        const height = calcHeight(customThemes.length + visibleBuiltin.length);
+        document.getElementById('themeOverlay').style.height = `${height}px`;
+    } else {
+        document.getElementById('themeOverlay').style.height = '';
+    }
+
+    // 绑定选定主题事件
+    const listItems = ul.querySelectorAll('li');
+    listItems.forEach((item) => {
+        if (item.id === 'create-theme' || item.id === 'reset-theme') return;
+        item.addEventListener('click', function () {
+            listItems.forEach((li) => li.classList.remove('selected'));
+            this.classList.add('selected');
+            changeTheme(item.id);
+            hideThemeOverlay();
+        });
+    });
+
+    // 1. 新建自定义主题
+    if (!customThemes || customThemes.length < 5) {
+        const li = document.createElement('li');
+        li.setAttribute('id', 'create-theme');
+        li.classList.add('border-li');
+        li.style.marginTop = '6px';
+        li.style.borderTop = '1px solid #e2e8f0';
+        li.style.paddingTop = '8px';
+
+        const span1 = document.createElement('span');
+        span1.innerHTML = '+ 新建自定义主题';
+        span1.style.color = '#0891b2';
+        span1.style.fontWeight = '500';
+
+        li.onclick = (e) => {
+            if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+            showCssEditor();
+        };
+        li.style.cursor = 'pointer';
+        span1.style.pointerEvents = 'none';
+        li.appendChild(span1);
+        ul.appendChild(li);
+    }
+
+    // 2. 如果有被隐藏的主题，提供重置还原按钮
+    if (hiddenThemes.length > 0) {
+        const resetLi = document.createElement('li');
+        resetLi.setAttribute('id', 'reset-theme');
+        resetLi.style.paddingTop = '4px';
+
+        const spanReset = document.createElement('span');
+        spanReset.innerHTML = '恢复全部内置主题';
+        spanReset.style.color = '#64748b';
+        spanReset.style.fontSize = '12px';
+
+        resetLi.onclick = (e) => resetHiddenThemes(e);
+        resetLi.style.cursor = 'pointer';
+        spanReset.style.pointerEvents = 'none';
+        resetLi.appendChild(spanReset);
+        ul.appendChild(resetLi);
     }
 }
 
@@ -1118,24 +1253,29 @@ async function deleteCustomTheme() {
 }
 
 async function loadCustomTheme() {
-    if (!selectedCustomTheme) {
+    if (selectedCustomTheme) {
+        const id = selectedCustomTheme.replace('customTheme', '');
+        const content = await getCustomThemeById(id);
+        if (content) customThemeContent = content;
+    } else if (!customThemeContent) {
         if (selectedTheme) {
-            if (selectedTheme.startsWith('customTheme')) {
-                const id = selectedTheme.replace('customTheme', '');
-                customThemeContent = await getCustomThemeById(id);
-            } else {
-                const theme = DazhaoStyles.themes[selectedTheme.replace('gzh_', '')];
+            const baseId = selectedTheme.replace(/^(gzh_|zhihu_|toutiao_|juejin_|medium_|xhs_)/, '');
+            const theme = DazhaoStyles.themes[baseId] || DazhaoStyles.themes['dazhao-tech'];
+            if (theme && typeof theme.getCss === 'function') {
                 customThemeContent = await theme.getCss();
             }
         } else {
-            const theme = DazhaoStyles.themes['default'];
-            customThemeContent = await theme.getCss();
+            const theme = DazhaoStyles.themes['dazhao-tech'];
+            if (theme && typeof theme.getCss === 'function') {
+                customThemeContent = await theme.getCss();
+            }
         }
     }
 
     const iframe = document.getElementById('cssLeftFrame');
-    const iframeWindow = iframe.contentWindow;
-    iframeWindow.setContent(customThemeContent);
+    if (iframe && iframe.contentWindow && typeof iframe.contentWindow.setContent === 'function') {
+        iframe.contentWindow.setContent(customThemeContent);
+    }
 }
 
 async function getCustomThemeById(id) {

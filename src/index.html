@@ -806,7 +806,8 @@
 
         const themeOverlay = document.getElementById('themeOverlay');
         const themeBtn = document.getElementById('gzhThemeButton');
-        if (themeOverlay && themeOverlay.style.display === 'block') {
+        const isThemeVisible = themeOverlay && (themeOverlay.style.display === 'block' || themeOverlay.style.display === 'flex' || themeOverlay.classList.contains('active'));
+        if (isThemeVisible) {
             if (!themeOverlay.contains(e.target) && themeBtn && !themeBtn.contains(e.target)) {
                 if (typeof hideThemeOverlay === 'function') {
                     hideThemeOverlay();
