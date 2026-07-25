@@ -2033,8 +2033,14 @@
             }
         }
 
-        function handleCreateNewProfile() {
-            const name = prompt('请输入新企业/医院方案名称（例如：XX第二人民医院 / 美年体检）:');
+        async function handleCreateNewProfile() {
+            const name = await showDialog({
+                title: '新建主体方案',
+                content: '请输入新企业/医院方案名称：',
+                isPrompt: true,
+                placeholder: '例如：扬州扬子医院 / 美年体检',
+                type: 'info'
+            });
             if (!name || !name.trim()) return;
 
             if (window.hospitalKnowledgeBase) {
@@ -2045,13 +2051,20 @@
             }
         }
 
-        function handleRenameCurrentProfile() {
+        async function handleRenameCurrentProfile() {
             if (!window.hospitalKnowledgeBase) return;
             const currentProfiles = window.hospitalKnowledgeBase.getProfiles();
             const activeId = window.hospitalKnowledgeBase.getActiveProfileId();
             const cur = currentProfiles.find(p => p.id === activeId);
 
-            const newName = prompt('请输入新的方案名称:', cur ? cur.name : '');
+            const newName = await showDialog({
+                title: '重命名主体方案',
+                content: '请输入新的方案名称：',
+                isPrompt: true,
+                value: cur ? cur.name : '',
+                placeholder: '例如：扬州扬子医院',
+                type: 'info'
+            });
             if (!newName || !newName.trim()) return;
 
             window.hospitalKnowledgeBase.renameProfile(activeId, newName.trim());
@@ -2062,13 +2075,21 @@
             showNotification('方案重命名成功', 'success');
         }
 
-        function handleDeleteCurrentProfile() {
+        async function handleDeleteCurrentProfile() {
             if (!window.hospitalKnowledgeBase) return;
             const activeId = window.hospitalKnowledgeBase.getActiveProfileId();
             const currentProfiles = window.hospitalKnowledgeBase.getProfiles();
             const cur = currentProfiles.find(p => p.id === activeId);
 
-            if (!confirm(`确定要删除主体方案“${cur ? cur.name : ''}”及其所属知识库资料吗？`)) return;
+            const confirmed = await showDialog({
+                title: '删除方案确认',
+                content: `确定要删除主体方案“${cur ? cur.name : ''}”及其所属知识库资料吗？`,
+                type: 'warning',
+                okText: '确定删除',
+                cancelText: '取消'
+            });
+
+            if (!confirmed) return;
 
             if (window.hospitalKnowledgeBase.deleteProfile(activeId)) {
                 syncProfileDataToUI();
@@ -2077,7 +2098,6 @@
         }
 
         function syncProfileDataToUI() {
-            renderProfileDropdown();
             if (window.hospitalKnowledgeBase) {
                 const info = window.hospitalKnowledgeBase.getHospitalInfo();
                 if (info) {
@@ -2093,13 +2113,13 @@
                     if (webInput) webInput.value = info.website || '';
                 }
             }
+            renderProfileDropdown();
             knowledgeDocuments = [];
             loadKnowledgeList();
         }
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
-            renderProfileDropdown();
             const hNameInput = document.getElementById('hospitalName');
             if (hNameInput) {
                 // Try to init existing data
@@ -2108,6 +2128,10 @@
                         window.hospitalTemplate = JSON.parse(localStorage.getItem('hospital_template'));
                         loadTemplateConfig();
                     } catch (e) { }
+                }
+                const curName = hNameInput.value.trim();
+                if (curName && window.hospitalKnowledgeBase) {
+                    window.hospitalKnowledgeBase.renameProfile(null, curName);
                 }
                 // 实时联动：填写/修改机构名称时自动更新主体方案名称
                 hNameInput.addEventListener('input', (e) => {
@@ -2118,6 +2142,7 @@
                     }
                 });
             }
+            renderProfileDropdown();
             loadKnowledgeList();
             if (typeof MicroModal !== 'undefined') MicroModal.init();
 

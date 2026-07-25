@@ -95,6 +95,14 @@ class HospitalKnowledgeBase {
                 this.initializeDefaultKnowledge();
             }
 
+            // 智能修复：如果已填有具体的机构/企业名称，自动消除“默认主体”字样
+            if (this.hospitalInfo && this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
+                const cleanName = this.hospitalInfo.name.trim();
+                if (activeProfile) {
+                    activeProfile.name = cleanName;
+                }
+            }
+
             this.saveKnowledgeBase();
         } catch (e) {
             console.error('加载多主体知识库失败，已重置为默认值:', e);
