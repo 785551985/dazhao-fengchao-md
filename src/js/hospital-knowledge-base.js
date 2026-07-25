@@ -131,13 +131,13 @@ class HospitalKnowledgeBase {
         if (!this.profiles[this.activeProfileId]) {
             this.profiles[this.activeProfileId] = {
                 id: this.activeProfileId,
-                name: this.hospitalInfo.name || '默认主体',
+                name: (this.hospitalInfo && this.hospitalInfo.name) ? this.hospitalInfo.name.trim() : '默认主体',
                 createdAt: Date.now(),
                 data: data
             };
         } else {
             this.profiles[this.activeProfileId].data = data;
-            if (this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
+            if (this.hospitalInfo && this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
                 this.profiles[this.activeProfileId].name = this.hospitalInfo.name.trim();
             }
         }
@@ -149,13 +149,23 @@ class HospitalKnowledgeBase {
         localStorage.setItem('hospital_knowledge_base', JSON.stringify(data));
     }
 
-    // 获取所有可用方案列表
+    // 获取所有可用方案列表 (智能关联机构名称)
     getProfiles() {
-        return Object.values(this.profiles).map(p => ({
-            id: p.id,
-            name: p.name || '未命名主体',
-            isCurrent: p.id === this.activeProfileId
-        }));
+        return Object.values(this.profiles).map(p => {
+            let displayName = p.name || '未命名主体';
+            if (p.data && p.data.hospitalInfo && p.data.hospitalInfo.name && p.data.hospitalInfo.name.trim()) {
+                displayName = p.data.hospitalInfo.name.trim();
+                p.name = displayName;
+            } else if (p.id === this.activeProfileId && this.hospitalInfo && this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
+                displayName = this.hospitalInfo.name.trim();
+                p.name = displayName;
+            }
+            return {
+                id: p.id,
+                name: displayName,
+                isCurrent: p.id === this.activeProfileId
+            };
+        });
     }
 
     // 获取当前生效的方案 ID

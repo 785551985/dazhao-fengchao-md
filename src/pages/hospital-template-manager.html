@@ -611,9 +611,9 @@
             <h1>大招模板管理器</h1>
         </div>
         <ul class="nav-list">
-            <li class="nav-item active" onclick="switchTab('template')"><span>🏠</span> 模板配置</li>
-            <li class="nav-item" onclick="switchTab('knowledge')"><span>📚</span> 知识库管理</li>
-            <li class="nav-item" onclick="switchTab('library')"><span>🖼️</span> 素材中心</li>
+            <li class="nav-item active" onclick="switchTab('template')">模板配置</li>
+            <li class="nav-item" onclick="switchTab('knowledge')">知识库管理</li>
+            <li class="nav-item" onclick="switchTab('library')">素材中心</li>
         </ul>
     </div>
 
@@ -622,14 +622,14 @@
         <!-- 🔥 多主体方案切换控制栏 (已支持多医院/多企业独立知识库与无缝切换) -->
         <div style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);">
             <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
-                <span style="font-weight: 700; font-size: 14px; white-space: nowrap;">🏢 当前生效主体方案:</span>
+                <span style="font-weight: 700; font-size: 14px; white-space: nowrap;">当前生效主体方案:</span>
                 <select id="profile-select-dropdown" style="font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 6px; border: none; background: #ffffff; color: #0f172a; min-width: 220px; cursor: pointer; outline: none; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" onchange="handleProfileSelectChange(this.value)">
                 </select>
             </div>
             <div style="display: flex; gap: 8px;">
                 <button type="button" style="font-size: 12px; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleCreateNewProfile()">+ 新建主体方案</button>
-                <button type="button" style="font-size: 12px; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleRenameCurrentProfile()">✏️ 重命名</button>
-                <button type="button" style="font-size: 12px; background: rgba(239, 68, 68, 0.88); color: #fff; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleDeleteCurrentProfile()">🗑️ 删除</button>
+                <button type="button" style="font-size: 12px; background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleRenameCurrentProfile()">重命名</button>
+                <button type="button" style="font-size: 12px; background: rgba(239, 68, 68, 0.88); color: #fff; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: all 0.2s;" onclick="handleDeleteCurrentProfile()">删除</button>
             </div>
         </div>
 
@@ -652,7 +652,7 @@
                             font-size: 13px;
                             line-height: 1.5;
                         ">
-                    💡 <strong>提示：</strong> 如果您使用的是
+                    <strong>提示：</strong> 如果您使用的是
                     <strong>企业通用模式</strong>，系统会自动将以下信息映射为企业对应内容（例如：医院名称 ->
                     企业名称，门诊时间 -> 营业时间）。请放心填写。
                 </div>
@@ -2100,7 +2100,8 @@
         // Init
         document.addEventListener('DOMContentLoaded', () => {
             renderProfileDropdown();
-            if (document.getElementById('hospitalName')) {
+            const hNameInput = document.getElementById('hospitalName');
+            if (hNameInput) {
                 // Try to init existing data
                 if (localStorage.getItem('hospital_template')) {
                     try {
@@ -2108,6 +2109,14 @@
                         loadTemplateConfig();
                     } catch (e) { }
                 }
+                // 实时联动：填写/修改机构名称时自动更新主体方案名称
+                hNameInput.addEventListener('input', (e) => {
+                    const val = e.target.value.trim();
+                    if (val && window.hospitalKnowledgeBase) {
+                        window.hospitalKnowledgeBase.renameProfile(null, val);
+                        renderProfileDropdown();
+                    }
+                });
             }
             loadKnowledgeList();
             if (typeof MicroModal !== 'undefined') MicroModal.init();
