@@ -2116,6 +2116,12 @@
             renderProfileDropdown();
             knowledgeDocuments = [];
             loadKnowledgeList();
+
+            if (window.imageLibrary && typeof window.imageLibrary.loadMetadata === 'function') {
+                window.imageLibrary.loadMetadata().then(() => {
+                    if (typeof loadLibraryImages === 'function') loadLibraryImages();
+                });
+            }
         }
 
         // Init

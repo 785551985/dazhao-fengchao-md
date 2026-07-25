@@ -17,6 +17,15 @@ class ImageLibrary {
         this.metadataLoaded = false;
     }
 
+    getActiveProfileId() {
+        return localStorage.getItem('active_hospital_profile_id') || 'default';
+    }
+
+    getStorageKey() {
+        const activeId = this.getActiveProfileId();
+        return `image_library_metadata_${activeId}`;
+    }
+
     /**
      * 初始化图片库
      */
@@ -31,16 +40,16 @@ class ImageLibrary {
     }
 
     /**
-     * 加载元数据
+     * 从本地存储/文件加载元数据
      */
     async loadMetadata() {
         try {
-            // 优先尝试从本地文件加载
+            const storageKey = this.getStorageKey();
             const TAURI = window.__TAURI__ || window.parent.__TAURI__;
             if (TAURI && TAURI.fs && TAURI.path) {
                 try {
                     const dataDir = await TAURI.path.appConfigDir();
-                    const metadataPath = await TAURI.path.join(dataDir, 'image_library_metadata.json');
+                    const metadataPath = await TAURI.path.join(dataDir, `${storageKey}.json`);
 
                     const exists = await TAURI.fs.exists(metadataPath);
                     if (exists) {
@@ -54,8 +63,11 @@ class ImageLibrary {
                 }
             }
 
-            // 回退到 localStorage
-            const metadata = localStorage.getItem('image_library_metadata');
+            // 回退到 localStorage (支持多主体隔离键与旧键兼容)
+            let metadata = localStorage.getItem(storageKey);
+            if (!metadata && storageKey !== 'image_library_metadata') {
+                metadata = localStorage.getItem('image_library_metadata');
+            }
             if (metadata) {
                 this.images = JSON.parse(metadata);
                 this.metadataLoaded = true;
@@ -74,7 +86,7 @@ class ImageLibrary {
      */
     async saveMetadata() {
         try {
-            // 优先保存到本地文件
+            const storageKey = this.getStorageKey();
             const TAURI = window.__TAURI__ || window.parent.__TAURI__;
             if (TAURI && TAURI.fs && TAURI.path) {
                 try {
@@ -84,11 +96,12 @@ class ImageLibrary {
                         await TAURI.fs.mkdir(dataDir, { recursive: true });
                     }
 
-                    const metadataPath = await TAURI.path.join(dataDir, 'image_library_metadata.json');
+                    const metadataPath = await TAURI.path.join(dataDir, `${storageKey}.json`);
                     await TAURI.fs.writeTextFile(metadataPath, JSON.stringify(this.images, null, 2));
                     console.log('💾 图片元数据已保存到文件系统');
                     // 同时同步到 localStorage 作为备份（如果数据量不大）
                     if (JSON.stringify(this.images).length < 2 * 1024 * 1024) {
+                        localStorage.setItem(storageKey, JSON.stringify(this.images));
                         localStorage.setItem('image_library_metadata', JSON.stringify(this.images));
                     }
                     return true;
@@ -97,6 +110,7 @@ class ImageLibrary {
                 }
             }
 
+            localStorage.setItem(storageKey, JSON.stringify(this.images));
             localStorage.setItem('image_library_metadata', JSON.stringify(this.images));
             return true;
         } catch (error) {

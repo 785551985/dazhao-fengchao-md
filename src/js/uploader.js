@@ -35,6 +35,10 @@ class Uploader {
     }
 
     async uploadImage(file) {
+        // 动态刷新当前选中主体的 OSS 与微信图床配置
+        this.ossConfig = typeof getOSSSettings === 'function' ? getOSSSettings() : null;
+        this.wechatConfig = this.getWeChatConfig();
+
         // Priority 1: Cloud Storage (OSS)
         if (this.ossConfig && this.ossConfig.isEnabled) {
             console.log('Using Aliyun OSS for upload...');

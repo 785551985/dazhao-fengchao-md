@@ -71,6 +71,13 @@ var DazhaoStyles = (function (e) {
                 description: '大招科技 - 科技蓝主题',
                 appName: '大招科技',
                 author: 'Dazhao'
+            },
+            {
+                id: 'tcm',
+                name: 'TCM',
+                description: '岐黄中医 - 典雅古风主题：朱砂红与艾草绿，宣纸质感排版',
+                appName: '岐黄中医',
+                author: 'Dazhao'
             }
         ],
         r = Object.assign({
@@ -129,6 +136,10 @@ var DazhaoStyles = (function (e) {
             './themes/dazhao-tech.css': () =>
                 Promise.resolve()
                     .then(() => dazhaoTechStyle)
+                    .then((n) => n.default),
+            './themes/tcm.css': () =>
+                Promise.resolve()
+                    .then(() => tcmStyle)
                     .then((n) => n.default)
         });
     function d(n) {
@@ -744,6 +755,212 @@ var DazhaoStyles = (function (e) {
 
 #dazhao details[open] {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+    const tcmStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 
+ * 岐黄国医 / 中医典雅国风主题 CSS
+ * 古典朱砂红 (#8c2420) + 艾草苍翠绿 (#2d5740) + 宣纸米白 (#fcf8f2)
+ */
+
+:root {
+    --tcm-primary: #8c2420;      /* 朱砂红 */
+    --tcm-secondary: #2d5740;    /* 艾草绿 / 苍翠 */
+    --tcm-accent: #b3783a;       /* 沉香金 / 琥珀 */
+    --tcm-bg-paper: #fcf8f2;     /* 宣纸米白背景 */
+    --tcm-text: #2c2825;         /* 焦茶墨色文字 */
+    --tcm-border: #e6dcce;       /* 典雅云宣线 */
+}
+
+#dazhao {
+    font-family: "Noto Serif SC", "Source Han Serif SC", "FZKai-Z03S", "Kaiti SC", "STKaiti", "Microsoft YaHei", serif;
+    color: var(--tcm-text);
+    line-height: 1.85;
+    font-size: 16px;
+    background-color: #ffffff;
+    padding: 10px;
+}
+
+/* 基础段落 */
+#dazhao p {
+    margin: 1.4em 0;
+    text-align: justify;
+    line-height: 1.85;
+    color: #2c2825;
+    letter-spacing: 0.6px;
+}
+
+/* 标题样式 */
+#dazhao h1 {
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--tcm-primary);
+    margin: 1.8em 0 1.2em;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--tcm-primary);
+    position: relative;
+}
+
+#dazhao h1::after {
+    content: "❖";
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    padding: 0 8px;
+    color: var(--tcm-primary);
+    font-size: 12px;
+}
+
+#dazhao h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tcm-primary);
+    margin: 1.6em 0 1em;
+    padding: 8px 16px;
+    background: #fdf6ec;
+    border-left: 5px solid var(--tcm-primary);
+    border-radius: 4px 12px 12px 4px;
+    box-shadow: inset 0 0 0 1px var(--tcm-border);
+}
+
+#dazhao h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--tcm-secondary);
+    margin: 1.4em 0 0.8em;
+    padding-left: 10px;
+    border-left: 3px solid var(--tcm-secondary);
+}
+
+/* 文本强调 */
+#dazhao strong {
+    color: var(--tcm-primary);
+    font-weight: 700;
+    background: linear-gradient(180deg, transparent 65%, #f7e8d3 65%);
+    padding: 0 2px;
+}
+
+#dazhao em {
+    color: var(--tcm-secondary);
+    font-style: normal;
+    font-weight: 600;
+}
+
+/* 引用块 (宣纸底纹线框) */
+#dazhao blockquote {
+    margin: 1.5em 0;
+    padding: 16px 20px;
+    background: var(--tcm-bg-paper);
+    border: 1px dashed var(--tcm-border);
+    border-left: 4px solid var(--tcm-primary);
+    border-radius: 6px;
+    color: #4a423a;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+#dazhao blockquote p {
+    margin: 0.5em 0;
+    color: #4a423a;
+}
+
+/* 列表 */
+#dazhao ul {
+    margin: 1.2em 0;
+    padding-left: 24px;
+}
+
+#dazhao ul li {
+    margin: 0.6em 0;
+    color: #2c2825;
+}
+
+#dazhao ul li::marker {
+    color: var(--tcm-primary);
+}
+
+#dazhao ol {
+    margin: 1.2em 0;
+    padding-left: 24px;
+}
+
+#dazhao ol li {
+    margin: 0.6em 0;
+    color: #2c2825;
+}
+
+#dazhao ol li::marker {
+    color: var(--tcm-secondary);
+    font-weight: 700;
+}
+
+/* 行内代码 / 药方注解块 */
+#dazhao code {
+    font-family: var(--font-family);
+    background: #f7efe2;
+    color: var(--tcm-primary);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    border: 1px solid #ebdcc8;
+}
+
+/* 表格样式 (古风药典格) */
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5em 0;
+    font-size: 14px;
+    background: #fff;
+}
+
+#dazhao table th {
+    background: #f5ece0;
+    color: var(--tcm-primary);
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 1px solid var(--tcm-border);
+    text-align: center;
+}
+
+#dazhao table td {
+    padding: 10px 14px;
+    border: 1px solid var(--tcm-border);
+    color: #2c2825;
+    text-align: center;
+}
+
+#dazhao table tr:nth-child(even) {
+    background: #fdfaf5;
+}
+
+/* 图片遮罩与边框 */
+#dazhao img {
+    max-width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(140, 36, 32, 0.08);
+    border: 1px solid #eee5d8;
+    margin: 1.5em auto;
+    display: block;
+}
+
+#dazhao figcaption {
+    text-align: center;
+    font-size: 13px;
+    color: #8c7e70;
+    margin-top: -0.8em;
+    margin-bottom: 1.5em;
 }
 `
             },

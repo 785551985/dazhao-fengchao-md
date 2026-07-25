@@ -97,7 +97,32 @@
 
             <div data-tauri-drag-region class="titlebar-center" id="titlebar-spacer"></div>
 
-            <div class="window-controls">
+            <div class="window-controls" style="align-items: center;">
+                <!-- 顶部机构/主体无缝切换器下拉菜单 (在三点菜单左侧，完美垂直居中) -->
+                <div id="topbar-profile-selector" style="position: relative; margin-right: 8px; display: inline-flex; align-items: center; height: 100%;">
+                    <button id="topbar-profile-btn" type="button" onclick="toggleTopbarProfileDropdown(event)"
+                        style="height: 22px; line-height: 20px; padding: 0 10px; background: rgba(8, 145, 178, 0.08); border: 1px solid rgba(8, 145, 178, 0.25); border-radius: 11px; font-size: 11.5px; font-weight: 600; color: #0891b2; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s ease; outline: none; margin-top: 1px;">
+                        <span id="topbar-profile-name">扬州扬子医院</span>
+                        <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 4.5l3 3 3-3"/>
+                        </svg>
+                    </button>
+                    <div id="topbar-profile-dropdown" style="display: none; position: absolute; top: 32px; left: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); width: 210px; z-index: 99999; padding: 6px 0;">
+                        <div style="padding: 6px 12px 4px; font-size: 11px; font-weight: 600; color: #94a3b8; border-bottom: 1px solid #f1f5f9; text-transform: uppercase;">
+                            切换当前归属主体
+                        </div>
+                        <div id="topbar-profile-list" style="max-height: 220px; overflow-y: auto;">
+                            <!-- 动态渲染主体列表 -->
+                        </div>
+                        <div style="border-top: 1px solid #f1f5f9; padding: 6px 12px 2px;">
+                            <button type="button" onclick="openHospitalTemplateManagerFromTopbar()"
+                                style="width: 100%; text-align: center; background: none; border: none; font-size: 12px; color: #0891b2; font-weight: 600; cursor: pointer; padding: 4px 0;">
+                                管理机构与知识库...
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <button class="control-btn" id="more-button" onclick="showMoreMenu()" style="width: 32px">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                         <circle cx="12" cy="5" r="2" />
@@ -699,14 +724,94 @@
         }
     });
 
-    (async () => {
-        await loadCustomThemes();
-        MicroModal.init({
-            awaitOpenAnimation: true,
-            awaitCloseAnimation: true,
-            disableScroll: true
+    // --- 顶部机构/主体切换器核心 JS 逻辑 ---
+    function renderTopbarProfileSelector() {
+        const btnName = document.getElementById('topbar-profile-name');
+        const listContainer = document.getElementById('topbar-profile-list');
+        if (!btnName || !listContainer) return;
+
+        if (!window.hospitalKnowledgeBase && typeof HospitalKnowledgeBase !== 'undefined') {
+            window.hospitalKnowledgeBase = new HospitalKnowledgeBase();
+        }
+
+        const activeProfiles = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getProfiles() : [];
+        const activeId = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getActiveProfileId() : 'default';
+
+        const cur = activeProfiles.find(p => p.id === activeId);
+        btnName.textContent = cur ? cur.name : '扬州扬子医院';
+
+        listContainer.innerHTML = activeProfiles.map(p => {
+            const isSelected = p.id === activeId;
+            return `
+                <div onclick="switchActiveProfileFromTopbar('${p.id}')"
+                    style="padding: 8px 12px; font-size: 12px; font-weight: ${isSelected ? '700' : '400'}; color: ${isSelected ? '#0891b2' : '#334155'}; background: ${isSelected ? 'rgba(8, 145, 178, 0.08)' : 'transparent'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s;"
+                    onmouseover="this.style.background='${isSelected ? 'rgba(8, 145, 178, 0.12)' : '#f8fafc'}'"
+                    onmouseout="this.style.background='${isSelected ? 'rgba(8, 145, 178, 0.08)' : 'transparent'}'">
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px;">${p.name}</span>
+                    ${isSelected ? '<span style="color: #0891b2; font-weight: 800;">✓</span>' : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function toggleTopbarProfileDropdown(e) {
+        if (e) e.stopPropagation();
+        const dropdown = document.getElementById('topbar-profile-dropdown');
+        if (!dropdown) return;
+        const isVisible = dropdown.style.display === 'block';
+        if (!isVisible) {
+            renderTopbarProfileSelector();
+            dropdown.style.display = 'block';
+        } else {
+            dropdown.style.display = 'none';
+        }
+    }
+
+    function switchActiveProfileFromTopbar(profileId) {
+        if (window.hospitalKnowledgeBase) {
+            window.hospitalKnowledgeBase.setActiveProfile(profileId);
+            renderTopbarProfileSelector();
+            const dropdown = document.getElementById('topbar-profile-dropdown');
+            if (dropdown) dropdown.style.display = 'none';
+            if (typeof showNotification === 'function') {
+                const activeProfiles = window.hospitalKnowledgeBase.getProfiles();
+                const cur = activeProfiles.find(p => p.id === profileId);
+                showNotification(`已无缝切换当前机构主体为：${cur ? cur.name : '默认机构'}`, 'success');
+            }
+            window.dispatchEvent(new CustomEvent('hospital_profile_changed', { detail: { profileId } }));
+        }
+    }
+
+    function openHospitalTemplateManagerFromTopbar() {
+        const dropdown = document.getElementById('topbar-profile-dropdown');
+        if (dropdown) dropdown.style.display = 'none';
+        MicroModal.show('modal-hospital-manager', {
+            onShow: () => {
+                const frame = document.getElementById('hospitalManagerFrame');
+                if (frame && frame.contentWindow && typeof frame.contentWindow.renderProfileList === 'function') {
+                    frame.contentWindow.renderProfileList();
+                }
+            }
         });
-    })();
+    }
+
+    document.addEventListener('click', (e) => {
+        const selector = document.getElementById('topbar-profile-selector');
+        const dropdown = document.getElementById('topbar-profile-dropdown');
+        if (dropdown && dropdown.style.display === 'block') {
+            if (selector && !selector.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        }
+    });
+
+    window.addEventListener('hospital_profile_changed', () => {
+        renderTopbarProfileSelector();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(renderTopbarProfileSelector, 300);
+    });
 </script>
 
 </html>

@@ -329,9 +329,18 @@ function arrayBufferToBase64(buffer) {
 
 window.arrayBufferToBase64 = arrayBufferToBase64;
 
+function getActiveProfileId() {
+    return localStorage.getItem('active_hospital_profile_id') || 'default';
+}
+
 function getCustomImageHosts() {
     try {
-        let imageHosts = localStorage.getItem('customImageHosts');
+        const activeId = getActiveProfileId();
+        const key = `customImageHosts_${activeId}`;
+        let imageHosts = localStorage.getItem(key);
+        if (!imageHosts && key !== 'customImageHosts') {
+            imageHosts = localStorage.getItem('customImageHosts');
+        }
         if (imageHosts) {
             imageHosts = JSON.parse(imageHosts);
         } else {
@@ -346,23 +355,10 @@ function getCustomImageHosts() {
 
 function saveCustomImageHosts(imageHosts) {
     try {
+        const activeId = getActiveProfileId();
+        const key = `customImageHosts_${activeId}`;
+        localStorage.setItem(key, JSON.stringify(imageHosts));
         localStorage.setItem('customImageHosts', JSON.stringify(imageHosts));
-        // console.log('图床设置已保存:', imageHosts);
-
-        // 同时保存到备用位置（防止数据丢失）
-        const backupKey = 'customImageHosts_backup_' + Date.now();
-        localStorage.setItem(backupKey, JSON.stringify(imageHosts));
-
-        // 清理旧的备份（只保留最新的5个）
-        const allKeys = Object.keys(localStorage);
-        const backupKeys = allKeys
-            .filter((key) => key.startsWith('customImageHosts_backup_'))
-            .sort()
-            .reverse();
-
-        if (backupKeys.length > 5) {
-            backupKeys.slice(5).forEach((key) => localStorage.removeItem(key));
-        }
     } catch (error) {
         console.error('保存图床设置失败:', error);
     }
@@ -370,7 +366,12 @@ function saveCustomImageHosts(imageHosts) {
 
 function getOSSSettings() {
     try {
-        let settings = localStorage.getItem('ossSettings');
+        const activeId = getActiveProfileId();
+        const key = `ossSettings_${activeId}`;
+        let settings = localStorage.getItem(key);
+        if (!settings && key !== 'ossSettings') {
+            settings = localStorage.getItem('ossSettings');
+        }
         if (settings) {
             return JSON.parse(settings);
         }
@@ -383,8 +384,10 @@ function getOSSSettings() {
 
 function saveOSSSettings(settings) {
     try {
+        const activeId = getActiveProfileId();
+        const key = `ossSettings_${activeId}`;
+        localStorage.setItem(key, JSON.stringify(settings));
         localStorage.setItem('ossSettings', JSON.stringify(settings));
-        // console.log('OSS设置已保存:', settings);
     } catch (error) {
         console.error('保存OSS设置失败:', error);
     }
@@ -652,12 +655,14 @@ function showDialog(options = {}) {
         title = '提示',
         content = '',
         type = 'info', // info, warning, error, success
+        showIcon = false, // 默认隐藏顶部图标
         okText = '确定',
         cancelText = '取消',
         isConfirm = true,
         isPrompt = false,
         placeholder = '',
-        defaultValue = ''
+        defaultValue = '',
+        value = ''
     } = options;
 
     return new Promise((resolve) => {
@@ -678,9 +683,9 @@ function showDialog(options = {}) {
             transition: opacity 0.3s ease;
         `;
 
-        // 设置图标
-        let iconHtml = 'ℹ️';
-        let accentColor = '#3b82f6';
+        // 设置图标与强调色
+        let iconHtml = '';
+        let accentColor = '#0284c7';
         if (type === 'warning') {
             iconHtml = '⚠️';
             accentColor = '#f59e0b';
@@ -695,38 +700,40 @@ function showDialog(options = {}) {
         const modal = document.createElement('div');
         modal.className = 'dazhao-dialog-modal';
         modal.style.cssText = `
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            width: 420px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 16px;
+            width: 400px;
             max-width: 90%;
-            padding: 32px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            border: 1px solid rgba(255, 255, 255, 0.6);
+            padding: 28px 24px;
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(226, 232, 240, 0.8);
             transform: scale(0.9) translateY(20px);
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             text-align: center;
         `;
 
+        const activeValue = defaultValue || value || '';
         modal.innerHTML = `
-            <div style="font-size: 48px; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
+            ${showIcon && iconHtml ? `
+            <div style="font-size: 36px; margin-bottom: 12px;">
                 ${iconHtml}
-            </div>
-            <h3 style="margin: 0 0 16px; font-size: 20px; font-weight: 700; color: #0f172a;">${title}</h3>
-            <div style="margin-bottom: 24px; font-size: 15px; color: #475569; line-height: 1.6; white-space: pre-wrap; text-align: center;">${content}</div>
+            </div>` : ''}
+            <h3 style="margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #0f172a;">${title}</h3>
+            ${content ? `<div style="margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.5; white-space: pre-wrap; text-align: center;">${content}</div>` : ''}
             
             ${isPrompt
                 ? `
-                <div style="margin-bottom: 24px;">
-                    <input type="text" id="dialog-input" value="${defaultValue}" placeholder="${placeholder}" 
-                        style="width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 14px; outline: none; transition: border-color 0.2s;" />
+                <div style="margin-bottom: 20px;">
+                    <input type="text" id="dialog-input" value="${activeValue}" placeholder="${placeholder}" 
+                        style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; transition: border-color 0.2s;" />
                 </div>
             `
                 : ''
             }
 
-            <div style="display: flex; gap: 12px; justify-content: center;">
-                ${isConfirm || isPrompt ? `<button id="dialog-cancel" style="padding: 10px 24px; border-radius: 12px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s;">${cancelText}</button>` : ''}
-                <button id="dialog-ok" style="padding: 10px 32px; border-radius: 12px; border: none; background: ${accentColor}; color: white; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px ${accentColor}40;">${okText}</button>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                ${isConfirm || isPrompt ? `<button id="dialog-cancel" style="padding: 8px 20px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-weight: 500; cursor: pointer; transition: all 0.2s; font-size: 13px;">${cancelText}</button>` : ''}
+                <button id="dialog-ok" style="padding: 8px 24px; border-radius: 8px; border: none; background: ${accentColor}; color: white; font-weight: 600; cursor: pointer; transition: all 0.2s; font-size: 13px; box-shadow: 0 4px 12px ${accentColor}40;">${okText}</button>
             </div>
         `;
 
