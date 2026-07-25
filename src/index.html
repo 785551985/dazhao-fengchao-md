@@ -102,7 +102,7 @@
                 <div id="topbar-profile-selector" style="position: relative; margin-right: 8px; display: inline-flex; align-items: center; height: 100%;">
                     <button id="topbar-profile-btn" type="button" onclick="toggleTopbarProfileDropdown(event)"
                         style="height: 22px; line-height: 20px; padding: 0 10px; background: rgba(8, 145, 178, 0.08); border: 1px solid rgba(8, 145, 178, 0.25); border-radius: 11px; font-size: 11.5px; font-weight: 600; color: #0891b2; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s ease; outline: none; margin-top: 1px;">
-                        <span id="topbar-profile-name">扬州扬子医院</span>
+                        <span id="topbar-profile-name">加载中...</span>
                         <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 4.5l3 3 3-3"/>
                         </svg>
@@ -732,13 +732,15 @@
 
         if (!window.hospitalKnowledgeBase && typeof HospitalKnowledgeBase !== 'undefined') {
             window.hospitalKnowledgeBase = new HospitalKnowledgeBase();
+        } else if (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.loadKnowledgeBase === 'function') {
+            window.hospitalKnowledgeBase.loadKnowledgeBase();
         }
 
         const activeProfiles = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getProfiles() : [];
         const activeId = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getActiveProfileId() : 'default';
 
         const cur = activeProfiles.find(p => p.id === activeId);
-        btnName.textContent = cur ? cur.name : '扬州扬子医院';
+        btnName.textContent = cur ? cur.name : (activeProfiles[0] ? activeProfiles[0].name : '默认机构');
 
         listContainer.innerHTML = activeProfiles.map(p => {
             const isSelected = p.id === activeId;
@@ -753,6 +755,7 @@
             `;
         }).join('');
     }
+    window.renderTopbarProfileSelector = renderTopbarProfileSelector;
 
     function toggleTopbarProfileDropdown(e) {
         if (e) e.stopPropagation();
@@ -769,7 +772,7 @@
 
     function switchActiveProfileFromTopbar(profileId) {
         if (window.hospitalKnowledgeBase) {
-            window.hospitalKnowledgeBase.setActiveProfile(profileId);
+            window.hospitalKnowledgeBase.switchProfile(profileId);
             renderTopbarProfileSelector();
             const dropdown = document.getElementById('topbar-profile-dropdown');
             if (dropdown) dropdown.style.display = 'none';
@@ -778,9 +781,12 @@
                 const cur = activeProfiles.find(p => p.id === profileId);
                 showNotification(`已无缝切换当前机构主体为：${cur ? cur.name : '默认机构'}`, 'success');
             }
-            window.dispatchEvent(new CustomEvent('hospital_profile_changed', { detail: { profileId } }));
         }
     }
+
+    window.addEventListener('hospital_profile_changed', () => {
+        renderTopbarProfileSelector();
+    });
 
     function openHospitalTemplateManagerFromTopbar() {
         const dropdown = document.getElementById('topbar-profile-dropdown');

@@ -95,10 +95,10 @@ class HospitalKnowledgeBase {
                 this.initializeDefaultKnowledge();
             }
 
-            // 智能修复：如果已填有具体的机构/企业名称，自动消除“默认主体”字样
+            // 智能修复：如果初始时为“默认主体”，且已填有具体的机构/企业名称，自动同步显示名称
             if (this.hospitalInfo && this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
                 const cleanName = this.hospitalInfo.name.trim();
-                if (activeProfile) {
+                if (activeProfile && (activeProfile.name === '默认主体' || activeProfile.name === '未命名主体')) {
                     activeProfile.name = cleanName;
                 }
             }
@@ -157,17 +157,10 @@ class HospitalKnowledgeBase {
         localStorage.setItem('hospital_knowledge_base', JSON.stringify(data));
     }
 
-    // 获取所有可用方案列表 (智能关联机构名称)
+    // 获取所有可用方案列表
     getProfiles() {
         return Object.values(this.profiles).map(p => {
-            let displayName = p.name || '未命名主体';
-            if (p.data && p.data.hospitalInfo && p.data.hospitalInfo.name && p.data.hospitalInfo.name.trim()) {
-                displayName = p.data.hospitalInfo.name.trim();
-                p.name = displayName;
-            } else if (p.id === this.activeProfileId && this.hospitalInfo && this.hospitalInfo.name && this.hospitalInfo.name.trim()) {
-                displayName = this.hospitalInfo.name.trim();
-                p.name = displayName;
-            }
+            const displayName = p.name || (p.data && p.data.hospitalInfo && p.data.hospitalInfo.name) || '未命名主体';
             return {
                 id: p.id,
                 name: displayName,
@@ -182,14 +175,16 @@ class HospitalKnowledgeBase {
     }
 
     // 切换到指定的主体方案
-    switchProfile(profileId) {
+    switchProfile(profileId, skipSaveOld = false) {
         if (!this.profiles[profileId]) {
             console.warn(`方案 ${profileId} 不存在`);
             return false;
         }
 
-        // 1. 保存当前方案修改
-        this.saveKnowledgeBase();
+        // 1. 如果旧方案存在且无需跳过，保存当前方案修改
+        if (!skipSaveOld && this.profiles[this.activeProfileId]) {
+            this.saveKnowledgeBase();
+        }
 
         // 2. 切换当前活跃 ID 并同步结构
         this.activeProfileId = profileId;
@@ -204,19 +199,32 @@ class HospitalKnowledgeBase {
         this.policies = targetData.policies || {};
 
         this.saveKnowledgeBase();
-
-        // 触发方案切换事件通知全界面更新
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('hospital_profile_changed', { detail: { profileId, profile: targetProfile } }));
-        }
-
+        this.notifyProfileChanged(profileId);
         return true;
+    }
+
+    // 跨 iframe 框架安全广播主体方案变更通知
+    notifyProfileChanged(profileId) {
+        const detail = { profileId, profile: this.profiles[profileId] };
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('hospital_profile_changed', { detail }));
+            if (window.parent && window.parent !== window) {
+                try {
+                    window.parent.dispatchEvent(new CustomEvent('hospital_profile_changed', { detail }));
+                    if (typeof window.parent.renderTopbarProfileSelector === 'function') {
+                        window.parent.renderTopbarProfileSelector();
+                    }
+                } catch (e) {
+                    console.error('无法向上通知 parent window 框架事件:', e);
+                }
+            }
+        }
     }
 
     // 新建主体方案
     createProfile(name) {
         const newId = 'profile_' + Date.now();
-        const profileName = name && name.trim() ? name.trim() : '新医院/企业方案';
+        const profileName = name && name.trim() ? name.trim() : '新主体方案';
         const newStructure = this.getDefaultDataStructure();
         newStructure.hospitalInfo.name = profileName;
 
@@ -242,26 +250,42 @@ class HospitalKnowledgeBase {
             this.hospitalInfo.name = cleanName;
         }
         this.saveKnowledgeBase();
+        this.notifyProfileChanged(targetId);
         return true;
     }
 
     // 删除主体方案
     deleteProfile(profileId) {
-        const keys = Object.keys(this.profiles);
-        if (keys.length <= 1) {
-            alert('至少需要保留一个企业/医院方案，无法删除当前唯一方案');
-            return false;
-        }
-
         if (!this.profiles[profileId]) return false;
+
+        const keys = Object.keys(this.profiles);
+
+        if (keys.length <= 1) {
+            // 当删除当前唯一方案时，重置清空为默认主体方案，确保删除动作 100% 成功
+            this.profiles = {
+                'default': {
+                    id: 'default',
+                    name: '默认主体',
+                    createdAt: Date.now(),
+                    data: this.getDefaultDataStructure()
+                }
+            };
+            this.activeProfileId = 'default';
+            Object.assign(this, this.getDefaultDataStructure());
+            this.saveKnowledgeBase();
+            this.notifyProfileChanged('default');
+            return true;
+        }
 
         delete this.profiles[profileId];
 
         if (this.activeProfileId === profileId) {
             const remainingKeys = Object.keys(this.profiles);
-            this.switchProfile(remainingKeys[0]);
+            // 切换方案时跳过保存已删除方案，防止复活
+            this.switchProfile(remainingKeys[0], true);
         } else {
             this.saveKnowledgeBase();
+            this.notifyProfileChanged(this.activeProfileId);
         }
         return true;
     }

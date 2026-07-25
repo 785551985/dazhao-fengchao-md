@@ -876,6 +876,7 @@ async function changeTheme(theme) {
         const highlightTheme = platform === 'gzh' ? codeblockSettings.hightlightTheme : 'github';
         const message = {
             type: 'onUpdate',
+            content: content,
             highlightCss: highlightTheme,
             themeValue: customThemeContent,
             codeblockSettings: platform === 'gzh' ? codeblockSettings : defaultCodeblockSettings,

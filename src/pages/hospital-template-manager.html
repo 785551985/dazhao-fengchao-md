@@ -2021,6 +2021,7 @@
             dropdown.innerHTML = profiles.map(p => 
                 `<option value="${p.id}" ${p.id === activeId ? 'selected' : ''}>${p.name}</option>`
             ).join('');
+            dropdown.value = activeId;
         }
 
         function handleProfileSelectChange(profileId) {
@@ -2038,7 +2039,7 @@
                 title: '新建主体方案',
                 content: '请输入新企业/医院方案名称：',
                 isPrompt: true,
-                placeholder: '例如：扬州扬子医院 / 美年体检',
+                placeholder: '例如：主体方案名称 / 品牌名称',
                 type: 'info'
             });
             if (!name || !name.trim()) return;
@@ -2062,7 +2063,7 @@
                 content: '请输入新的方案名称：',
                 isPrompt: true,
                 value: cur ? cur.name : '',
-                placeholder: '例如：扬州扬子医院',
+                placeholder: '例如：新方案名称',
                 type: 'info'
             });
             if (!newName || !newName.trim()) return;
@@ -2117,6 +2118,10 @@
             knowledgeDocuments = [];
             loadKnowledgeList();
 
+            if (window.parent && typeof window.parent.renderTopbarProfileSelector === 'function') {
+                window.parent.renderTopbarProfileSelector();
+            }
+
             if (window.imageLibrary && typeof window.imageLibrary.loadMetadata === 'function') {
                 window.imageLibrary.loadMetadata().then(() => {
                     if (typeof loadLibraryImages === 'function') loadLibraryImages();
@@ -2126,20 +2131,18 @@
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('hospital_template')) {
+                try {
+                    window.hospitalTemplate = JSON.parse(localStorage.getItem('hospital_template'));
+                    loadTemplateConfig();
+                } catch (e) { }
+            }
+            
+            syncProfileDataToUI();
+
             const hNameInput = document.getElementById('hospitalName');
             if (hNameInput) {
-                // Try to init existing data
-                if (localStorage.getItem('hospital_template')) {
-                    try {
-                        window.hospitalTemplate = JSON.parse(localStorage.getItem('hospital_template'));
-                        loadTemplateConfig();
-                    } catch (e) { }
-                }
-                const curName = hNameInput.value.trim();
-                if (curName && window.hospitalKnowledgeBase) {
-                    window.hospitalKnowledgeBase.renameProfile(null, curName);
-                }
-                // 实时联动：填写/修改机构名称时自动更新主体方案名称
+                // 实时联动：用户主动在输入框中修改机构名称时才更新方案名称
                 hNameInput.addEventListener('input', (e) => {
                     const val = e.target.value.trim();
                     if (val && window.hospitalKnowledgeBase) {

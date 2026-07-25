@@ -13,6 +13,13 @@ class UpdaterGuard {
             return;
         }
 
+        // 🔥 本地开发调试环境 (npm run dev / Vite 端口 1420)，自动跳过更新拦截弹窗，防止影响开发体验
+        const isDevMode = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '1420' || window.location.port === '5173';
+        if (isDevMode) {
+            console.log('🚧 当前处于本地开发环境 (Dev Mode)，自动屏蔽更新弹窗');
+            return;
+        }
+
         try {
             console.log('🔍 开始检查更新...');
             const { check } = window.__TAURI__.updater;
