@@ -798,9 +798,14 @@ async function downloadAndPrepareFile(imgSrc) {
     return new File([blob], `image_${Date.now()}.${ext}`, { type: blob.type });
 }
 
-function displayThemeOverlay() {
+function displayThemeOverlay(e) {
+    if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation();
+    }
     const themeOverlay = document.getElementById('themeOverlay');
-    themeOverlay.style.display = 'block';
+    if (!themeOverlay) return;
+    const isVisible = themeOverlay.style.display === 'block';
+    themeOverlay.style.display = isVisible ? 'none' : 'block';
 }
 
 function hideThemeOverlay() {
