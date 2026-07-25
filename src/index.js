@@ -810,9 +810,11 @@ function hideThemeOverlay() {
 
 function hideMenu() {
     const themeOverlay = document.getElementById('dropdown');
-    themeOverlay.style.display = 'none';
+    if (themeOverlay) themeOverlay.style.display = 'none';
     const mainMenu = document.getElementById('mainMenu');
-    mainMenu.style.display = 'none';
+    if (mainMenu) mainMenu.style.display = 'none';
+    const topbarProfileDropdown = document.getElementById('topbar-profile-dropdown');
+    if (topbarProfileDropdown) topbarProfileDropdown.style.display = 'none';
 }
 
 async function changeTheme(theme) {
@@ -1045,6 +1047,7 @@ async function loadCustomThemes() {
                 listItems.forEach((li) => li.classList.remove('selected'));
                 this.classList.add('selected');
                 changeTheme(item.id);
+                hideThemeOverlay();
             });
         });
         if (customThemes && customThemes.length < 5) {

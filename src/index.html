@@ -803,6 +803,16 @@
                 dropdown.style.display = 'none';
             }
         }
+
+        const themeOverlay = document.getElementById('themeOverlay');
+        const themeBtn = document.getElementById('gzhThemeButton');
+        if (themeOverlay && themeOverlay.style.display === 'block') {
+            if (!themeOverlay.contains(e.target) && themeBtn && !themeBtn.contains(e.target)) {
+                if (typeof hideThemeOverlay === 'function') {
+                    hideThemeOverlay();
+                }
+            }
+        }
     });
 
     window.addEventListener('hospital_profile_changed', () => {
