@@ -154,9 +154,125 @@ window.addEventListener('message', async (event) => {
             }
         } else if (event.data.type === 'OPEN_HELP') {
             openHelp(event.data.page);
+        } else if (event.data.type === 'regenerateSingleImage') {
+            handleRegenerateSingleImage(event.data.src, event.data.alt);
+        } else if (event.data.type === 'removeSingleImage') {
+            handleRemoveSingleImage(event.data.src, event.data.alt);
+        } else if (event.data.type === 'inlineAiRewrite') {
+            if (typeof window.handleInlineAiRewrite === 'function') {
+                window.handleInlineAiRewrite(event.data);
+            }
         }
     }
 });
+
+function syncMarkdownToLeftAndRight(newMarkdown) {
+    content = newMarkdown;
+    setLastArticle(content);
+    const leftFrame = document.getElementById('leftFrame');
+    if (leftFrame && leftFrame.contentWindow) {
+        leftFrame.contentWindow.postMessage({ type: 'setContent', value: content }, '*');
+    }
+    onContentChange();
+}
+window.syncMarkdownToLeftAndRight = syncMarkdownToLeftAndRight;
+window.getEditorMarkdownContent = () => content;
+window.getCurrentPlatform = () => platform;
+window.changePlatform = changePlatform;
+window.getSelectedThemeId = () => selectedTheme;
+window.triggerPreviewUpdate = () => onUpdate();
+
+function escapeRegExpStr(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getArticleRegenFingerprint(md) {
+    const clean = String(md || '').replace(/!\[[^\]]*\]\([^)]+\)/g, '').replace(/\s+/g, '').slice(0, 140);
+    let h = 2166136261;
+    for (let i = 0; i < clean.length; i++) {
+        h ^= clean.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return 'regen_' + (h >>> 0).toString(36);
+}
+
+async function handleRegenerateSingleImage(oldSrc, altText) {
+    if (!oldSrc || !window.smartImageGenerator) {
+        showNotification('当前环境暂不支持重画图片', 'warning');
+        return;
+    }
+    const fp = getArticleRegenFingerprint(content);
+    let regenMap = {};
+    try {
+        regenMap = JSON.parse(localStorage.getItem('dazhao_article_regen_img_v1') || '{}');
+    } catch (e) { regenMap = {}; }
+    if (Number(regenMap[fp] || 0) >= 1) {
+        showNotification('本篇文章的 AI 重画配图额度已用完（每篇限 1 次），请优先从本地图库替换', 'warning');
+        return;
+    }
+
+    showNotification('正在重新生成该配图（本篇限 1 次），请稍候...', 'info');
+    try {
+        const mode = document.getElementById('ai-mode') ? document.getElementById('ai-mode').value : 'medical';
+        const isXhs = platform === 'xhs';
+        const aspectRatio = isXhs ? '3:4' : '16:9';
+        const desc = (altText || '现代干净的公众号配图').trim();
+        const newUrl = await window.smartImageGenerator.getRelatedImage(
+            desc,
+            Math.floor(Math.random() * 4),
+            desc,
+            mode,
+            ['dashscope'],
+            '',
+            null,
+            aspectRatio
+        );
+        if (!newUrl || newUrl.startsWith('data:image/svg+xml')) {
+            showNotification('重画失败，请检查 AI 配图密钥或网络状态', 'error');
+            return;
+        }
+        const safeNewUrl = newUrl.trim().replace(/^http:\/\//, 'https://');
+        const httpAlt = oldSrc.replace(/^https:\/\//, 'http://');
+        const httpsAlt = oldSrc.replace(/^http:\/\//, 'https://');
+        let updated = content;
+        if (updated.includes(oldSrc)) {
+            updated = updated.replace(oldSrc, safeNewUrl);
+        } else if (updated.includes(httpsAlt)) {
+            updated = updated.replace(httpsAlt, safeNewUrl);
+        } else if (updated.includes(httpAlt)) {
+            updated = updated.replace(httpAlt, safeNewUrl);
+        }
+        if (updated !== content) {
+            regenMap[fp] = (Number(regenMap[fp]) || 0) + 1;
+            const ks = Object.keys(regenMap);
+            if (ks.length > 80) delete regenMap[ks[0]];
+            try { localStorage.setItem('dazhao_article_regen_img_v1', JSON.stringify(regenMap)); } catch (e) { /* ignore */ }
+            syncMarkdownToLeftAndRight(updated);
+            showNotification('已为您替换为全新生成的配图（本篇重画次数 1/1 已用完）', 'success');
+        } else {
+            showNotification('未在正文中定位到原图链接，无法自动替换', 'warning');
+        }
+    } catch (err) {
+        showNotification('重画图片失败: ' + err.message, 'error');
+    }
+}
+
+function handleRemoveSingleImage(oldSrc) {
+    if (!oldSrc || !content) return;
+    const candidates = [oldSrc, oldSrc.replace(/^https:\/\//, 'http://'), oldSrc.replace(/^http:\/\//, 'https://')];
+    let updated = content;
+    for (const url of candidates) {
+        const re = new RegExp(`!\\[[^\\]]*\\]\\(${escapeRegExpStr(url)}\\)[ \\t]*\\r?\\n?`, 'g');
+        if (re.test(updated)) {
+            updated = updated.replace(re, '');
+            break;
+        }
+    }
+    if (updated !== content) {
+        syncMarkdownToLeftAndRight(updated);
+        showNotification('已移除该配图', 'info');
+    }
+}
 
 async function load() {
     if (leftReady && rightReady) {
@@ -228,9 +344,9 @@ async function load() {
                         selectedOrder.forEach((source, index) => {
                             const card = document.querySelector(`.priority-card[data-source="${source}"]`);
                             if (card) {
-                                card.style.borderColor = '#0891b2';
-                                card.style.background = 'rgba(8, 145, 178, 0.1)';
-                                card.style.color = '#0891b2';
+                                card.style.borderColor = '#18181b';
+                                card.style.background = '#f4f4f2';
+                                card.style.color = '#18181b';
                                 const badge = card.querySelector('.card-badge');
                                 badge.textContent = index + 1;
                                 badge.style.display = 'block';
@@ -246,9 +362,9 @@ async function load() {
                     selectedOrder.forEach((source, index) => {
                         const card = document.querySelector(`.priority-card[data-source="${source}"]`);
                         if (card) {
-                            card.style.borderColor = '#0891b2';
-                            card.style.background = 'rgba(8, 145, 178, 0.1)';
-                            card.style.color = '#0891b2';
+                            card.style.borderColor = '#18181b';
+                            card.style.background = '#f4f4f2';
+                            card.style.color = '#18181b';
                             const badge = card.querySelector('.card-badge');
                             badge.textContent = index + 1;
                             badge.style.display = 'block';
@@ -266,16 +382,16 @@ async function load() {
                         if (currentIndex > -1) {
                             // 已选中 -> 取消选中
                             selectedOrder.splice(currentIndex, 1);
-                            card.style.borderColor = 'rgba(148, 163, 184, 0.2)';
-                            card.style.background = 'rgba(255, 255, 255, 0.6)';
-                            card.style.color = '#64748b';
+                            card.style.borderColor = 'rgba(24, 24, 27, 0.1)';
+                            card.style.background = '#ffffff';
+                            card.style.color = '#52525b';
                             badge.style.display = 'none';
                         } else {
                             // 未选中 -> 选中
                             selectedOrder.push(source);
-                            card.style.borderColor = '#0891b2';
-                            card.style.background = 'rgba(8, 145, 178, 0.1)';
-                            card.style.color = '#0891b2';
+                            card.style.borderColor = '#18181b';
+                            card.style.background = '#f4f4f2';
+                            card.style.color = '#18181b';
                             badge.textContent = selectedOrder.length;
                             badge.style.display = 'block';
                         }
@@ -327,19 +443,134 @@ async function load() {
 async function onUpdate() {
     const iframe = document.getElementById('rightFrame');
     if (iframe) {
+        const accentColor = typeof window.getThemeAccentColor === 'function'
+            ? window.getThemeAccentColor(selectedTheme)
+            : '';
         const message = {
             type: 'onUpdate',
             highlightCss: codeblockSettings.hightlightTheme,
             previewMode: previewMode,
             themeValue: customThemeContent,
+            accentColor: accentColor,
             codeblockSettings: codeblockSettings,
             paragraphSettings: platform === 'gzh' ? paragraphSettings : null
         };
         iframe.contentWindow.postMessage(message, '*');
     }
+    if (typeof window.syncThemeAccentPaletteUI === 'function') {
+        window.syncThemeAccentPaletteUI();
+    }
 }
 
+function updateEditorStatusBar() {
+    try {
+        const text = typeof content === 'string' ? content : '';
+        const pureText = text
+            .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+            .replace(/```[\s\S]*?```/g, '')
+            .replace(/[#>*`~\-\[\]()_]/g, '')
+            .replace(/\s+/g, '');
+        const wordCount = pureText.length;
+        const imgMatches = text.match(/!\[[^\]]*\]\([^)]+\)/g);
+        const imgCount = imgMatches ? imgMatches.length : 0;
+        const readMins = Math.max(1, Math.ceil(wordCount / 400));
+
+        const wcEl = document.getElementById('status-word-count');
+        const icEl = document.getElementById('status-img-count');
+        const rtEl = document.getElementById('status-read-time');
+        const tnEl = document.getElementById('status-theme-name');
+        const aiEl = document.getElementById('status-ai-engine');
+
+        if (wcEl) wcEl.textContent = `字数 ${wordCount}`;
+        if (icEl) icEl.textContent = `配图 ${imgCount} 张`;
+        if (rtEl) rtEl.textContent = `约 ${readMins} 分钟阅读`;
+
+        if (tnEl) {
+            const selectedLi = document.querySelector('#gzhThemeSelector li.selected');
+            const label = selectedLi ? selectedLi.textContent.replace(/✕/g, '').trim() : '';
+            if (label) tnEl.textContent = `主题：${label}`;
+        }
+
+        if (aiEl) {
+            const savedAi = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+            const nameMap = {
+                custom: 'GPT / Gemini',
+                deepseek: 'DeepSeek',
+                tongyi: '通义千问',
+                zhipu: '智谱清言'
+            };
+            const pName = nameMap[savedAi.provider] || '未配置 AI';
+            if (!savedAi.apiKey) {
+                aiEl.innerHTML = `<span class="status-dot"></span>AI：未配置密钥`;
+            } else if (savedAi.provider === 'custom') {
+                const st = window._molaHostOnlineState;
+                if (st === true) {
+                    aiEl.innerHTML = `<span class="status-dot online"></span>AI：${pName}（在线）`;
+                } else if (st === false) {
+                    aiEl.innerHTML = `<span class="status-dot offline"></span>AI 主机离线（点击重测）`;
+                } else {
+                    aiEl.innerHTML = `<span class="status-dot"></span>AI：${pName}（检测中…）`;
+                }
+            } else {
+                aiEl.innerHTML = `<span class="status-dot online"></span>AI：${pName}`;
+            }
+            aiEl.title = '点击重新检测模型网关在线状态';
+            aiEl.onclick = () => checkAiGatewayHealth(true);
+        }
+    } catch (e) {
+        // 忽略状态栏统计异常
+    }
+}
+
+async function checkAiGatewayHealth(showToast = false) {
+    try {
+        const savedAi = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+        if (savedAi.provider !== 'custom' || !savedAi.apiKey) {
+            window._molaHostOnlineState = null;
+            updateEditorStatusBar();
+            return;
+        }
+        const base = (savedAi.baseUrl || 'https://mlc.ylglxt.cn/api/llm/v1').trim().replace(/\/+$/, '');
+        const modelsUrl = /\/v\d+(?:alpha|beta)?$/i.test(base) ? `${base}/models` : `${base}/v1/models`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+            const res = await fetch(modelsUrl, {
+                method: 'GET',
+                headers: { Authorization: `Bearer ${savedAi.apiKey.trim()}` },
+                signal: controller.signal
+            });
+            clearTimeout(timer);
+            window._molaHostOnlineState = res.ok;
+            if (showToast) {
+                showNotification(
+                    res.ok ? '模型网关在线，连接正常' : '模型网关鉴权异常，请检查团队密钥',
+                    res.ok ? 'success' : 'error'
+                );
+            }
+        } catch (err) {
+            clearTimeout(timer);
+            window._molaHostOnlineState = false;
+            if (showToast) {
+                showNotification('模型主机暂未开启或网络不通，请联系管理员', 'warning');
+            }
+        }
+        updateEditorStatusBar();
+    } catch (e) {
+        // 忽略探测异常
+    }
+}
+
+setTimeout(() => {
+    updateEditorStatusBar();
+    checkAiGatewayHealth(false);
+}, 1200);
+
 async function onContentChange() {
+    updateEditorStatusBar();
+    if (typeof window.onMarkdownContentUpdatedForPlatform === 'function') {
+        window.onMarkdownContentUpdatedForPlatform(content);
+    }
     const iframe = document.getElementById('rightFrame');
     if (iframe) {
         const message = {
@@ -387,16 +618,69 @@ async function onFootnoteChange(button) {
     }
 }
 
-async function changePlatform(selectedPlatform) {
+async function changePlatform(selectedPlatform, options = {}) {
     hideMenu();
     hideThemeOverlay();
 
+    const prevPlatform = platform;
+
+    // 同步顶栏平台胶囊高亮状态
+    document.querySelectorAll('.platform-selector .platform-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.id === `${selectedPlatform}-button`);
+    });
+
     const isGzh = selectedPlatform === 'gzh';
-    document.getElementById('gzhThemeButton').style.display = ''; // 始终显示主题按钮
+    const isCardPlatform = ['xhs', 'xiaolvshu', 'douyin'].includes(selectedPlatform);
+    // 贴图号平台无富文本主题且右侧已自带图文分离发稿台，隐藏重复的侧栏按钮；切回公众号/知乎/头条自动恢复
+    const themeBtn = document.getElementById('gzhThemeButton');
+    const previewBtn = document.getElementById('previewModeButton');
+    const footnoteBtn = document.getElementById('footnoteButton');
+    const publishKitBtn = document.getElementById('publishKitButton');
+    if (themeBtn) themeBtn.style.display = isCardPlatform ? 'none' : '';
+    if (previewBtn) previewBtn.style.display = isCardPlatform ? 'none' : '';
+    if (footnoteBtn) footnoteBtn.style.display = isCardPlatform ? 'none' : '';
+    if (publishKitBtn) publishKitBtn.style.display = isCardPlatform ? 'none' : '';
     document.getElementById('exportImageButton').style.display = isGzh ? '' : 'none';
     document.getElementById('pushDraftButton').style.display = isGzh ? '' : 'none';
 
     platform = selectedPlatform;
+
+    // 多平台独立稿件切换：保存旧平台内容，切入新平台专属稿（若未单独改写则通用展示主稿）
+    if (typeof window.handlePlatformSwitchDraft === 'function') {
+        window.handlePlatformSwitchDraft(prevPlatform, selectedPlatform);
+    }
+
+    // 贴图号平台自动切换右侧为「上图下文分离工作台」，其余平台恢复富文本主题预览
+    if (typeof window.syncRightPaneForPlatform === 'function') {
+        window.syncRightPaneForPlatform(selectedPlatform);
+    }
+
+    // 仅在富文本平台下自动调整手机/宽屏视口
+    if (!isCardPlatform && previewMode !== 'desktop_style.css') {
+        previewMode = 'desktop_style.css';
+        if (previewBtn) {
+            const useEl = previewBtn.querySelector('use');
+            if (useEl) useEl.setAttribute('href', '#mobileIcon');
+        }
+    }
+
+    // 同步 AI 创作弹窗中的选中平台
+    const aiPlatItem = document.querySelector(`#modal-ai-writer .platform-item[data-platform="${selectedPlatform}"]`);
+    if (aiPlatItem && typeof window.selectPlatform === 'function') {
+        window.selectPlatform(selectedPlatform, aiPlatItem);
+    }
+
+    const platformToastMap = {
+        gzh: '已切换至「微信公众号」：12 套富文本主题 + 2.35:1 封面 + 草稿箱推送',
+        toutiao: '已切换至「今日头条」：16:9 封面与头条排版复制（独立版本互不影响）',
+        zhihu: '已切换至「知乎」：防盗链全样式复制与 16:9 专栏头图（独立版本互不影响）',
+        xhs: '已切换至「贴图号（小红书 / 微信小绿书 / 抖音图文通用）」：图文分离发稿，独立保存不影响公众号原稿',
+        xiaolvshu: '已切换至「微信小绿书」：右侧已切为「图文分离发稿台」，独立保存不影响公众号原稿',
+        douyin: '已切换至「抖音图文」：右侧已切为「图文分离发稿台」，独立保存不影响公众号原稿'
+    };
+    if (!options.silent && typeof showNotification === 'function' && platformToastMap[selectedPlatform]) {
+        showNotification(platformToastMap[selectedPlatform], 'info');
+    }
 
     // 重新加载主题列表以适配新平台的前缀 (如 zhihu_dazhao-tech)
     await loadCustomThemes();
@@ -417,8 +701,14 @@ async function changePlatform(selectedPlatform) {
     }
     changeTheme(themeToSet);
 }
+window.changePlatform = changePlatform;
 
 async function onCopy(button) {
+    // 贴图号平台直接复制纯净无图纯文案（不含 HTML 富文本与图片链接）
+    if (['xhs', 'xiaolvshu', 'douyin'].includes(platform) && typeof window.copyCardFeedFullPlainText === 'function') {
+        await window.copyCardFeedFullPlainText();
+        return;
+    }
     const iframe = document.getElementById('rightFrame');
     const iframeWindow = iframe.contentWindow;
     let htmlValue = '';
@@ -431,7 +721,7 @@ async function onCopy(button) {
         htmlValue = iframeWindow.getPostprocessMarkdown();
     } else if (platform === 'medium') {
         htmlValue = iframeWindow.getContentForMedium();
-    } else if (platform === 'xhs') {
+    } else if (platform === 'xhs' || platform === 'xiaolvshu' || platform === 'douyin') {
         htmlValue = await getContentForXhs(iframeWindow);
     } else {
         // 其他平台 (如头条) 也尝试带样式复制，增强兼容性
@@ -458,7 +748,7 @@ async function onCopy(button) {
     }
 
     // console.log(htmlValue);
-    if (platform === 'juejin' || platform === 'xhs') {
+    if (platform === 'juejin' || platform === 'xhs' || platform === 'xiaolvshu' || platform === 'douyin') {
         await writeText(htmlValue);
     } else {
         await writeHtml(htmlValue);
@@ -874,15 +1164,22 @@ async function changeTheme(theme) {
     const iframe = document.getElementById('rightFrame');
     if (iframe) {
         const highlightTheme = platform === 'gzh' ? codeblockSettings.hightlightTheme : 'github';
+        const accentColor = typeof window.getThemeAccentColor === 'function'
+            ? window.getThemeAccentColor(selectedTheme)
+            : '';
         const message = {
             type: 'onUpdate',
             content: content,
             highlightCss: highlightTheme,
             themeValue: customThemeContent,
+            accentColor: accentColor,
             codeblockSettings: platform === 'gzh' ? codeblockSettings : defaultCodeblockSettings,
             paragraphSettings: platform === 'gzh' ? paragraphSettings : null
         };
         iframe.contentWindow.postMessage(message, '*');
+    }
+    if (typeof window.syncThemeAccentPaletteUI === 'function') {
+        window.syncThemeAccentPaletteUI();
     }
     if (platform === 'gzh') {
         localStorage.setItem('gzhTheme', selectedTheme);
@@ -1060,55 +1357,86 @@ async function loadCustomThemes() {
     if (!ul) return;
 
     ul.innerHTML = '';
-    const hiddenThemes = getHiddenThemes();
 
     const themesToRender = (typeof DazhaoStyles !== 'undefined' && typeof DazhaoStyles.getAllThemes === 'function')
         ? DazhaoStyles.getAllThemes()
         : builtinThemes;
 
-    const visibleBuiltin = themesToRender.filter((i) => !hiddenThemes.includes(i.id));
+    // 系统主题全部常驻，不可删除
+    const visibleBuiltin = themesToRender;
 
+    const themeSwatchMap = {
+        'gallery-mono': 'linear-gradient(135deg, #111111 50%, #f4f4f5 50%)',
+        default: 'linear-gradient(135deg, #334155 50%, #f1f5f9 50%)',
+        'medical-pro': 'linear-gradient(135deg, #1d4ed8 50%, #eff6ff 50%)',
+        editorial: 'linear-gradient(135deg, #18181b 50%, #0f766e 50%)',
+        'warm-care': 'linear-gradient(135deg, #d97706 50%, #fffbeb 50%)',
+        'bamboo-zen': 'linear-gradient(135deg, #2d6a4f 50%, #f4faf6 50%)',
+        'dazhao-tech': 'linear-gradient(135deg, #0891b2 50%, #ecfeff 50%)',
+        tcm: 'linear-gradient(135deg, #8c2420 50%, #fcf8f2 50%)',
+        gynecology: 'linear-gradient(135deg, #b85b74 50%, #fff8f9 50%)',
+        'luxury-gold': 'linear-gradient(135deg, #18181b 50%, #d4af37 50%)',
+        'neo-brutal': 'linear-gradient(135deg, #18181b 50%, #fef08a 50%)',
+        'aurora-glass': 'linear-gradient(135deg, #6366f1 50%, #c084fc 50%)'
+    };
+
+    // === 层级 1：系统预设主题（默认常驻，不可删除） ===
+    const recommendedThemeIds = new Set(['medical-pro', 'gallery-mono', 'editorial', 'gynecology', 'tcm']);
+    const sysHeader = document.createElement('li');
+    sysHeader.className = 'theme-group-header';
+    sysHeader.innerHTML = `<span>系统预设（${visibleBuiltin.length}）</span><span class="theme-group-arrow">▾</span>`;
+    ul.appendChild(sysHeader);
+
+    const sysItems = [];
     visibleBuiltin.forEach((i) => {
         const li = document.createElement('li');
+        li.className = 'theme-group-item theme-group-sys';
         li.setAttribute('id', platform + '_' + i.id);
 
-        if (i.author) {
-            li.setAttribute('title', `作者: ${i.author}`);
+        if (i.description) {
+            li.setAttribute('title', i.description);
         }
 
         const span1 = document.createElement('span');
-        span1.innerHTML = i.appName;
+        span1.className = 'theme-label-wrap';
+        const dot = document.createElement('span');
+        dot.className = 'theme-color-dot';
+        dot.style.background = themeSwatchMap[i.id] || 'linear-gradient(135deg, #18181b 50%, #f4f4f2 50%)';
+        const textNode = document.createElement('span');
+        textNode.textContent = i.appName;
+        span1.appendChild(dot);
+        span1.appendChild(textNode);
+        if (recommendedThemeIds.has(i.id)) {
+            const recBadge = document.createElement('span');
+            recBadge.className = 'theme-rec-badge';
+            recBadge.textContent = '推荐';
+            span1.appendChild(recBadge);
+        }
         li.appendChild(span1);
 
-        // 操作区：编辑副本 & 隐藏删除
+        // 系统主题不可删除，仅保留「基于此副本编辑」入口
         const actionsDiv = document.createElement('div');
         actionsDiv.className = 'theme-actions';
-
-        // 1. 基于此内置主题复制编辑
         const editBtn = document.createElement('span');
         editBtn.innerHTML = `<svg width="12" height="14" fill="none" xmlns="http://www.w3.org/2000/svg"><use href="#editIcon"></use></svg>`;
-        editBtn.title = '基于此主题副本编辑';
+        editBtn.title = '基于此主题复制为自定义主题';
         editBtn.style.cursor = 'pointer';
         editBtn.onclick = (e) => showBuiltinThemeEditor(i.id, e);
         actionsDiv.appendChild(editBtn);
 
-        // 2. 隐藏/移除不常用的内置主题 (保留核心 dazhao-tech 不被隐藏)
-        if (i.id !== 'dazhao-tech') {
-            const hideBtn = document.createElement('span');
-            hideBtn.innerHTML = `✕`;
-            hideBtn.title = '从列表中隐藏此不常用主题';
-            hideBtn.style.fontSize = '12px';
-            hideBtn.style.color = '#94a3b8';
-            hideBtn.style.cursor = 'pointer';
-            hideBtn.style.padding = '0 2px';
-            hideBtn.onmouseenter = () => hideBtn.style.color = '#ef4444';
-            hideBtn.onmouseleave = () => hideBtn.style.color = '#94a3b8';
-            hideBtn.onclick = (e) => hideBuiltinTheme(i.id, e);
-            actionsDiv.appendChild(hideBtn);
-        }
-
         li.appendChild(actionsDiv);
         ul.appendChild(li);
+        sysItems.push(li);
+    });
+
+    sysHeader.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const collapsed = sysHeader.classList.toggle('collapsed');
+        const arrow = sysHeader.querySelector('.theme-group-arrow');
+        if (arrow) arrow.textContent = collapsed ? '▸' : '▾';
+        sysItems.forEach((el) => {
+            el.style.display = collapsed ? 'none' : '';
+        });
     });
 
     await executeSql(`CREATE TABLE IF NOT EXISTS CustomTheme (
@@ -1121,15 +1449,30 @@ async function loadCustomThemes() {
 
     // 自动清理之前遗留的空白/模板占位记录
     await executeSql(`DELETE FROM CustomTheme WHERE content IS NULL OR content = '' OR (name = '自定义主题' AND content LIKE '%欢迎使用%');`);
-    const customThemes = await querySql('SELECT * FROM CustomTheme');
+    const customThemes = (await querySql('SELECT * FROM CustomTheme')) || [];
 
-    if (customThemes && customThemes.length > 0) {
-        customThemes.forEach((i, index) => {
+    // === 层级 2：我的自定义主题 ===
+    const customHeader = document.createElement('li');
+    customHeader.className = 'theme-group-header theme-group-header-custom';
+    customHeader.innerHTML = `<span>我的主题（${customThemes.length}）</span><span class="theme-group-arrow">▾</span>`;
+    ul.appendChild(customHeader);
+
+    const customItems = [];
+    if (customThemes.length > 0) {
+        customThemes.forEach((i) => {
             const li = document.createElement('li');
+            li.className = 'theme-group-item theme-group-custom';
             li.setAttribute('id', `customTheme${i.id}`);
 
             const span1 = document.createElement('span');
-            span1.innerHTML = `${i.name}`;
+            span1.className = 'theme-label-wrap';
+            const dot = document.createElement('span');
+            dot.className = 'theme-color-dot';
+            dot.style.background = 'linear-gradient(135deg, #18181b 50%, #e4e4e7 50%)';
+            const textNode = document.createElement('span');
+            textNode.textContent = i.name;
+            span1.appendChild(dot);
+            span1.appendChild(textNode);
 
             const span2Div = document.createElement('div');
             span2Div.className = 'theme-actions';
@@ -1144,22 +1487,16 @@ async function loadCustomThemes() {
 
             li.appendChild(span1);
             li.appendChild(span2Div);
-
-            if (index === 0) {
-                li.classList.add('border-li');
-            }
             ul.appendChild(li);
+            customItems.push(li);
         });
-        const height = calcHeight(customThemes.length + visibleBuiltin.length);
-        document.getElementById('themeOverlay').style.height = `${height}px`;
-    } else {
-        document.getElementById('themeOverlay').style.height = '';
     }
 
+    document.getElementById('themeOverlay').style.height = '';
+
     // 绑定选定主题事件
-    const listItems = ul.querySelectorAll('li');
+    const listItems = ul.querySelectorAll('li.theme-group-item');
     listItems.forEach((item) => {
-        if (item.id === 'create-theme' || item.id === 'reset-theme') return;
         item.addEventListener('click', function () {
             listItems.forEach((li) => li.classList.remove('selected'));
             this.classList.add('selected');
@@ -1168,19 +1505,16 @@ async function loadCustomThemes() {
         });
     });
 
-    // 1. 新建自定义主题
-    if (!customThemes || customThemes.length < 5) {
+    // 新建自定义主题按钮放在「我的主题」层级底部
+    if (customThemes.length < 10) {
         const li = document.createElement('li');
         li.setAttribute('id', 'create-theme');
-        li.classList.add('border-li');
-        li.style.marginTop = '6px';
-        li.style.borderTop = '1px solid #e2e8f0';
-        li.style.paddingTop = '8px';
+        li.className = 'theme-create-item';
 
         const span1 = document.createElement('span');
         span1.innerHTML = '+ 新建自定义主题';
-        span1.style.color = '#0891b2';
-        span1.style.fontWeight = '500';
+        span1.style.color = '#18181b';
+        span1.style.fontWeight = '600';
 
         li.onclick = (e) => {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
@@ -1190,10 +1524,21 @@ async function loadCustomThemes() {
         span1.style.pointerEvents = 'none';
         li.appendChild(span1);
         ul.appendChild(li);
+        customItems.push(li);
     }
 
-    // 2. 如果有被隐藏的主题，提供重置还原按钮
-    if (hiddenThemes.length > 0) {
+    customHeader.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const collapsed = customHeader.classList.toggle('collapsed');
+        const arrow = customHeader.querySelector('.theme-group-arrow');
+        if (arrow) arrow.textContent = collapsed ? '▸' : '▾';
+        customItems.forEach((el) => {
+            el.style.display = collapsed ? 'none' : '';
+        });
+    });
+
+    // 兼容清理：不再显示隐藏主题还原按钮
+    if (false) {
         const resetLi = document.createElement('li');
         resetLi.setAttribute('id', 'reset-theme');
         resetLi.style.paddingTop = '4px';
@@ -1350,6 +1695,13 @@ async function saveSettings() {
     const success = await iframe.contentWindow.saveSettings();
     if (success) {
         showNotification('保存成功', 'success');
+        updateEditorStatusBar();
+        setTimeout(() => {
+            const modal = document.getElementById('modal-settings');
+            if (modal && modal.classList.contains('is-open')) {
+                MicroModal.close('modal-settings');
+            }
+        }, 350);
     }
 }
 
@@ -1708,8 +2060,8 @@ function selectAestheticThemeByPlatform(platformId) {
         changePlatform(platformId);
     }
 
-    // 如果是小红书，强制进入手机预览模式
-    if (platformId === 'xhs') {
+    // 如果是贴图号平台（小红书 / 微信小绿书 / 抖音图文），强制进入手机预览模式
+    if (platformId === 'xhs' || platformId === 'xiaolvshu' || platformId === 'douyin') {
         previewMode = 'style.css';
         const previewBtn = document.getElementById('previewModeButton');
         if (previewBtn) {

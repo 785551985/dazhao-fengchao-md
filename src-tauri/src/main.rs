@@ -229,8 +229,31 @@ async fn proxy_dashscope_request(
     headers: std::collections::HashMap<String, String>,
     body: Option<String>,
 ) -> Result<String, String> {
-    info!("Proxying DashScope request: {} {}", method, url);
-    
+    info!("Proxying API request: {} {}", method, url);
+
+    // 域名白名单校验，防止开放代理滥用
+    let parsed = reqwest::Url::parse(&url).map_err(|e| format!("Invalid URL: {}", e))?;
+    let host = parsed.host_str().unwrap_or("").to_lowercase();
+    let allowed_hosts = [
+        "mlc.ylglxt.cn",
+        "dzfc.ylglxt.cn",
+        "oss.ylglxt.cn",
+        "dashscope.aliyuncs.com",
+        "api.deepseek.com",
+        "open.bigmodel.cn",
+        "api.openai.com",
+        "api.anthropic.com",
+        "api.unsplash.com",
+        "127.0.0.1",
+        "localhost",
+    ];
+    let is_allowed = allowed_hosts
+        .iter()
+        .any(|allowed| host == *allowed || host.ends_with(&format!(".{}", allowed)));
+    if !is_allowed {
+        return Err(format!("Blocked proxy target host: {}", host));
+    }
+
     let client = reqwest::Client::new();
     
     // 构建请求

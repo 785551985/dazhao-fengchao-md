@@ -7,12 +7,12 @@ class ImageLibrary {
     constructor() {
         this.images = [];
         this.categories = [
-            { id: 'hospital', name: '🏥 医院环境', icon: '🏥' },
-            { id: 'doctors', name: '👨‍⚕️ 医生团队', icon: '👨‍⚕️' },
-            { id: 'equipment', name: '🔬 医疗设备', icon: '🔬' },
-            { id: 'patients', name: '😊 患者案例', icon: '😊' },
-            { id: 'infographics', name: '📊 信息图表', icon: '📊' },
-            { id: 'other', name: '📁 其他', icon: '📁' }
+            { id: 'hospital', name: '医院环境', icon: '' },
+            { id: 'doctors', name: '医生团队', icon: '' },
+            { id: 'equipment', name: '医疗设备', icon: '' },
+            { id: 'patients', name: '患者案例', icon: '' },
+            { id: 'infographics', name: '信息图表', icon: '' },
+            { id: 'other', name: '其他', icon: '' }
         ];
         this.metadataLoaded = false;
     }
@@ -142,6 +142,54 @@ class ImageLibrary {
 
         console.log('✅ 图片已添加到图片库:', image.filename);
         return image;
+    }
+
+    /**
+     * 将 AI 生成并已上传云端图床的优质配图自动沉淀到本地图库（仅存云端 URL 与轻量元数据）
+     */
+    async saveGeneratedImageRecord({ url, description = '', model = 'ai' } = {}) {
+        try {
+            if (!url || typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+                return false;
+            }
+            if (!this.metadataLoaded) {
+                await this.loadMetadata();
+            }
+            const cleanUrl = url.trim();
+            if (this.images.some((img) => img.wechatUrl === cleanUrl || img.thumbnail === cleanUrl)) {
+                return false;
+            }
+            const cleanDesc = String(description || '').trim();
+            const rawTags = cleanDesc
+                .split(/[\s,，.。、；;！!？?：:()（）【】]+/)
+                .map((t) => t.trim())
+                .filter((t) => t.length >= 2 && t.length <= 12);
+            const tags = Array.from(new Set(['AI沉淀', ...rawTags])).slice(0, 8);
+            const record = {
+                id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                filename: `${(cleanDesc || 'AI配图').slice(0, 18)}.jpg`,
+                wechatUrl: cleanUrl,
+                thumbnail: cleanUrl,
+                description: cleanDesc,
+                tags,
+                category: 'other',
+                source: 'ai-generated',
+                model,
+                usageCount: 1,
+                uploadDate: new Date().toISOString(),
+                lastUsed: new Date().toISOString()
+            };
+            this.images.unshift(record);
+            if (this.images.length > 300) {
+                this.images = this.images.slice(0, 300);
+            }
+            await this.saveMetadata();
+            console.log(`📚 已将 AI 配图自动沉淀至本地图库: ${record.filename}`);
+            return true;
+        } catch (err) {
+            console.warn('⚠️ 自动沉淀 AI 配图失败:', err);
+            return false;
+        }
     }
 
     /**
@@ -395,9 +443,15 @@ class ImageLibrary {
         if (!image) throw new Error('未找到指定的图片素材');
 
         const aiSettings = JSON.parse(localStorage.getItem('ai_image_settings') || '{}');
-        const apiKey = aiSettings.dashscopeKey;
+        const writerSettings = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
+        const teamKey = (aiSettings.customImageKey || (writerSettings.provider === 'custom' ? writerSettings.apiKey : '') || '').trim();
+        const teamBaseUrl = (aiSettings.customImageBaseUrl || writerSettings.baseUrl || 'https://mlc.ylglxt.cn/api/llm/v1')
+            .trim()
+            .replace(/\/+$/, '');
+        const useTeamGateway = Boolean(teamKey);
+        const apiKey = useTeamGateway ? teamKey : aiSettings.dashscopeKey;
         if (!apiKey) {
-            throw new Error('未配置 DashScope API Key，请前往“设置 -> AI 智能配图”进行配置');
+            throw new Error('未配置可用的 AI 密钥，请前往“设置 -> AI 架构配置”填写团队密钥或 DashScope 密钥');
         }
 
         try {
@@ -455,23 +509,38 @@ class ImageLibrary {
                 throw new Error(errorMsg + '。请尝试右键重新上传此图片。');
             }
 
-            const url = 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation';
-            const body = {
+            const promptText =
+                '请分析这张图片，识别其中的主要对象和场景，如果是医疗相关请标注。请以 JSON 格式输出结果：{"tags": ["标签1", "标签2", ...], "description": "一段话描述", "category": "建议分类(hospital/doctors/equipment/patients/infographics)"}';
+
+            let url = 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation';
+            let body = {
                 model: 'qwen-vl-plus',
                 input: {
                     messages: [
                         {
                             role: 'user',
-                            content: [
-                                { image: `data:image/jpeg;base64,${base64Data}` },
-                                {
-                                    text: '请分析这张图片，识别其中的主要对象和场景，如果是医疗相关请标注。请以 JSON 格式输出结果：{"tags": ["标签1", "标签2", ...], "description": "一段话描述", "category": "建议分类(hospital/doctors/equipment/patients/infographics)"}'
-                                }
-                            ]
+                            content: [{ image: `data:image/jpeg;base64,${base64Data}` }, { text: promptText }]
                         }
                     ]
                 }
             };
+
+            if (useTeamGateway) {
+                url = /\/v\d+(?:alpha|beta)?$/i.test(teamBaseUrl) ? `${teamBaseUrl}/chat/completions` : `${teamBaseUrl}/v1/chat/completions`;
+                body = {
+                    model: 'gemini-3-flash',
+                    messages: [
+                        {
+                            role: 'user',
+                            content: [
+                                { type: 'text', text: promptText },
+                                { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64Data}` } }
+                            ]
+                        }
+                    ],
+                    max_tokens: 400
+                };
+            }
 
             const responseText = await TAURI.core.invoke('proxy_dashscope_request', {
                 url,
@@ -494,8 +563,11 @@ class ImageLibrary {
             if (data.code) {
                 throw new Error(`AI 服务报错: [${data.code}] ${data.message}`);
             }
+            if (data.error) {
+                throw new Error(`AI 服务报错: ${data.error.message || JSON.stringify(data.error)}`);
+            }
 
-            const aiContent = data.output?.choices?.[0]?.message?.content;
+            const aiContent = useTeamGateway ? data.choices?.[0]?.message?.content : data.output?.choices?.[0]?.message?.content;
             let textResult = '';
 
             if (Array.isArray(aiContent)) {

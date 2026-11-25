@@ -28,8 +28,8 @@
             /* Sidebar */
             .sidebar {
                 width: var(--sidebar-width);
-                background-color: var(--color-surface);
-                padding: 24px 12px;
+                background-color: #fafaf9;
+                padding: 22px 12px;
                 border-right: 1px solid var(--color-border);
                 display: flex;
                 flex-direction: column;
@@ -37,24 +37,24 @@
             }
 
             .nav-item {
-                padding: 10px 12px;
+                padding: 9px 12px;
                 cursor: pointer;
                 font-size: 13px;
                 font-weight: 500;
                 color: var(--color-text-muted);
-                border-radius: var(--radius-md);
-                transition: all 0.2s;
+                border-radius: 8px;
+                transition: all 0.16s ease;
                 user-select: none;
             }
 
             .nav-item:hover {
-                background: rgba(0, 0, 0, 0.03);
-                color: var(--color-text);
+                background: #f1f1ee;
+                color: #18181b;
             }
 
             .nav-item.active {
-                background-color: rgba(8, 145, 178, 0.1);
-                color: var(--color-primary);
+                background-color: #ededeb;
+                color: #18181b;
                 font-weight: 600;
             }
 
@@ -140,13 +140,13 @@
     <body>
         <div class="sidebar">
             <div class="nav-item active" onclick="loadDoc('index', this)">快速入门</div>
-            <div class="nav-item" onclick="loadDoc('system-requirements', this)">💾 系统要求</div>
-            <div class="nav-item" onclick="loadDoc('general-guide', this)">通用/企业指南</div>
-            <div class="nav-item" onclick="loadDoc('image-host', this)">图床配置</div>
-            <div class="nav-item" onclick="loadDoc('codeblock', this)">代码美化</div>
-            <div class="nav-item" onclick="loadDoc('themes', this)">主题配置</div>
+            <div class="nav-item" onclick="loadDoc('ai-writer', this)">AI 创作与体裁</div>
+            <div class="nav-item" onclick="loadDoc('card-feed', this)">贴图号发稿台</div>
+            <div class="nav-item" onclick="loadDoc('themes', this)">排版主题与卡片</div>
+            <div class="nav-item" onclick="loadDoc('general-guide', this)">机构与企业模式</div>
+            <div class="nav-item" onclick="loadDoc('image-host', this)">图床与素材</div>
             <div class="nav-item" onclick="loadDoc('footnotes', this)">脚注转换</div>
-            <div class="nav-item" onclick="loadDoc('ai-writer', this)">AI 创作助手</div>
+            <div class="nav-item" onclick="loadDoc('system-requirements', this)">系统要求</div>
         </div>
 
         <div class="content">

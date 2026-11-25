@@ -34,6 +34,107 @@ function setStylesheet(id, href) {
     document.head.appendChild(style);
 }
 
+// 修复 CommonMark/marked 解析中文标点紧贴 **加粗** 失败的问题（跳过代码块与行内代码）
+function fixChineseBoldMarkdown(md) {
+    if (!md || typeof md !== 'string') return md;
+    const segments = md.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+    const edgePunct = /[“”‘’「」『』（）()【】\[\]《》〈〉。，、！？!?:：；;…—~·]/;
+    return segments
+        .map((seg, idx) => {
+            if (idx % 2 === 1) return seg; // 保护代码块和行内代码
+            return seg.replace(/\*\*([^*\n]+?)\*\*/g, (full, inner) => {
+                const trimmed = inner.trim();
+                if (!trimmed) return full;
+                const firstChar = trimmed[0];
+                const lastChar = trimmed[trimmed.length - 1];
+                if (edgePunct.test(firstChar) || edgePunct.test(lastChar)) {
+                    return `<strong>${inner}</strong>`;
+                }
+                return full;
+            });
+        })
+        .join('');
+}
+
+// 文内高阶排版卡片预处理：将 :::compare / :::stat / :::tip 转为 100% 微信兼容行内 HTML 卡片
+function renderEditorialCards(md) {
+    if (!md || typeof md !== 'string') return md;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    // 1. 误区 vs 真相 双栏对比卡
+    let out = md.replace(/:::compare\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, body) => {
+        const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        let leftTitle = '常见误区';
+        let leftText = '';
+        let rightTitle = '科学真相';
+        let rightText = '';
+        lines.forEach((line) => {
+            if (/^(误区|错|错误|旧观念)[:：]/.test(line)) {
+                const m = line.match(/^([^:：]+)[:：](.*)$/);
+                if (m) { leftTitle = m[1].trim(); leftText = m[2].trim(); }
+            } else if (/^(真相|对|正确|建议|新观念)[:：]/.test(line)) {
+                const m = line.match(/^([^:：]+)[:：](.*)$/);
+                if (m) { rightTitle = m[1].trim(); rightText = m[2].trim(); }
+            } else if (!leftText) {
+                leftText = line;
+            } else {
+                rightText = (rightText ? rightText + ' ' : '') + line;
+            }
+        });
+        return `\n<section style="display:flex;gap:10px;margin:20px 0;">
+<section style="flex:1;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;">
+<span style="display:inline-block;font-size:11.5px;font-weight:700;color:#dc2626;background:#fee2e2;padding:2px 8px;border-radius:99px;margin-bottom:8px;">✕ ${esc(leftTitle)}</span>
+<p style="margin:0;font-size:13.5px;line-height:1.7;color:#7f1d1d;">${esc(leftText)}</p>
+</section>
+<section style="flex:1;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:12px 14px;">
+<span style="display:inline-block;font-size:11.5px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:99px;margin-bottom:8px;">✓ ${esc(rightTitle)}</span>
+<p style="margin:0;font-size:13.5px;line-height:1.7;color:#134e4a;">${esc(rightText)}</p>
+</section>
+</section>\n`;
+    });
+
+    // 2. 核心数据大字卡
+    out = out.replace(/:::stat\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, body) => {
+        const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        let num = '80%';
+        let title = '';
+        let desc = '';
+        lines.forEach((line) => {
+            if (/^(数字|数据)[:：]/.test(line)) num = line.replace(/^[^:：]+[:：]/, '').trim();
+            else if (/^(标题|结论)[:：]/.test(line)) title = line.replace(/^[^:：]+[:：]/, '').trim();
+            else if (/^(说明|补充)[:：]/.test(line)) desc = line.replace(/^[^:：]+[:：]/, '').trim();
+            else if (!title) title = line;
+            else desc = (desc ? desc + ' ' : '') + line;
+        });
+        return `\n<section style="margin:22px 0;padding:20px 18px;background:#fafaf9;border:1px solid #e4e4e7;border-radius:12px;text-align:center;">
+<span style="display:block;font-size:36px;font-weight:800;color:#18181b;line-height:1.15;letter-spacing:-0.02em;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;margin-bottom:6px;">${esc(num)}</span>
+${title ? `<span style="display:block;font-size:15px;font-weight:700;color:#27272a;margin-bottom:4px;">${esc(title)}</span>` : ''}
+${desc ? `<span style="display:block;font-size:13px;color:#71717a;line-height:1.65;">${esc(desc)}</span>` : ''}
+</section>\n`;
+    });
+
+    // 3. 专家寄语 / 温馨提示卡
+    out = out.replace(/:::tip(?:[ \t]+([^\r\n]+))?\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, rawTitle, body) => {
+        const badge = (rawTitle || '医生提醒').trim();
+        const contentHtml = esc(body.trim()).replace(/\r?\n/g, '<br/>');
+        return `\n<section style="margin:20px 0;padding:14px 16px;background:#fafaf9;border:1px solid #e4e4e7;border-left:3.5px solid #18181b;border-radius:10px;">
+<span style="display:inline-block;font-size:11.5px;font-weight:700;color:#ffffff;background:#18181b;padding:2px 9px;border-radius:5px;margin-bottom:8px;letter-spacing:0.04em;">${esc(badge)}</span>
+<p style="margin:0;font-size:14px;line-height:1.8;color:#3f3f46;">${contentHtml}</p>
+</section>\n`;
+    });
+
+    return out;
+}
+
+// 过滤公众号/富文本排版中的系统 Emoji 图标，保持杂志级纯净高级感（不影响贴图号纯文本区）
+function stripEditorialEmojis(md) {
+    return String(md || '')
+        .replace(/[0-9#*]\uFE0F?\u20E3\s*/g, '')
+        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+        .replace(/^(#{1,6})\s+/gm, '$1 ')
+        .replace(/[ \t]{2,}/g, ' ');
+}
+
 async function setContent(content) {
     let container = document.getElementById('dazhao');
     if (!container) {
@@ -51,10 +152,259 @@ async function setContent(content) {
         body = `# ${preHandlerContent.title}\n\n${body}`;
     }
     postprocessMarkdown = body;
-    container.innerHTML = await DazhaoCore.renderMarkdown(body);
+    if (typeof window.__ensureMathEngine === 'function' && /\$\$|\$[^$\n]+\$|\\\(|\\\[/.test(body)) {
+        await window.__ensureMathEngine();
+    }
+    container.innerHTML = await DazhaoCore.renderMarkdown(fixChineseBoldMarkdown(renderEditorialCards(stripEditorialEmojis(body))));
     handleImages(container);
     // 修复预览时的列表格式问题
     cleanListItems(container);
+    syncThemeSectionHeaders();
+    initImageHoverToolbar();
+}
+
+// 全主题结构美学引擎：为每套主题注入独一无二且 100% 微信白名单兼容的真实 DOM 章节头结构
+let _activeThemeSignature = 'default';
+let _activeAccentColor = '';
+
+// 根据单一品牌主色自动衍生同色系高级浅底/柔边框/深标题色（全部输出标准十六进制，微信 100% 兼容）
+function deriveAccentPalette(hex) {
+    if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const toHex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    const mixWhite = (ratio) =>
+        `#${toHex(r + (255 - r) * ratio)}${toHex(g + (255 - g) * ratio)}${toHex(b + (255 - b) * ratio)}`;
+    const darken = (ratio) =>
+        `#${toHex(r * (1 - ratio))}${toHex(g * (1 - ratio))}${toHex(b * (1 - ratio))}`;
+    return {
+        main: hex,
+        dark: darken(0.18),
+        soft: mixWhite(0.93),
+        tint: mixWhite(0.84),
+        border: mixWhite(0.72)
+    };
+}
+
+function detectThemeSignature(css) {
+    if (typeof css !== 'string') return 'default';
+    if (css.includes('/* 极简画廊')) return 'gallery-mono';
+    if (css.includes('/* 三甲医典')) return 'medical-pro';
+    if (css.includes('/* 杂志编辑部')) return 'editorial';
+    if (css.includes('/* 暖阳关怀')) return 'warm-care';
+    if (css.includes('/* 青竹雅韵')) return 'bamboo-zen';
+    if (css.includes('/* 岐黄中医')) return 'tcm';
+    if (css.includes('/* 黑金高定')) return 'luxury-gold';
+    if (css.includes('/* 硬核贴纸')) return 'neo-brutal';
+    if (css.includes('/* 弥散极光')) return 'aurora-glass';
+    if (css.includes('馨海妇科') || css.includes('--gyn-primary')) return 'gynecology';
+    if (css.includes('--dazhao-primary')) return 'dazhao-tech';
+    return 'default';
+}
+
+const CN_CHAPTER_NUMS = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾', '拾壹', '拾贰'];
+
+function syncThemeSectionHeaders() {
+    const container = document.getElementById('dazhao');
+    if (!container) return;
+    const sig = _activeThemeSignature;
+
+    const allHeadings = container.querySelectorAll('h2, h3');
+    allHeadings.forEach((el) => {
+        if (!el.dataset.rawHeading) {
+            el.dataset.rawHeading = el.textContent || '';
+        }
+        if (el.dataset.themeEnhanced) {
+            el.textContent = el.dataset.rawHeading.trim();
+            el.removeAttribute('style');
+            delete el.dataset.themeEnhanced;
+        }
+    });
+
+    if (sig === 'default') return;
+
+    const h2List = container.querySelectorAll('h2');
+    const targetList = h2List.length > 0 ? h2List : container.querySelectorAll('h3');
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const pal = deriveAccentPalette(_activeAccentColor);
+
+    targetList.forEach((el, idx) => {
+        const raw = (el.dataset.rawHeading || el.textContent || '').trim();
+        const numStr = String(idx + 1).padStart(2, '0');
+        let mainTitle = raw;
+        let subTitle = '';
+        if (raw.includes('|')) {
+            const parts = raw.split('|');
+            mainTitle = parts[0].trim();
+            subTitle = parts.slice(1).join('|').trim();
+        }
+
+        if (sig === 'gallery-mono') {
+            const numColor = pal ? pal.border : '#e4e4e7';
+            const titleColor = pal ? pal.dark : '#111111';
+            const lineColor = pal ? pal.border : '#e4e4e7';
+            const numSpan = `<span style="display:block;font-size:32px;font-weight:700;line-height:1.02;color:${numColor};letter-spacing:-0.02em;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;margin-bottom:${subTitle ? '2px' : '6px'};">${numStr}</span>`;
+            const subSpan = subTitle
+                ? `<span style="display:block;font-size:10.5px;font-weight:500;letter-spacing:0.16em;color:${pal ? pal.main : '#a1a1aa'};text-transform:uppercase;line-height:1.4;margin-bottom:6px;">${esc(subTitle)}</span>`
+                : '';
+            const titleSpan = `<span style="display:block;font-size:18px;font-weight:700;color:${titleColor};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = numSpan + subSpan + titleSpan;
+            el.setAttribute('style', `margin:34px 0 16px;padding:4px 0 12px;border-bottom:1px solid ${lineColor};text-align:left;background:transparent;border-left:none;border-radius:0;display:block;`);
+        } else if (sig === 'medical-pro') {
+            const cMain = pal ? pal.main : '#1d4ed8';
+            const cDark = pal ? pal.dark : '#1e3a8a';
+            const cBorder = pal ? pal.border : '#dbeafe';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;background:${cMain};color:#ffffff;font-size:12px;font-weight:700;border-radius:6px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;border-left:none;border-radius:0;text-align:left;display:block;`);
+        } else if (sig === 'editorial') {
+            const cMain = pal ? pal.main : '#0f766e';
+            const eyebrow = subTitle ? `${esc(subTitle)}` : `PART ${numStr}`;
+            el.innerHTML = `<span style="display:block;font-size:10.5px;font-weight:700;letter-spacing:0.18em;color:${cMain};text-transform:uppercase;margin-bottom:5px;font-family:Arial,sans-serif;">${eyebrow}</span><span style="display:block;font-size:18px;font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:28px;height:2.5px;background:${cMain};border-radius:2px;"></span>`;
+            el.setAttribute('style', 'margin:34px 0 16px;padding:0;border:none;background:transparent;text-align:left;display:block;');
+        } else if (sig === 'warm-care') {
+            const cMain = pal ? pal.main : '#d97706';
+            const cDark = pal ? pal.dark : '#9a3412';
+            const cSoft = pal ? pal.soft : '#fffbf5';
+            const cTint = pal ? pal.tint : '#fef3c7';
+            const cBorder = pal ? pal.border : '#fde6c8';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:12px;font-weight:700;border-radius:99px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:30px 0 16px;padding:11px 16px;background:${cSoft};border-radius:12px;border:1px solid ${cBorder};text-align:left;display:block;`);
+        } else if (sig === 'bamboo-zen') {
+            const cMain = pal ? pal.main : '#2d6a4f';
+            const cDark = pal ? pal.dark : '#1b4332';
+            const cBorder = pal ? pal.border : '#d8f3dc';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:1px 6px;border:1px solid ${cMain};color:${cMain};font-size:11.5px;font-weight:600;border-radius:3px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;border-left:none;text-align:left;display:block;`);
+        } else if (sig === 'gynecology') {
+            const cMain = pal ? pal.main : '#be185d';
+            const cDark = pal ? pal.dark : '#9d174d';
+            const cTint = pal ? pal.tint : '#fce7f3';
+            const cBorder = pal ? pal.border : '#fbcfe8';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:11.5px;font-weight:700;border-radius:99px;margin-right:9px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;border-left:none;text-align:left;display:block;`);
+        } else if (sig === 'tcm') {
+            const cMain = pal ? pal.main : '#8c2420';
+            const cDark = pal ? pal.dark : '#7c2d12';
+            const cBorder = pal ? pal.border : '#e7dfd5';
+            const cnNum = CN_CHAPTER_NUMS[idx] || numStr;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;padding:0 4px;background:${cMain};color:#faf6f0;font-size:12px;font-weight:700;border-radius:3px;margin-right:10px;">${cnNum}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;border-left:none;border-radius:0;text-align:left;display:block;`);
+        } else if (sig === 'dazhao-tech') {
+            const cMain = pal ? pal.main : '#0891b2';
+            const cBorder = pal ? pal.border : '#cffafe';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;color:${cMain};font-size:13px;font-weight:700;letter-spacing:0.06em;margin-right:8px;font-family:Consolas,Arial,sans-serif;">// ${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:#0f172a;line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;border-left:none;border-radius:0;text-align:left;display:block;`);
+        } else if (sig === 'luxury-gold') {
+            const cAccent = pal ? pal.main : '#c9a66b';
+            const badge = subTitle ? esc(subTitle) : `CHAPTER ${numStr}`;
+            el.innerHTML = `<span style="display:inline-block;padding:2px 12px;background:#18181b;color:${pal ? pal.tint : '#e6c67c'};font-size:10.5px;font-weight:700;letter-spacing:0.18em;border-radius:99px;margin-bottom:10px;font-family:Arial,sans-serif;">${badge}</span><span style="display:block;font-size:18px;font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:36px;height:2px;background:${cAccent};margin:0 auto;"></span>`;
+            el.setAttribute('style', 'margin:36px 0 18px;padding:0;border:none;background:transparent;text-align:center;display:block;');
+        } else if (sig === 'neo-brutal') {
+            const cTint = pal ? pal.tint : '#fef08a';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 8px;background:${cTint};color:#18181b;border:1.5px solid #18181b;border-radius:5px;font-size:12px;font-weight:800;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:16.5px;font-weight:800;color:#18181b;line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', 'margin:30px 0 16px;padding:10px 14px;background:#ffffff;border:1.5px solid #18181b;border-radius:8px;box-shadow:3px 3px 0 #18181b;text-align:left;display:block;');
+        } else if (sig === 'aurora-glass') {
+            const cBg = pal ? `linear-gradient(135deg,${pal.main},${pal.dark})` : 'linear-gradient(135deg,#6366f1,#a855f7)';
+            const cDark = pal ? pal.dark : '#312e81';
+            const cBorder = pal ? pal.border : '#e0e7ff';
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 10px;background:${cBg};color:#ffffff;font-size:11.5px;font-weight:700;border-radius:99px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:32px 0 16px;padding:0 0 11px 0;border-bottom:1.5px solid ${cBorder};background:transparent;border-left:none;text-align:left;display:block;`);
+        }
+
+        el.dataset.themeEnhanced = sig;
+    });
+}
+
+// 预览区单张配图悬浮操作条（挂在 body 外层，完全不污染 #dazhao 正文 DOM 与公众号复制）
+let _imgHoverBarInited = false;
+function initImageHoverToolbar() {
+    if (_imgHoverBarInited) return;
+    _imgHoverBarInited = true;
+
+    const bar = document.createElement('div');
+    bar.id = 'dazhao-img-hover-bar';
+    bar.style.cssText =
+        'position:fixed;display:none;z-index:9999;gap:6px;padding:4px 8px;border-radius:999px;background:rgba(15,23,42,0.82);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,0.2);align-items:center;';
+
+    const regenBtn = document.createElement('button');
+    regenBtn.type = 'button';
+    regenBtn.textContent = '重画此图';
+    regenBtn.style.cssText =
+        'border:none;background:transparent;color:#fff;font-size:12px;font-weight:500;cursor:pointer;padding:2px 6px;border-radius:6px;';
+
+    const sep = document.createElement('span');
+    sep.textContent = '|';
+    sep.style.cssText = 'color:rgba(255,255,255,0.28);font-size:11px;';
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.textContent = '移除';
+    delBtn.style.cssText =
+        'border:none;background:transparent;color:#fca5a5;font-size:12px;font-weight:500;cursor:pointer;padding:2px 6px;border-radius:6px;';
+
+    bar.appendChild(regenBtn);
+    bar.appendChild(sep);
+    bar.appendChild(delBtn);
+    document.body.appendChild(bar);
+
+    let activeImg = null;
+    let hideTimer = null;
+
+    const positionBar = (img) => {
+        const rect = img.getBoundingClientRect();
+        if (rect.width < 60 || rect.height < 40) return;
+        bar.style.display = 'flex';
+        const barW = bar.offsetWidth || 150;
+        bar.style.top = `${Math.max(8, rect.top + 8)}px`;
+        bar.style.left = `${Math.max(8, rect.right - barW - 8)}px`;
+    };
+
+    const scheduleHide = () => {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+            bar.style.display = 'none';
+            activeImg = null;
+        }, 220);
+    };
+
+    document.addEventListener('mouseover', (e) => {
+        const img = e.target && e.target.closest ? e.target.closest('#dazhao img') : null;
+        if (img && img.src && !img.src.startsWith('data:image/svg+xml')) {
+            clearTimeout(hideTimer);
+            activeImg = img;
+            positionBar(img);
+        }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+        const img = e.target && e.target.closest ? e.target.closest('#dazhao img') : null;
+        if (img && !bar.contains(e.relatedTarget)) {
+            scheduleHide();
+        }
+    });
+
+    bar.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    bar.addEventListener('mouseleave', () => scheduleHide());
+    window.addEventListener('scroll', () => {
+        if (activeImg && bar.style.display === 'flex') positionBar(activeImg);
+    }, true);
+
+    regenBtn.addEventListener('click', () => {
+        if (!activeImg) return;
+        const origSrc = activeImg.getAttribute('data-original-src') || activeImg.getAttribute('src') || '';
+        const alt = activeImg.getAttribute('alt') || '';
+        bar.style.display = 'none';
+        window.parent.postMessage({ type: 'regenerateSingleImage', src: origSrc, alt }, '*');
+    });
+
+    delBtn.addEventListener('click', () => {
+        if (!activeImg) return;
+        const origSrc = activeImg.getAttribute('data-original-src') || activeImg.getAttribute('src') || '';
+        const alt = activeImg.getAttribute('alt') || '';
+        bar.style.display = 'none';
+        window.parent.postMessage({ type: 'removeSingleImage', src: origSrc, alt }, '*');
+    });
 }
 
 function setPreviewMode(mode) {
@@ -69,7 +419,9 @@ function setPreviewMode(mode) {
     }
 }
 
-function setCustomTheme(css) {
+function setCustomTheme(css, accentColor = '') {
+    _activeThemeSignature = detectThemeSignature(css);
+    _activeAccentColor = typeof accentColor === 'string' ? accentColor.trim() : '';
     document.getElementById('theme')?.remove();
     const style = document.createElement('style');
     style.setAttribute('id', 'theme');
@@ -118,8 +470,37 @@ function setCustomTheme(css) {
         }
     }
 
+    // 3. 一键换品牌色全套同色系联动覆盖
+    const pal = deriveAccentPalette(_activeAccentColor);
+    if (pal) {
+        overrides += `\n/* Theme Accent Color Override (${pal.main}) */\n`;
+        overrides += `#dazhao h1 { color: ${pal.dark} !important; border-color: ${pal.border} !important; }\n`;
+        if (_activeThemeSignature === 'neo-brutal') {
+            overrides += `#dazhao h1 { background: ${pal.tint} !important; color: #18181b !important; border-color: #18181b !important; }\n`;
+            overrides += `#dazhao strong { background: ${pal.tint} !important; color: #18181b !important; }\n`;
+        } else if (_activeThemeSignature === 'gallery-mono') {
+            overrides += `#dazhao strong { color: ${pal.dark} !important; border-bottom-color: ${pal.main} !important; }\n`;
+        } else if (_activeThemeSignature === 'luxury-gold') {
+            overrides += `#dazhao strong { color: ${pal.main} !important; }\n`;
+            overrides += `#dazhao blockquote { border-color: ${pal.main} !important; border-left-color: ${pal.main} !important; }\n`;
+            overrides += `#dazhao th { color: ${pal.tint} !important; }\n`;
+        } else {
+            overrides += `#dazhao strong { color: ${pal.main} !important; }\n`;
+            overrides += `#dazhao blockquote { background: ${pal.soft} !important; border-left-color: ${pal.main} !important; color: ${pal.dark} !important; }\n`;
+            overrides += `#dazhao blockquote p { color: ${pal.dark} !important; }\n`;
+            overrides += `#dazhao th { background: ${pal.soft} !important; color: ${pal.dark} !important; border-color: ${pal.border} !important; }\n`;
+        }
+        overrides += `#dazhao h3, #dazhao h4 { color: ${pal.dark} !important; }\n`;
+        overrides += `#dazhao em { color: ${pal.main} !important; }\n`;
+        overrides += `#dazhao hr { border-top-color: ${pal.border} !important; }\n`;
+        overrides += `#dazhao a, #dazhao .footnote { color: ${pal.main} !important; border-bottom-color: ${pal.border} !important; }\n`;
+        overrides += `#dazhao code { background: ${pal.soft} !important; color: ${pal.dark} !important; }\n`;
+        overrides += `#dazhao pre code { background: transparent !important; }\n`;
+    }
+
     style.textContent = customCss + overrides;
     document.head.appendChild(style);
+    syncThemeSectionHeaders();
 }
 
 async function setHighlight(hlThemeId) {
@@ -517,7 +898,7 @@ window.addEventListener('message', (event) => {
             }
             paragraphSettings = event.data.paragraphSettings;
             if (event.data.themeValue) {
-                setCustomTheme(`${event.data.themeValue}`);
+                setCustomTheme(`${event.data.themeValue}`, event.data.accentColor || '');
             }
         } else if (event.data.type === 'onContentChange') {
             setContent(event.data.content);

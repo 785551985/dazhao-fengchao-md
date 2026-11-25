@@ -14,6 +14,29 @@
         <script src="../lib/csstree/handler.js"></script>
         <script src="../lib/prettier/prettier.min.js"></script>
         <script src="../lib/prettier/postcss.js"></script>
+        <style>
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+                height: 100%;
+                background: #ffffff;
+            }
+
+            .CodeMirror {
+                height: 100vh !important;
+                padding: 16px 20px !important;
+                font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace !important;
+                font-size: 13.5px !important;
+                line-height: 1.7 !important;
+                color: #18181b !important;
+                background: #ffffff !important;
+            }
+
+            .CodeMirror-activeline-background {
+                background: #fafaf9 !important;
+            }
+        </style>
     </head>
 
     <body>

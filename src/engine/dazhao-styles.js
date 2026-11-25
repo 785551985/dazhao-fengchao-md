@@ -10,81 +10,88 @@ var DazhaoStyles = (function (e) {
 }`,
         s = [
             {
+                id: 'gallery-mono',
+                name: 'GalleryMono',
+                description: '极简画廊：瑞士期刊黑白灰美学、深黑下划线重点与超大浅灰章节编号',
+                appName: '极简画廊',
+                author: 'Editorial'
+            },
+            {
                 id: 'default',
                 name: 'Default',
-                description: 'A clean, classic layout ideal for long-form reading.',
-                appName: '默认',
+                description: '经典极简长文排版',
+                appName: '经典极简',
                 author: ''
             },
             {
-                id: 'orangeheart',
-                name: 'OrangeHeart',
-                description: 'A vibrant and elegant theme in warm orange tones.',
-                appName: '暖心橙',
-                author: 'evgo2017'
+                id: 'medical-pro',
+                name: 'MedicalPro',
+                description: '三甲医典：清爽医疗深蓝与要点提示卡，适配综合医院与专业科普',
+                appName: '三甲医典',
+                author: 'Editorial'
             },
             {
-                id: 'rainbow',
-                name: 'Rainbow',
-                description: 'A colorful, lively theme with a clean layout.',
-                appName: '彩虹',
-                author: 'thezbm'
+                id: 'editorial',
+                name: 'Editorial',
+                description: '杂志编辑部：深炭黑与墨青细线点缀，适配深度专栏与品牌文章',
+                appName: '杂志编辑部',
+                author: 'Editorial'
             },
             {
-                id: 'lapis',
-                name: 'Lapis',
-                description: 'A minimal and refreshing theme in cool blue tones.',
-                appName: '青金石',
-                author: 'YiNN'
+                id: 'warm-care',
+                name: 'WarmCare',
+                description: '暖阳关怀：柔和奶油杏与圆润标题，适配产科、儿科与心理健康',
+                appName: '暖阳关怀',
+                author: 'Editorial'
             },
             {
-                id: 'pie',
-                name: 'Pie',
-                description: 'Inspired by sspai.com and Misty — modern, sharp, and stylish.',
-                appName: '派',
-                author: 'kevinzhao2233'
-            },
-            {
-                id: 'maize',
-                name: 'Maize',
-                description: 'A crisp, light theme with a soft maize palette.',
-                appName: '玉米黄',
-                author: 'BEATREE'
-            },
-            {
-                id: 'purple',
-                name: 'Purple',
-                description: 'Clean and minimalist, with a subtle purple accent.',
-                appName: '紫罗兰',
-                author: 'hliu202'
-            },
-            {
-                id: 'phycat',
-                name: 'Phycat',
-                description: '物理猫-薄荷：a mint-green theme with clear structure and hierarchy.',
-                appName: '物理猫-薄荷',
-                author: 'sumruler'
+                id: 'bamboo-zen',
+                name: 'BambooZen',
+                description: '青竹雅韵：黛青竹绿与舒朗留白，适配康养、茶道与健康管理',
+                appName: '青竹雅韵',
+                author: 'Editorial'
             },
             {
                 id: 'dazhao-tech',
-                name: 'DazhaoTech',
-                description: '大招科技 - 科技蓝主题',
-                appName: '大招科技',
-                author: 'Dazhao'
-            },
-            {
-                id: 'tcm',
-                name: 'TCM',
-                description: '岐黄中医 - 典雅古风主题：朱砂红与艾草绿，宣纸质感排版',
-                appName: '岐黄中医',
-                author: 'Dazhao'
+                name: 'CleanCyan',
+                description: '商务清蓝：现代通透青蓝风格',
+                appName: '商务清蓝',
+                author: 'Editorial'
             },
             {
                 id: 'gynecology',
                 name: 'Gynecology',
-                description: '馨海妇科 - 典雅关怀主题：柔和玫瑰胭脂粉与樱花暖粉排版',
+                description: '馨海妇科：柔和玫瑰胭脂粉与樱花暖粉排版',
                 appName: '馨海妇科',
-                author: 'Dazhao'
+                author: 'Editorial'
+            },
+            {
+                id: 'tcm',
+                name: 'TCM',
+                description: '岐黄中医：朱砂印章与宣纸新中式排版',
+                appName: '岐黄中医',
+                author: 'Editorial'
+            },
+            {
+                id: 'luxury-gold',
+                name: 'LuxuryGold',
+                description: '黑金高定：深炭黑香槟金卡片与 CHAPTER 眉标，高端品牌画报风',
+                appName: '黑金高定',
+                author: 'Editorial'
+            },
+            {
+                id: 'neo-brutal',
+                name: 'NeoBrutal',
+                description: '硬核贴纸：新粗野主义黑框硬阴影与明黄徽章，年轻酷炫风',
+                appName: '硬核贴纸',
+                author: 'Editorial'
+            },
+            {
+                id: 'aurora-glass',
+                name: 'AuroraGlass',
+                description: '弥散极光：蓝紫极光渐变胶囊与轻盈玻璃质感，前沿科技风',
+                appName: '弥散极光',
+                author: 'Editorial'
             }
         ],
         r = Object.assign({
@@ -140,6 +147,14 @@ var DazhaoStyles = (function (e) {
                 Promise.resolve()
                     .then(() => xhsStyle)
                     .then((n) => n.default),
+            './themes/xiaolvshu_default.css': () =>
+                Promise.resolve()
+                    .then(() => xhsStyle)
+                    .then((n) => n.default),
+            './themes/douyin_default.css': () =>
+                Promise.resolve()
+                    .then(() => xhsStyle)
+                    .then((n) => n.default),
             './themes/dazhao-tech.css': () =>
                 Promise.resolve()
                     .then(() => dazhaoTechStyle)
@@ -151,6 +166,38 @@ var DazhaoStyles = (function (e) {
             './themes/gynecology.css': () =>
                 Promise.resolve()
                     .then(() => gynecologyStyle)
+                    .then((n) => n.default),
+            './themes/medical-pro.css': () =>
+                Promise.resolve()
+                    .then(() => medicalProStyle)
+                    .then((n) => n.default),
+            './themes/editorial.css': () =>
+                Promise.resolve()
+                    .then(() => editorialStyle)
+                    .then((n) => n.default),
+            './themes/warm-care.css': () =>
+                Promise.resolve()
+                    .then(() => warmCareStyle)
+                    .then((n) => n.default),
+            './themes/bamboo-zen.css': () =>
+                Promise.resolve()
+                    .then(() => bambooZenStyle)
+                    .then((n) => n.default),
+            './themes/gallery-mono.css': () =>
+                Promise.resolve()
+                    .then(() => galleryMonoStyle)
+                    .then((n) => n.default),
+            './themes/luxury-gold.css': () =>
+                Promise.resolve()
+                    .then(() => luxuryGoldStyle)
+                    .then((n) => n.default),
+            './themes/neo-brutal.css': () =>
+                Promise.resolve()
+                    .then(() => neoBrutalStyle)
+                    .then((n) => n.default),
+            './themes/aurora-glass.css': () =>
+                Promise.resolve()
+                    .then(() => auroraGlassStyle)
                     .then((n) => n.default)
         });
     function d(n) {
@@ -168,7 +215,7 @@ var DazhaoStyles = (function (e) {
         return Object.values(t);
     }
     const c = Object.fromEntries(
-        ['juejin_default', 'medium_default', 'toutiao_default', 'zhihu_default', 'xhs_default'].map((n) => [
+        ['juejin_default', 'medium_default', 'toutiao_default', 'zhihu_default', 'xhs_default', 'xiaolvshu_default', 'douyin_default'].map((n) => [
             n,
             { id: n, name: '', description: '', appName: '', author: '', getCss: r[`./themes/${n}.css`] }
         ])
@@ -234,6 +281,1297 @@ var DazhaoStyles = (function (e) {
     (function (n) {
         ((n.macStyleCss = i), (n.themes = t), (n.hlThemes = a));
     })(typeof window < 'u' ? window : void 0);
+    const luxuryGoldStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 黑金高定 · 深炭黑与香槟金画报风 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.92;
+    letter-spacing: 0.05em;
+    color: #2c2a29;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 21px;
+    font-weight: 700;
+    color: #18181b;
+    text-align: center;
+    line-height: 1.5;
+    margin: 24px 0 22px;
+    padding: 18px 12px;
+    border-top: 1.5px solid #c9a66b;
+    border-bottom: 1.5px solid #c9a66b;
+}
+#dazhao h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #18181b;
+    text-align: center;
+    margin: 34px 0 18px;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #926c15;
+    margin: 22px 0 10px;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #52525b;
+    margin: 16px 0 8px;
+}
+#dazhao p {
+    margin: 0 0 16px;
+    text-align: justify;
+    color: #3a3735;
+}
+#dazhao strong {
+    color: #8c6514;
+    font-weight: 700;
+}
+#dazhao em {
+    color: #926c15;
+    font-style: italic;
+}
+/* 标志性设计：深炭黑香槟金高定引用卡 */
+#dazhao blockquote {
+    margin: 22px 0;
+    padding: 18px 20px;
+    background: #18181b;
+    border: 1px solid #c9a66b;
+    border-left: 4px solid #d4af37;
+    border-radius: 10px;
+    color: #f5f0e6;
+    font-size: 14px;
+    line-height: 1.85;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #f5f0e6;
+}
+#dazhao blockquote strong {
+    color: #e6c67c;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #3a3735;
+}
+#dazhao li {
+    margin-bottom: 8px;
+    line-height: 1.85;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 20px auto;
+    border-radius: 10px;
+    border: 1px solid #ece3d2;
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #e5d8bf;
+    margin: 28px auto;
+    width: 50%;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #18181b;
+    color: #e6c67c;
+    font-weight: 600;
+    padding: 10px 12px;
+    border: 1px solid #27272a;
+    text-align: left;
+}
+#dazhao td {
+    padding: 9px 12px;
+    border: 1px solid #ebe4d6;
+    color: #3a3735;
+}
+#dazhao a {
+    color: #926c15;
+    text-decoration: none;
+    border-bottom: 1px solid #d4af37;
+}
+#dazhao code {
+    background: #f8f4ec;
+    color: #8c6514;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #18181b;
+    border: 1px solid #3f3f46;
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 18px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #f5f0e6;
+}
+#dazhao .footnote {
+    color: #926c15;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #71717a;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const neoBrutalStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 硬核贴纸 · 新粗野主义黑框硬阴影风 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    letter-spacing: 0.03em;
+    color: #18181b;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #18181b;
+    text-align: left;
+    line-height: 1.45;
+    margin: 20px 0 22px;
+    padding: 14px 16px;
+    background: #fef08a;
+    border: 2px solid #18181b;
+    border-radius: 10px;
+    box-shadow: 4px 4px 0 #18181b;
+}
+#dazhao h2 {
+    font-size: 17px;
+    font-weight: 800;
+    color: #18181b;
+    margin: 30px 0 16px;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #18181b;
+    margin: 20px 0 10px;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #3f3f46;
+    margin: 16px 0 8px;
+}
+#dazhao p {
+    margin: 0 0 15px;
+    text-align: justify;
+    color: #27272a;
+}
+#dazhao strong {
+    color: #18181b;
+    font-weight: 800;
+    background: #fef08a;
+    padding: 1px 4px;
+    border-radius: 3px;
+}
+#dazhao em {
+    color: #18181b;
+    font-style: italic;
+}
+#dazhao blockquote {
+    margin: 20px 0;
+    padding: 14px 16px;
+    background: #f4f4f5;
+    border: 1.5px solid #18181b;
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 #18181b;
+    color: #18181b;
+    font-size: 14px;
+    line-height: 1.78;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #18181b;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #27272a;
+}
+#dazhao li {
+    margin-bottom: 8px;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 20px auto;
+    border-radius: 10px;
+    border: 1.5px solid #18181b;
+    box-shadow: 4px 4px 0 #18181b;
+}
+#dazhao hr {
+    border: none;
+    border-top: 2px dashed #18181b;
+    margin: 26px 0;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+    border: 1.5px solid #18181b;
+}
+#dazhao th {
+    background: #fef08a;
+    color: #18181b;
+    font-weight: 800;
+    padding: 9px 10px;
+    border: 1.5px solid #18181b;
+    text-align: left;
+}
+#dazhao td {
+    padding: 8px 10px;
+    border: 1px solid #18181b;
+    color: #27272a;
+}
+#dazhao a {
+    color: #18181b;
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 2px solid #eab308;
+}
+#dazhao code {
+    background: #e0f2fe;
+    color: #18181b;
+    border: 1px solid #18181b;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+#dazhao pre {
+    background: #18181b;
+    color: #f4f4f5;
+    border-radius: 8px;
+    padding: 14px;
+    overflow-x: auto;
+    margin: 16px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #f4f4f5;
+}
+#dazhao .footnote {
+    color: #18181b;
+    font-weight: 700;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #52525b;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const auroraGlassStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 弥散极光 · 蓝紫极光渐变科技风 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.88;
+    letter-spacing: 0.04em;
+    color: #334155;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 21px;
+    font-weight: 700;
+    color: #312e81;
+    text-align: center;
+    line-height: 1.48;
+    margin: 22px 0 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #e0e7ff;
+}
+#dazhao h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #312e81;
+    margin: 32px 0 16px;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #4f46e5;
+    margin: 20px 0 10px;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #6366f1;
+    margin: 16px 0 8px;
+}
+#dazhao p {
+    margin: 0 0 15px;
+    text-align: justify;
+    color: #334155;
+}
+#dazhao strong {
+    color: #4f46e5;
+    font-weight: 700;
+}
+#dazhao em {
+    color: #7c3aed;
+    font-style: italic;
+}
+#dazhao blockquote {
+    margin: 18px 0;
+    padding: 15px 18px;
+    background: linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%);
+    border-left: 3.5px solid #6366f1;
+    border-radius: 10px;
+    color: #4338ca;
+    font-size: 14px;
+    line-height: 1.8;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #4338ca;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #334155;
+}
+#dazhao li {
+    margin-bottom: 8px;
+    line-height: 1.8;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 20px auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12);
+}
+#dazhao hr {
+    border: none;
+    height: 2px;
+    background: linear-gradient(to right, transparent, #a5b4fc, #d8b4fe, transparent);
+    margin: 28px 0;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #eef2ff;
+    color: #312e81;
+    font-weight: 700;
+    padding: 9px 10px;
+    border: 1px solid #c7d2fe;
+    text-align: left;
+}
+#dazhao td {
+    padding: 8px 10px;
+    border: 1px solid #e0e7ff;
+    color: #334155;
+}
+#dazhao a {
+    color: #4f46e5;
+    text-decoration: none;
+    border-bottom: 1px solid #a5b4fc;
+}
+#dazhao code {
+    background: #eef2ff;
+    color: #4f46e5;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #1e1b4b;
+    color: #e0e7ff;
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 18px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #e0e7ff;
+}
+#dazhao .footnote {
+    color: #6366f1;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #64748b;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const galleryMonoStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 极简画廊 · 瑞士期刊黑白灰质感主题 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.92;
+    letter-spacing: 0.04em;
+    color: #3f3f46;
+    background-color: #ffffff;
+    counter-reset: section-num;
+}
+#dazhao h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111111;
+    text-align: left;
+    line-height: 1.45;
+    margin: 20px 0 22px;
+    padding: 18px 0 16px;
+    border-top: 1px solid #e4e4e7;
+    border-bottom: 1px solid #f0f0f2;
+    letter-spacing: -0.01em;
+}
+#dazhao h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111111;
+    text-align: left;
+    line-height: 1.45;
+    margin: 36px 0 16px;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid #e4e4e7;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #18181b;
+    margin: 22px 0 10px;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #52525b;
+    margin: 16px 0 8px;
+}
+#dazhao p {
+    margin: 0 0 18px;
+    text-align: justify;
+    color: #3f3f46;
+}
+/* 标志性设计：深黑粗体 + 利落黑底细下划线 */
+#dazhao strong {
+    color: #111111;
+    font-weight: 700;
+    border-bottom: 1.5px solid #18181b;
+    padding-bottom: 2px;
+}
+#dazhao em {
+    color: #52525b;
+    font-style: italic;
+}
+#dazhao blockquote {
+    margin: 22px 0;
+    padding: 14px 18px;
+    background: #fafafa;
+    border-left: 2px solid #18181b;
+    color: #52525b;
+    font-size: 14px;
+    line-height: 1.85;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #52525b;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 20px;
+    margin: 12px 0 18px;
+    color: #3f3f46;
+}
+#dazhao li {
+    margin-bottom: 8px;
+    line-height: 1.85;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 22px auto;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #e4e4e7;
+    margin: 30px 0;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #fafafa;
+    color: #111111;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-top: 1.5px solid #18181b;
+    border-bottom: 1px solid #d4d4d8;
+    text-align: left;
+}
+#dazhao td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #ececee;
+    color: #3f3f46;
+}
+#dazhao a {
+    color: #111111;
+    text-decoration: none;
+    border-bottom: 1px solid #a1a1aa;
+}
+#dazhao code {
+    background: #f4f4f5;
+    color: #18181b;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #fafafa;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 18px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #27272a;
+}
+#dazhao .footnote {
+    color: #52525b;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #71717a;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const medicalProStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 三甲医典 · 权威医疗科普风 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    letter-spacing: 0.04em;
+    color: #27272a;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e3a8a;
+    text-align: center;
+    line-height: 1.45;
+    margin: 22px 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #dbeafe;
+}
+#dazhao h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1d4ed8;
+    margin: 28px 0 14px;
+    padding: 6px 12px;
+    background: #eff6ff;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 0 6px 6px 0;
+    line-height: 1.45;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #1e40af;
+    margin: 20px 0 10px;
+}
+#dazhao p {
+    margin: 0 0 14px;
+    text-align: justify;
+    color: #334155;
+}
+#dazhao strong {
+    color: #1d4ed8;
+    font-weight: 700;
+}
+#dazhao blockquote {
+    margin: 18px 0;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 6px;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.75;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #475569;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #334155;
+}
+#dazhao li {
+    margin-bottom: 8px;
+    line-height: 1.75;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 18px auto;
+    border-radius: 8px;
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 26px auto;
+    width: 60%;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-weight: 700;
+    padding: 9px 10px;
+    border: 1px solid #dbeafe;
+    text-align: left;
+}
+#dazhao td {
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+}
+#dazhao a {
+    color: #1d4ed8;
+    text-decoration: none;
+    border-bottom: 1px solid #93c5fd;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1e3a8a;
+    margin: 16px 0 8px;
+}
+#dazhao em {
+    color: #2563eb;
+    font-style: italic;
+}
+#dazhao code {
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 16px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #1e293b;
+}
+#dazhao .footnote {
+    color: #1d4ed8;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #64748b;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const editorialStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 杂志编辑部 · 深炭黑与墨青细线 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: 0.05em;
+    color: #27272a;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 21px;
+    font-weight: 700;
+    color: #18181b;
+    text-align: left;
+    line-height: 1.45;
+    margin: 24px 0 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e4e4e7;
+}
+#dazhao h2 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #18181b;
+    margin: 30px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #0f766e;
+    display: inline-block;
+    line-height: 1.4;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f766e;
+    margin: 22px 0 10px;
+}
+#dazhao p {
+    margin: 0 0 16px;
+    text-align: justify;
+    color: #3f3f46;
+}
+#dazhao strong {
+    color: #18181b;
+    font-weight: 700;
+    background: linear-gradient(to top, rgba(15, 118, 110, 0.14) 38%, transparent 38%);
+    padding: 0 2px;
+}
+#dazhao blockquote {
+    margin: 20px 0;
+    padding: 14px 18px;
+    background: #fafaf9;
+    border-left: 3px solid #18181b;
+    color: #52525b;
+    font-size: 14px;
+    line-height: 1.8;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #52525b;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #3f3f46;
+}
+#dazhao li {
+    margin-bottom: 8px;
+    line-height: 1.8;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 20px auto;
+    border-radius: 6px;
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #e4e4e7;
+    margin: 28px auto;
+    width: 48%;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #fafaf9;
+    color: #18181b;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-bottom: 2px solid #18181b;
+    text-align: left;
+}
+#dazhao td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #e4e4e7;
+    color: #3f3f46;
+}
+#dazhao a {
+    color: #0f766e;
+    text-decoration: none;
+    border-bottom: 1px solid #99f6e4;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #18181b;
+    margin: 16px 0 8px;
+}
+#dazhao em {
+    color: #0f766e;
+    font-style: italic;
+}
+#dazhao code {
+    background: #f4f4f2;
+    color: #18181b;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #fafaf9;
+    border: 1px solid #e4e4e7;
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 16px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #27272a;
+}
+#dazhao .footnote {
+    color: #0f766e;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #71717a;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const warmCareStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 暖阳关怀 · 奶油暖杏与温柔排版 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.88;
+    letter-spacing: 0.04em;
+    color: #3f3630;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #9a3412;
+    text-align: center;
+    line-height: 1.45;
+    margin: 22px 0 18px;
+}
+#dazhao h2 {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #d97706;
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 99px;
+    margin: 26px 0 14px;
+    line-height: 1.5;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #b45309;
+    margin: 20px 0 10px;
+}
+#dazhao p {
+    margin: 0 0 15px;
+    text-align: justify;
+    color: #44403c;
+}
+#dazhao strong {
+    color: #c2410c;
+    font-weight: 700;
+}
+#dazhao blockquote {
+    margin: 18px 0;
+    padding: 14px 16px;
+    background: #fffbeb;
+    border-left: 3.5px solid #f59e0b;
+    border-radius: 8px;
+    color: #78350f;
+    font-size: 14px;
+    line-height: 1.8;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #78350f;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #44403c;
+}
+#dazhao li {
+    margin-bottom: 8px;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 18px auto;
+    border-radius: 12px;
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px dashed #fed7aa;
+    margin: 24px auto;
+    width: 65%;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #fff7ed;
+    color: #9a3412;
+    font-weight: 700;
+    padding: 9px 10px;
+    border: 1px solid #fed7aa;
+}
+#dazhao td {
+    padding: 8px 10px;
+    border: 1px solid #ffedd5;
+    color: #44403c;
+}
+#dazhao a {
+    color: #c2410c;
+    text-decoration: none;
+    border-bottom: 1px solid #fdba74;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #9a3412;
+    margin: 16px 0 8px;
+}
+#dazhao em {
+    color: #b45309;
+    font-style: italic;
+}
+#dazhao code {
+    background: #fff7ed;
+    color: #c2410c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #fffbeb;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 16px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #78350f;
+}
+#dazhao .footnote {
+    color: #c2410c;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #78716c;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
+    const bambooZenStyle = Object.freeze(
+        Object.defineProperty(
+            {
+                __proto__: null,
+                default: `/* 青竹雅韵 · 黛青竹绿与舒朗留白 */
+#dazhao {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: 0.05em;
+    color: #2c3531;
+    background-color: #ffffff;
+}
+#dazhao h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1b4332;
+    text-align: center;
+    line-height: 1.5;
+    margin: 24px 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #d8f3dc;
+}
+#dazhao h2 {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #1b4332;
+    margin: 28px 0 14px;
+    padding-left: 12px;
+    border-left: 3.5px solid #2d6a4f;
+    line-height: 1.45;
+}
+#dazhao h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #2d6a4f;
+    margin: 20px 0 10px;
+}
+#dazhao p {
+    margin: 0 0 15px;
+    text-align: justify;
+    color: #374151;
+}
+#dazhao strong {
+    color: #1b4332;
+    font-weight: 700;
+}
+#dazhao blockquote {
+    margin: 18px 0;
+    padding: 14px 16px;
+    background: #f4faf6;
+    border-left: 3px solid #40916c;
+    border-radius: 6px;
+    color: #2d6a4f;
+    font-size: 14px;
+    line-height: 1.8;
+}
+#dazhao blockquote p {
+    margin: 0;
+    color: #2d6a4f;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #374151;
+}
+#dazhao li {
+    margin-bottom: 8px;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 18px auto;
+    border-radius: 8px;
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #d8f3dc;
+    margin: 26px auto;
+    width: 55%;
+}
+#dazhao table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13.5px;
+}
+#dazhao th {
+    background: #f4faf6;
+    color: #1b4332;
+    font-weight: 700;
+    padding: 9px 10px;
+    border: 1px solid #d8f3dc;
+}
+#dazhao td {
+    padding: 8px 10px;
+    border: 1px solid #e5e7eb;
+    color: #374151;
+}
+#dazhao a {
+    color: #2d6a4f;
+    text-decoration: none;
+    border-bottom: 1px solid #95d5b2;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1b4332;
+    margin: 16px 0 8px;
+}
+#dazhao em {
+    color: #2d6a4f;
+    font-style: italic;
+}
+#dazhao code {
+    background: #f4faf6;
+    color: #1b4332;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #f4faf6;
+    border: 1px solid #d8f3dc;
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 16px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #1b4332;
+}
+#dazhao .footnote {
+    color: #2d6a4f;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #6b7280;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
+            },
+            Symbol.toStringTag,
+            { value: 'Module' }
+        )
+    );
+
     const xhsStyle = Object.freeze(
         Object.defineProperty(
             {
@@ -550,10 +1888,18 @@ var DazhaoStyles = (function (e) {
 #dazhao img {
     display: block;
     max-width: 100%;
+    height: auto;
     margin: 24px auto;
     border-radius: 8px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
     border: 1px solid #e5e7eb;
+}
+
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--dazhao-secondary);
+    margin: 16px 0 8px;
 }
 
 /* 链接 */
@@ -777,203 +2123,158 @@ var DazhaoStyles = (function (e) {
         Object.defineProperty(
             {
                 __proto__: null,
-                default: `/* 
- * 岐黄国医 / 中医典雅国风主题 CSS
- * 古典朱砂红 (#8c2420) + 艾草苍翠绿 (#2d5740) + 宣纸米白 (#fcf8f2)
- */
-
-:root {
-    --tcm-primary: #8c2420;      /* 朱砂红 */
-    --tcm-secondary: #2d5740;    /* 艾草绿 / 苍翠 */
-    --tcm-accent: #b3783a;       /* 沉香金 / 琥珀 */
-    --tcm-bg-paper: #fcf8f2;     /* 宣纸米白背景 */
-    --tcm-text: #2c2825;         /* 焦茶墨色文字 */
-    --tcm-border: #e6dcce;       /* 典雅云宣线 */
-}
-
+                default: `/* 岐黄中医 · 现代新中式国医美学（沉香赭红 + 宣纸米 + 焦茶墨） */
 #dazhao {
-    font-family: "Noto Serif SC", "Source Han Serif SC", "FZKai-Z03S", "Kaiti SC", "STKaiti", "Microsoft YaHei", serif;
-    color: var(--tcm-text);
-    line-height: 1.85;
-    font-size: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: 0.05em;
+    color: #332e2a;
     background-color: #ffffff;
-    padding: 10px;
 }
-
-/* 基础段落 */
-#dazhao p {
-    margin: 1.4em 0;
-    text-align: justify;
-    line-height: 1.85;
-    color: #2c2825;
-    letter-spacing: 0.6px;
-}
-
-/* 标题样式 */
 #dazhao h1 {
-    font-size: 24px;
-    font-weight: 700;
-    text-align: center;
-    color: var(--tcm-primary);
-    margin: 1.8em 0 1.2em;
-    padding-bottom: 10px;
-    border-bottom: 2px solid var(--tcm-primary);
-    position: relative;
-}
-
-#dazhao h1::after {
-    content: "❖";
-    position: absolute;
-    bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #fff;
-    padding: 0 8px;
-    color: var(--tcm-primary);
-    font-size: 12px;
-}
-
-#dazhao h2 {
     font-size: 20px;
     font-weight: 700;
-    color: var(--tcm-primary);
-    margin: 1.6em 0 1em;
-    padding: 8px 16px;
-    background: #fdf6ec;
-    border-left: 5px solid var(--tcm-primary);
-    border-radius: 4px 12px 12px 4px;
-    box-shadow: inset 0 0 0 1px var(--tcm-border);
+    text-align: center;
+    color: #7c2d12;
+    line-height: 1.5;
+    margin: 22px 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e7dfd5;
 }
-
+#dazhao h2 {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #7c2d12;
+    margin: 28px 0 14px;
+    padding: 5px 12px;
+    background: #faf6f0;
+    border-left: 3px solid #9a3412;
+    border-radius: 0 6px 6px 0;
+    line-height: 1.5;
+}
 #dazhao h3 {
-    font-size: 17px;
+    font-size: 15.5px;
     font-weight: 700;
-    color: var(--tcm-secondary);
-    margin: 1.4em 0 0.8em;
-    padding-left: 10px;
-    border-left: 3px solid var(--tcm-secondary);
+    color: #4d6b53;
+    margin: 20px 0 10px;
 }
-
-/* 文本强调 */
+#dazhao p {
+    margin: 0 0 15px;
+    text-align: justify;
+    color: #3a342f;
+}
 #dazhao strong {
-    color: var(--tcm-primary);
+    color: #7c2d12;
     font-weight: 700;
-    background: linear-gradient(180deg, transparent 65%, #f7e8d3 65%);
-    padding: 0 2px;
 }
-
 #dazhao em {
-    color: var(--tcm-secondary);
+    color: #4d6b53;
     font-style: normal;
     font-weight: 600;
 }
-
-/* 引用块 (宣纸底纹线框) */
 #dazhao blockquote {
-    margin: 1.5em 0;
-    padding: 16px 20px;
-    background: var(--tcm-bg-paper);
-    border: 1px dashed var(--tcm-border);
-    border-left: 4px solid var(--tcm-primary);
+    margin: 18px 0;
+    padding: 14px 16px;
+    background: #faf6f0;
+    border-left: 3px solid #b45309;
     border-radius: 6px;
-    color: #4a423a;
-    font-size: 15px;
-    line-height: 1.75;
-}
-
-#dazhao blockquote p {
-    margin: 0.5em 0;
-    color: #4a423a;
-}
-
-/* 列表 */
-#dazhao ul {
-    margin: 1.2em 0;
-    padding-left: 24px;
-}
-
-#dazhao ul li {
-    margin: 0.6em 0;
-    color: #2c2825;
-}
-
-#dazhao ul li::marker {
-    color: var(--tcm-primary);
-}
-
-#dazhao ol {
-    margin: 1.2em 0;
-    padding-left: 24px;
-}
-
-#dazhao ol li {
-    margin: 0.6em 0;
-    color: #2c2825;
-}
-
-#dazhao ol li::marker {
-    color: var(--tcm-secondary);
-    font-weight: 700;
-}
-
-/* 行内代码 / 药方注解块 */
-#dazhao code {
-    font-family: var(--font-family);
-    background: #f7efe2;
-    color: var(--tcm-primary);
-    padding: 3px 8px;
-    border-radius: 4px;
+    color: #574e46;
     font-size: 14px;
-    border: 1px solid #ebdcc8;
+    line-height: 1.8;
 }
-
-/* 表格样式 (古风药典格) */
+#dazhao blockquote p {
+    margin: 0;
+    color: #574e46;
+}
+#dazhao ul, #dazhao ol {
+    padding-left: 22px;
+    margin: 12px 0 16px;
+    color: #3a342f;
+}
+#dazhao li {
+    margin-bottom: 8px;
+    line-height: 1.8;
+}
+#dazhao img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 18px auto;
+    border-radius: 8px;
+}
+#dazhao hr {
+    border: none;
+    border-top: 1px solid #e7dfd5;
+    margin: 26px auto;
+    width: 55%;
+}
 #dazhao table {
     width: 100%;
     border-collapse: collapse;
-    margin: 1.5em 0;
-    font-size: 14px;
-    background: #fff;
+    margin: 18px 0;
+    font-size: 13.5px;
 }
-
 #dazhao table th {
-    background: #f5ece0;
-    color: var(--tcm-primary);
+    background: #faf6f0;
+    color: #7c2d12;
     font-weight: 700;
-    padding: 10px 14px;
-    border: 1px solid var(--tcm-border);
-    text-align: center;
+    padding: 9px 10px;
+    border: 1px solid #e7dfd5;
+    text-align: left;
 }
-
 #dazhao table td {
-    padding: 10px 14px;
-    border: 1px solid var(--tcm-border);
-    color: #2c2825;
-    text-align: center;
+    padding: 8px 10px;
+    border: 1px solid #efe9e1;
+    color: #3a342f;
 }
-
-#dazhao table tr:nth-child(even) {
-    background: #fdfaf5;
+#dazhao a {
+    color: #9a3412;
+    text-decoration: none;
+    border-bottom: 1px solid #fed7aa;
 }
-
-/* 图片遮罩与边框 */
-#dazhao img {
-    max-width: 100%;
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #7c2d12;
+    margin: 16px 0 8px;
+}
+#dazhao code {
+    background: #faf6f0;
+    color: #7c2d12;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: #faf6f0;
+    border: 1px solid #e7dfd5;
     border-radius: 8px;
-    box-shadow: 0 4px 15px rgba(140, 36, 32, 0.08);
-    border: 1px solid #eee5d8;
-    margin: 1.5em auto;
-    display: block;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 16px 0;
 }
-
-#dazhao figcaption {
-    text-align: center;
-    font-size: 13px;
-    color: #8c7e70;
-    margin-top: -0.8em;
-    margin-bottom: 1.5em;
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: #3a342f;
 }
-`
+#dazhao .footnote {
+    color: #9a3412;
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #78716c;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
+}`
             },
             Symbol.toStringTag,
             { value: 'Module' }
@@ -1004,6 +2305,11 @@ var DazhaoStyles = (function (e) {
     font-size: 16px;
     background-color: #ffffff;
     padding: 10px;
+    word-wrap: break-word;
+}
+
+#dazhao * {
+    box-sizing: border-box;
 }
 
 /* 一级标题：温馨玫瑰卡片 */
@@ -1129,11 +2435,72 @@ var DazhaoStyles = (function (e) {
     background-color: var(--gyn-bg-paper);
 }
 
+/* 图片：自适应宽度、圆角柔粉边框 */
+#dazhao img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(184, 91, 116, 0.1);
+    border: 1px solid var(--gyn-border);
+    margin: 1.4em auto;
+    display: block;
+}
+
+#dazhao figcaption {
+    text-align: center;
+    font-size: 13px;
+    color: #9b7a83;
+    margin-top: -0.8em;
+    margin-bottom: 1.4em;
+}
+
 /* 代码块与分割线 */
 #dazhao hr {
     border: none;
     border-top: 1px solid var(--gyn-border);
     margin: 30px 0;
+}
+#dazhao h4 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--gyn-primary);
+    margin: 16px 0 8px;
+}
+#dazhao code {
+    background: var(--gyn-bg-soft);
+    color: var(--gyn-primary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13.5px;
+}
+#dazhao pre {
+    background: var(--gyn-bg-soft);
+    border: 1px solid var(--gyn-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 16px 0;
+}
+#dazhao pre code {
+    background: transparent;
+    padding: 0;
+    color: var(--gyn-text);
+}
+#dazhao .footnote {
+    color: var(--gyn-primary);
+}
+#dazhao #footnotes p {
+    display: flex;
+    margin: 4px 0;
+    font-size: 12.5px;
+    color: #8c6a73;
+}
+#dazhao .footnote-num {
+    width: 10%;
+}
+#dazhao .footnote-txt {
+    width: 90%;
+    word-break: break-all;
 }
 `
             },
@@ -1312,6 +2679,14 @@ var DazhaoStyles = (function (e) {
     word-wrap: break-word;
     color: #0069c2;
 }
+#dazhao strong {
+    font-weight: 700;
+    color: #18181b;
+}
+#dazhao em {
+    font-style: italic;
+    color: #52525b;
+}
 /* 原始链接旁脚注上标 */
 #dazhao .footnote {
     color: #0069c2;
@@ -1458,6 +2833,14 @@ var DazhaoStyles = (function (e) {
 #dazhao a {
     word-wrap: break-word;
     color: #0069c2;
+}
+#dazhao strong {
+    font-weight: 700;
+    color: #18181b;
+}
+#dazhao em {
+    font-style: italic;
+    color: #52525b;
 }
 /* 脚注 */
 #dazhao #footnotes ul {
@@ -3296,6 +4679,14 @@ h6 {
     word-wrap: break-word;
     color: #0069c2;
 }
+#dazhao strong {
+    font-weight: 700;
+    color: #18181b;
+}
+#dazhao em {
+    font-style: italic;
+    color: #52525b;
+}
 /* 脚注 */
 #dazhao #footnotes ul {
     font-size: 0.9em;
@@ -3434,6 +4825,14 @@ h6 {
 #dazhao a {
     word-wrap: break-word;
     color: #0069c2;
+}
+#dazhao strong {
+    font-weight: 700;
+    color: #18181b;
+}
+#dazhao em {
+    font-style: italic;
+    color: #52525b;
 }
 /* 脚注 */
 #dazhao #footnotes ul {

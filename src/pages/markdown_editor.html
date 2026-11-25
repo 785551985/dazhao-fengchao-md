@@ -15,6 +15,52 @@
     <script src="../js/utils.js"></script>
     <script src="../js/uploader.js"></script>
     <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #ffffff;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .CodeMirror {
+            height: 100vh !important;
+            padding: 20px 26px !important;
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Segoe UI', sans-serif !important;
+            font-size: 15px !important;
+            line-height: 1.85 !important;
+            color: #18181b !important;
+            background: #ffffff !important;
+        }
+
+        .CodeMirror-vscrollbar::-webkit-scrollbar,
+        .CodeMirror-hscrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .CodeMirror-vscrollbar::-webkit-scrollbar-track,
+        .CodeMirror-hscrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
+        .CodeMirror-hscrollbar::-webkit-scrollbar-thumb {
+            background: rgba(24, 24, 27, 0.14);
+            border-radius: 99px;
+        }
+
+        .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover,
+        .CodeMirror-hscrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(24, 24, 27, 0.28);
+        }
+
+        .CodeMirror-activeline-background {
+            background: #fafaf9 !important;
+        }
+
         /* 遮罩层 */
         .overlay {
             position: fixed;
@@ -22,7 +68,8 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(24, 24, 27, 0.32);
+            backdrop-filter: blur(2px);
             display: none;
             justify-content: center;
             align-items: center;
@@ -31,12 +78,12 @@
 
         /* 旋转加载动画 */
         .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #007bff;
+            border: 3px solid #e4e4e7;
+            border-top: 3px solid #18181b;
             border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
+            width: 34px;
+            height: 34px;
+            animation: spin 0.9s linear infinite;
         }
 
         @keyframes spin {
@@ -47,6 +94,105 @@
             100% {
                 transform: rotate(360deg);
             }
+        }
+
+        /* 选中文本局部 AI 改写浮条 */
+        .inline-ai-toolbar {
+            position: fixed;
+            display: none;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 6px;
+            background: rgba(24, 24, 27, 0.94);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+            z-index: 1200;
+            user-select: none;
+        }
+
+        .inline-ai-btn {
+            border: none;
+            background: transparent;
+            color: #f4f4f5;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .inline-ai-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+        }
+
+        .inline-ai-btn:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .inline-ai-sep {
+            width: 1px;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.16);
+            margin: 0 2px;
+        }
+
+        .inline-ai-status {
+            color: #a1a1aa;
+            font-size: 11.5px;
+            padding: 0 8px;
+            display: none;
+            white-space: nowrap;
+        }
+
+        .inline-ai-custom-wrap {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 2px 2px 6px;
+        }
+
+        .inline-ai-custom-input {
+            width: 220px;
+            height: 26px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 12px;
+            padding: 0 8px;
+            outline: none;
+        }
+
+        .inline-ai-custom-input::placeholder {
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        .inline-ai-custom-input:focus {
+            border-color: rgba(255, 255, 255, 0.45);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .inline-ai-submit {
+            border: none;
+            background: #ffffff;
+            color: #18181b;
+            font-size: 11.5px;
+            font-weight: 600;
+            height: 26px;
+            padding: 0 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .inline-ai-submit:hover {
+            background: #e4e4e7;
         }
     </style>
 </head>
@@ -208,10 +354,176 @@
 
         window.addEventListener('message', (event) => {
             if (event.data) {
-                if (event.data.type === 'onUpdate') {
-                    setContent(event.data.value || event.data.content);
+                if (event.data.type === 'onUpdate' || event.data.type === 'setContent') {
+                    setContent(event.data.value !== undefined ? event.data.value : event.data.content);
+                } else if (event.data.type === 'replaceSelection') {
+                    if (event.data.value !== undefined) {
+                        if (_pendingRange && typeof editor.replaceRange === 'function') {
+                            editor.replaceRange(event.data.value, _pendingRange.from, _pendingRange.to);
+                        } else {
+                            replaceSelection(event.data.value);
+                        }
+                    }
+                    hideInlineAiToolbar();
+                } else if (event.data.type === 'insertAtCursor') {
+                    if (event.data.value !== undefined) {
+                        editor.replaceSelection(event.data.value);
+                        if (typeof editor.focus === 'function') editor.focus();
+                    }
+                } else if (event.data.type === 'inlineAiRewriteDone') {
+                    resetInlineAiToolbarState();
+                    if (!event.data.keepOpen) {
+                        hideInlineAiToolbar();
+                    }
                 }
             }
+        });
+
+        // 选中文本局部 AI 改写浮条逻辑（已融合自定义指令微调）
+        let _inlineAiBusy = false;
+        let _inlineAiCustomOpen = false;
+        let _inlineAiShowTimer = null;
+        let _pendingSelection = '';
+        let _pendingRange = null;
+
+        function getInlineToolbar() {
+            return document.getElementById('inline-ai-toolbar');
+        }
+
+        function hideInlineAiToolbar() {
+            const bar = getInlineToolbar();
+            if (bar) bar.style.display = 'none';
+            _inlineAiBusy = false;
+            _inlineAiCustomOpen = false;
+            _pendingSelection = '';
+            _pendingRange = null;
+            resetInlineAiToolbarState();
+        }
+
+        function resetInlineAiToolbarState() {
+            _inlineAiBusy = false;
+            const bar = getInlineToolbar();
+            if (!bar) return;
+            const actionsWrap = document.getElementById('inline-ai-actions');
+            const customWrap = document.getElementById('inline-ai-custom-wrap');
+            const status = document.getElementById('inline-ai-status');
+            if (actionsWrap) actionsWrap.style.display = 'flex';
+            if (customWrap) customWrap.style.display = 'none';
+            if (status) status.style.display = 'none';
+            bar.querySelectorAll('.inline-ai-btn').forEach((b) => {
+                b.disabled = false;
+            });
+        }
+
+        function positionInlineAiToolbar() {
+            const bar = getInlineToolbar();
+            if (!bar || _inlineAiBusy || _inlineAiCustomOpen) return;
+            const sel = typeof editor.getSelection === 'function' ? editor.getSelection() : '';
+            if (!sel || sel.trim().length < 4) {
+                bar.style.display = 'none';
+                return;
+            }
+            try {
+                const from = editor.getCursor('from');
+                const to = editor.getCursor('to');
+                const coords = editor.cursorCoords(from, 'window');
+                const endCoords = editor.cursorCoords(to, 'window');
+                resetInlineAiToolbarState();
+                bar.style.display = 'flex';
+                const barW = bar.offsetWidth || 350;
+                const barH = bar.offsetHeight || 36;
+                const anchorLeft = Math.min(coords.left, endCoords.left);
+                const left = Math.max(10, Math.min(window.innerWidth - barW - 10, anchorLeft));
+                let top = coords.top - barH - 8;
+                if (top < 8) {
+                    top = Math.min(window.innerHeight - barH - 8, endCoords.bottom + 8);
+                }
+                bar.style.left = `${left}px`;
+                bar.style.top = `${top}px`;
+            } catch (e) {
+                bar.style.display = 'none';
+            }
+        }
+
+        function openInlineCustomInput() {
+            const sel = typeof editor.getSelection === 'function' ? editor.getSelection() : '';
+            if (!sel || !sel.trim()) {
+                hideInlineAiToolbar();
+                return;
+            }
+            _pendingSelection = sel;
+            _pendingRange = {
+                from: editor.getCursor('from'),
+                to: editor.getCursor('to')
+            };
+            _inlineAiCustomOpen = true;
+            const actionsWrap = document.getElementById('inline-ai-actions');
+            const customWrap = document.getElementById('inline-ai-custom-wrap');
+            const input = document.getElementById('inline-ai-custom-input');
+            if (actionsWrap) actionsWrap.style.display = 'none';
+            if (customWrap) customWrap.style.display = 'flex';
+            if (input) {
+                input.value = '';
+                setTimeout(() => input.focus(), 10);
+            }
+        }
+
+        function submitInlineCustomRewrite() {
+            const input = document.getElementById('inline-ai-custom-input');
+            const instruction = input ? input.value.trim() : '';
+            if (!instruction) return;
+            triggerInlineAiRewrite('custom', instruction);
+        }
+
+        function triggerInlineAiRewrite(action, customInstruction = '') {
+            if (_inlineAiBusy) return;
+            const sel = _pendingSelection || (typeof editor.getSelection === 'function' ? editor.getSelection() : '');
+            if (!sel || !sel.trim()) {
+                hideInlineAiToolbar();
+                return;
+            }
+            if (!_pendingRange && typeof editor.getCursor === 'function') {
+                _pendingRange = {
+                    from: editor.getCursor('from'),
+                    to: editor.getCursor('to')
+                };
+            }
+            _inlineAiBusy = true;
+            const actionsWrap = document.getElementById('inline-ai-actions');
+            const customWrap = document.getElementById('inline-ai-custom-wrap');
+            const status = document.getElementById('inline-ai-status');
+            if (actionsWrap) actionsWrap.style.display = 'none';
+            if (customWrap) customWrap.style.display = 'none';
+            if (status) {
+                status.textContent = 'AI 正在改写选段...';
+                status.style.display = 'inline-block';
+            }
+            window.parent.postMessage({
+                type: 'inlineAiRewrite',
+                action,
+                customInstruction,
+                selection: sel,
+                fullContent: getContent()
+            }, '*');
+        }
+
+        if (typeof editor.on === 'function') {
+            editor.on('cursorActivity', () => {
+                clearTimeout(_inlineAiShowTimer);
+                _inlineAiShowTimer = setTimeout(positionInlineAiToolbar, 180);
+            });
+            editor.on('scroll', () => {
+                if (!_inlineAiBusy && !_inlineAiCustomOpen) hideInlineAiToolbar();
+            });
+        }
+        document.addEventListener('mousedown', (e) => {
+            const bar = getInlineToolbar();
+            if (_inlineAiCustomOpen && bar && !bar.contains(e.target)) {
+                hideInlineAiToolbar();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') hideInlineAiToolbar();
         });
 
         // 确保editor已初始化后发送ready消息
@@ -377,6 +689,26 @@
             }
         }
     </script>
+    <div class="inline-ai-toolbar" id="inline-ai-toolbar">
+        <div id="inline-ai-actions" style="display:flex;align-items:center;gap:4px;" onmousedown="event.preventDefault();">
+            <button type="button" class="inline-ai-btn" onclick="triggerInlineAiRewrite('accessible')">更通俗</button>
+            <div class="inline-ai-sep"></div>
+            <button type="button" class="inline-ai-btn" onclick="triggerInlineAiRewrite('professional')">更专业</button>
+            <div class="inline-ai-sep"></div>
+            <button type="button" class="inline-ai-btn" onclick="triggerInlineAiRewrite('expand')">扩写细节</button>
+            <div class="inline-ai-sep"></div>
+            <button type="button" class="inline-ai-btn" onclick="triggerInlineAiRewrite('concise')">精简字数</button>
+            <div class="inline-ai-sep"></div>
+            <button type="button" class="inline-ai-btn" onclick="openInlineCustomInput()">自定义…</button>
+        </div>
+        <div class="inline-ai-custom-wrap" id="inline-ai-custom-wrap">
+            <input type="text" id="inline-ai-custom-input" class="inline-ai-custom-input"
+                placeholder="输入改写要求（如：转成表格/问答体）..."
+                onkeydown="if(event.key==='Enter'){event.preventDefault();submitInlineCustomRewrite();}else if(event.key==='Escape'){hideInlineAiToolbar();}" />
+            <button type="button" class="inline-ai-submit" onclick="submitInlineCustomRewrite()">改写</button>
+        </div>
+        <span class="inline-ai-status" id="inline-ai-status">AI 正在改写选段...</span>
+    </div>
     <div class="overlay" id="overlay">
         <div class="loader"></div>
         <div id="upload-status" style="color: white; margin-top: 20px; font-size: 14px; text-align: center">

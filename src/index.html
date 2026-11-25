@@ -6,15 +6,6 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="lib/micromodal/micromodal.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-        var _hmt = _hmt || [];
-        (function () {
-            var hm = document.createElement('script');
-            hm.src = 'https://hm.baidu.com/hm.js?aa3fe0b78d69350ebcf3a15bc5b43be6';
-            var s = document.getElementsByTagName('script')[0];
-            s.parentNode.insertBefore(hm, s);
-        })();
-    </script>
     <style>
         .modal__overlay {
             z-index: 1000;
@@ -74,7 +65,7 @@
                 <!-- Platform Selector -->
                 <div class="platform-selector"
                     style="-webkit-app-region: no-drag; display: flex; gap: 4px; margin-left: 20px">
-                    <button class="platform-btn" id="gzh-button" title="微信公众号">
+                    <button class="platform-btn active" id="gzh-button" title="微信公众号">
                         <img src="assets/icon/gzh.svg" alt="gzh" />
                     </button>
                     <button class="platform-btn" id="toutiao-button" title="今日头条">
@@ -83,21 +74,29 @@
                     <button class="platform-btn" id="zhihu-button" title="知乎">
                         <img src="assets/icon/zhihu.svg" alt="zhihu" />
                     </button>
-                    <button class="platform-btn" id="xhs-button" title="小红书">
-                        <img src="assets/icon/xhs.svg" width="20" height="20" />
-                    </button>
-                    <button class="platform-btn" id="juejin-button" title="掘金">
-                        <img src="assets/icon/juejin.svg" alt="juejin" />
-                    </button>
-                    <button class="platform-btn" id="medium-button" title="Medium">
-                        <img id="mediumicon" src="assets/icon/medium.svg" alt="medium" />
+                    <button class="platform-btn" id="xhs-button" title="贴图号（小红书 / 微信小绿书 / 抖音图文通用）">
+                        <img src="assets/icon/xiaolvshu.svg" width="18" height="18" alt="贴图号" />
                     </button>
                 </div>
+                <!-- 一稿多发：一键 AI 改写为当前平台文风（不点不消耗，支持一键还原原稿） -->
+                <button type="button" id="adaptPlatformBtn" class="topbar-adapt-btn" style="display:none;" onclick="adaptArticleToCurrentPlatform()" title="将公众号主稿一键改写为知乎或今日头条专属独立版本（不影响公众号原稿）">
+                    适配此平台
+                </button>
+                <button type="button" id="restoreOriginalBtn" class="topbar-adapt-btn topbar-restore-btn" onclick="restorePreAdaptMarkdown()" style="display:none;" title="还原改写前的原始文稿">
+                    还原原稿
+                </button>
             </div>
 
             <div data-tauri-drag-region class="titlebar-center" id="titlebar-spacer"></div>
 
             <div class="window-controls" style="align-items: center;">
+                <!-- 专注模式 / 分屏三段式切换 -->
+                <div class="layout-mode-switcher" id="layoutModeSwitcher" style="-webkit-app-region: no-drag;">
+                    <button type="button" class="layout-mode-btn" data-mode="editor" onclick="setEditorLayoutMode('editor')" title="仅编辑 (Ctrl+\)">编辑</button>
+                    <button type="button" class="layout-mode-btn active" data-mode="split" onclick="setEditorLayoutMode('split')" title="左右分屏">分屏</button>
+                    <button type="button" class="layout-mode-btn" data-mode="preview" onclick="setEditorLayoutMode('preview')" title="纯预览">预览</button>
+                </div>
+
                 <!-- 顶部机构/主体无缝切换器下拉菜单 (在三点菜单左侧，完美垂直居中) -->
                 <div id="topbar-profile-selector" style="position: relative; margin-right: 8px; display: inline-flex; align-items: center; height: 100%;">
                     <button id="topbar-profile-btn" type="button" onclick="toggleTopbarProfileDropdown(event)"
@@ -107,17 +106,19 @@
                             <path d="M3 4.5l3 3 3-3"/>
                         </svg>
                     </button>
-                    <div id="topbar-profile-dropdown" style="display: none; position: absolute; top: 32px; left: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); width: 210px; z-index: 99999; padding: 6px 0;">
-                        <div style="padding: 6px 12px 4px; font-size: 11px; font-weight: 600; color: #94a3b8; border-bottom: 1px solid #f1f5f9; text-transform: uppercase;">
+                    <div id="topbar-profile-dropdown" style="display: none; position: absolute; top: 32px; right: 0; background: #ffffff; border: 1px solid rgba(24, 24, 27, 0.09); border-radius: 12px; box-shadow: 0 12px 28px -6px rgba(24, 24, 27, 0.14); width: 216px; z-index: 99999; padding: 6px;">
+                        <div style="padding: 6px 10px 6px; font-size: 11px; font-weight: 600; color: #71717a; border-bottom: 1px solid rgba(24, 24, 27, 0.06); margin-bottom: 4px;">
                             切换当前归属主体
                         </div>
-                        <div id="topbar-profile-list" style="max-height: 220px; overflow-y: auto;">
+                        <div id="topbar-profile-list" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;">
                             <!-- 动态渲染主体列表 -->
                         </div>
-                        <div style="border-top: 1px solid #f1f5f9; padding: 6px 12px 2px;">
+                        <div style="border-top: 1px solid rgba(24, 24, 27, 0.06); margin-top: 4px; padding-top: 4px;">
                             <button type="button" onclick="openHospitalTemplateManagerFromTopbar()"
-                                style="width: 100%; text-align: center; background: none; border: none; font-size: 12px; color: #0891b2; font-weight: 600; cursor: pointer; padding: 4px 0;">
-                                管理机构与知识库...
+                                style="width: 100%; text-align: center; background: transparent; border: none; border-radius: 7px; font-size: 12px; color: #18181b; font-weight: 500; cursor: pointer; padding: 7px 8px; transition: background 0.15s;"
+                                onmouseover="this.style.background='#f4f4f2'"
+                                onmouseout="this.style.background='transparent'">
+                                管理机构与模板中心…
                             </button>
                         </div>
                     </div>
@@ -148,85 +149,212 @@
                 </button>
             </div>
         </div>
-        <div class="container">
+        <div class="container" id="mainContainer">
             <iframe src="pages/markdown_editor.html" id="leftFrame"></iframe>
+            <div id="splitResizer" class="split-resizer" title="拖拽调整宽度，双击恢复对半分屏"></div>
             <iframe src="pages/markdown_preview.html" id="rightFrame"></iframe>
+            <!-- 贴图号（小红书 / 微信小绿书 / 抖音图文）专属：上图下文分离发稿工作台 -->
+            <div id="cardFeedPreviewPane" class="card-feed-pane" style="display: none;">
+                <div class="cf-inner">
+                    <div class="cf-topbar">
+                        <div class="cf-platform-badge">
+                            <span id="cf-platform-name">小红书</span>
+                            <span class="cf-badge-sub" id="cf-draft-status">通用展示主稿 · 不影响公众号原稿</span>
+                        </div>
+                        <div class="cf-topbar-actions">
+                            <select id="cf-adapt-angle" class="cf-angle-select" title="选择贴图号爆款体裁">
+                                <option value="avoid" selected>避坑清单（高收藏）</option>
+                                <option value="empathy">情绪共鸣（高转发）</option>
+                                <option value="checklist">自测对照（高互动）</option>
+                                <option value="story">诊室见闻（高信任）</option>
+                                <option value="guide">实用攻略（高搜索）</option>
+                            </select>
+                            <button type="button" class="cf-btn cf-btn-ghost" id="cf-sync-base-btn" style="display:none;" onclick="syncCurrentPlatformFromBase()" title="用公众号主稿重新覆盖当前平台">同步主稿</button>
+                            <button type="button" class="cf-btn cf-btn-primary" onclick="adaptArticleToCurrentPlatform()">AI 适配此平台</button>
+                        </div>
+                    </div>
+
+                    <!-- 上半区：独立配图与 3:4 卡片组 -->
+                    <section class="cf-card">
+                        <div class="cf-section-head">
+                            <div>
+                                <div class="cf-section-title">独立配图组 <span class="cf-count" id="cf-img-count">0 张</span></div>
+                                <div class="cf-section-sub">图与文案完全独立 · 自动复用正文配图并合成 3:4 要点卡片（0 额外生图消耗）</div>
+                            </div>
+                            <div class="cf-head-right">
+                                <div class="cf-skin-pills" id="cf-skin-pills">
+                                    <button type="button" class="cf-pill active" onclick="setCardFeedSkin('apple-memo', this)">备忘录</button>
+                                    <button type="button" class="cf-pill" onclick="setCardFeedSkin('paper', this)">暖白手账</button>
+                                    <button type="button" class="cf-pill" onclick="setCardFeedSkin('medical', this)">三甲医典</button>
+                                    <button type="button" class="cf-pill" onclick="setCardFeedSkin('editorial', this)">杂志画报</button>
+                                    <button type="button" class="cf-pill" onclick="setCardFeedSkin('brutal', this)">多巴胺贴纸</button>
+                                    <button type="button" class="cf-pill" onclick="setCardFeedSkin('dark', this)">黑金杂志</button>
+                                    <button type="button" class="cf-pill" onclick="setCardFeedSkin('custom', this)">自定义</button>
+                                </div>
+                                <button type="button" class="cf-btn cf-btn-dark" id="cf-download-all-btn" onclick="downloadAllCardFeedImages()">一键保存全套图</button>
+                            </div>
+                        </div>
+                        <div class="cf-custom-bar">
+                            <div class="cf-custom-field">
+                                <label class="cf-toggle-label" title="勾选则在图片上展示顶部角标，取消则隐藏（保留文字）">
+                                    <input type="checkbox" id="cf-show-badge" checked onchange="onCardFeedMetaChange()" />
+                                    <span>顶部角标</span>
+                                </label>
+                                <input type="text" id="cf-badge-input" placeholder="如：健康科普 / 避坑指南" oninput="onCardFeedMetaChange()" />
+                            </div>
+                            <div class="cf-custom-field">
+                                <label class="cf-toggle-label" title="勾选则在图片上展示品牌署名，取消则隐藏（保留文字）">
+                                    <input type="checkbox" id="cf-show-org" checked onchange="onCardFeedMetaChange()" />
+                                    <span>品牌署名</span>
+                                </label>
+                                <input type="text" id="cf-org-input" placeholder="默认读取当前机构名" oninput="onCardFeedMetaChange()" />
+                            </div>
+                            <div class="cf-custom-field">
+                                <label class="cf-toggle-label" title="勾选则在图片底部展示引导语，取消则隐藏（保留文字）">
+                                    <input type="checkbox" id="cf-show-footer" checked onchange="onCardFeedMetaChange()" />
+                                    <span>底部引导</span>
+                                </label>
+                                <input type="text" id="cf-footer-input" placeholder="默认：左滑查看下一页 →" oninput="onCardFeedMetaChange()" />
+                            </div>
+                        </div>
+                        <div id="cf-custom-theme-panel" class="cf-custom-theme-panel" style="display: none;">
+                            <div class="cf-ct-row">
+                                <span class="cf-ct-label">品牌主色</span>
+                                <div class="cf-ct-swatches">
+                                    <button type="button" class="cf-swatch" style="background:linear-gradient(135deg,#ff4d8d,#fbbf24);" title="蜜桃气泡" onclick="setCardCustomColor('#ff4d8d')"></button>
+                                    <button type="button" class="cf-swatch" style="background:linear-gradient(135deg,#10b981,#38bdf8);" title="海盐薄荷" onclick="setCardCustomColor('#10b981')"></button>
+                                    <button type="button" class="cf-swatch" style="background:linear-gradient(135deg,#ff6b35,#facc15);" title="落日橘子" onclick="setCardCustomColor('#ff6b35')"></button>
+                                    <button type="button" class="cf-swatch" style="background:linear-gradient(135deg,#8b5cf6,#f472b6);" title="芋泥波波" onclick="setCardCustomColor('#8b5cf6')"></button>
+                                    <button type="button" class="cf-swatch" style="background:linear-gradient(135deg,#3b82f6,#2dd4bf);" title="晴空冰蓝" onclick="setCardCustomColor('#3b82f6')"></button>
+                                    <button type="button" class="cf-swatch" style="background:linear-gradient(135deg,#0f766e,#38bdf8);" title="清透医青" onclick="setCardCustomColor('#0f766e')"></button>
+                                    <input type="color" id="cf-custom-color" value="#ff4d8d" title="自由取色" oninput="setCardCustomColor(this.value)" />
+                                </div>
+                            </div>
+                            <div class="cf-ct-row" style="margin-top:8px;">
+                                <span class="cf-ct-label">版式骨架</span>
+                                <div class="cf-skin-pills" id="cf-custom-layout-pills">
+                                    <button type="button" class="cf-pill active" data-layout="dopamine" onclick="setCardCustomLayout('dopamine', this)">多巴胺撞色</button>
+                                    <button type="button" class="cf-pill" data-layout="dome" onclick="setCardCustomLayout('dome', this)">渐变穹顶</button>
+                                    <button type="button" class="cf-pill" data-layout="aurora" onclick="setCardCustomLayout('aurora', this)">弥散极光</button>
+                                    <button type="button" class="cf-pill" data-layout="magazine" onclick="setCardCustomLayout('magazine', this)">画报双框</button>
+                                    <button type="button" class="cf-pill" data-layout="sticker" onclick="setCardCustomLayout('sticker', this)">潮流贴纸</button>
+                                </div>
+                            </div>
+                            <div class="cf-ct-row" style="margin-top:8px;">
+                                <span class="cf-ct-label">装饰样式</span>
+                                <div class="cf-skin-pills" id="cf-custom-decor-pills">
+                                    <button type="button" class="cf-pill active" data-decor="none" onclick="setCardCustomDecor('none', this)">极简无饰</button>
+                                    <button type="button" class="cf-pill" data-decor="tape" onclick="setCardCustomDecor('tape', this)">和纸胶带</button>
+                                    <button type="button" class="cf-pill" data-decor="binder" onclick="setCardCustomDecor('binder', this)">活页笔记</button>
+                                    <button type="button" class="cf-pill" data-decor="window" onclick="setCardCustomDecor('window', this)">弹窗顶栏</button>
+                                    <button type="button" class="cf-pill" data-decor="stamp" onclick="setCardCustomDecor('stamp', this)">画报角线</button>
+                                </div>
+                            </div>
+                            <div class="cf-ct-row" style="margin-top:8px;">
+                                <span class="cf-ct-label">画面元素</span>
+                                <div class="cf-elem-checks" id="cf-custom-elements">
+                                    <label class="cf-toggle-label"><input type="checkbox" id="cf-el-stamp" checked onchange="onCardCustomElementsChange()" /><span>干货印章</span></label>
+                                    <label class="cf-toggle-label"><input type="checkbox" id="cf-el-wave" checked onchange="onCardCustomElementsChange()" /><span>荧光波浪</span></label>
+                                    <label class="cf-toggle-label"><input type="checkbox" id="cf-el-interact" checked onchange="onCardCustomElementsChange()" /><span>互动图标</span></label>
+                                    <label class="cf-toggle-label"><input type="checkbox" id="cf-el-stickers" onchange="onCardCustomElementsChange()" /><span>治愈贴纸</span></label>
+                                </div>
+                                <div class="cf-ct-bg-group">
+                                    <input type="file" id="cf-custom-bg-file" accept="image/*" style="display:none;" onchange="handleCardCustomBgUpload(event)" />
+                                    <button type="button" class="cf-mini-btn" onclick="document.getElementById('cf-custom-bg-file').click()">上传底图</button>
+                                    <label id="cf-bg-opacity-wrap" style="display:none;align-items:center;gap:4px;font-size:11px;color:#52525b;">
+                                        <span>可见度</span>
+                                        <input type="range" id="cf-bg-opacity" min="10" max="80" value="25" style="width:60px;accent-color:#18181b;cursor:pointer;" oninput="onCardCustomBgOpacityChange(this.value)" />
+                                        <span id="cf-bg-opacity-val">25%</span>
+                                    </label>
+                                    <button type="button" class="cf-mini-btn" id="cf-clear-bg-btn" style="display:none;color:#dc2626;" onclick="clearCardCustomBg()">清除底图</button>
+                                    <span id="cf-custom-bg-status" class="cf-ct-hint"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cf-gallery" id="cf-gallery">
+                            <div class="cf-empty">正在准备 3:4 贴图卡片组...</div>
+                        </div>
+                    </section>
+
+                    <!-- 下半区：独立纯文本发稿区（无 HTML 主题、无图片标签） -->
+                    <section class="cf-card">
+                        <div class="cf-section-head">
+                            <div>
+                                <div class="cf-section-title">独立纯文本发稿区</div>
+                                <div class="cf-section-sub">已自动去除图片链接与 Markdown 符号，直接粘贴到平台后台 0 乱码</div>
+                            </div>
+                            <div class="cf-head-right">
+                                <button type="button" class="cf-btn cf-btn-ghost" onclick="copyCardFeedTitle()">复制标题</button>
+                                <button type="button" class="cf-btn cf-btn-dark" onclick="copyCardFeedPureBody()">一键复制纯文案</button>
+                            </div>
+                        </div>
+                        <div class="cf-field">
+                            <div class="cf-field-label">
+                                <span>标题</span>
+                                <span id="cf-title-count" class="cf-char-count">0 / 20 字</span>
+                            </div>
+                            <div id="cf-pure-title" class="cf-title-box">暂无标题</div>
+                        </div>
+                        <div class="cf-field" style="margin-top: 12px;">
+                            <div class="cf-field-label">
+                                <span>纯文本正文 &amp; #话题标签</span>
+                                <span id="cf-body-count" class="cf-char-count">0 字</span>
+                            </div>
+                            <div id="cf-pure-body" class="cf-body-box">暂无正文内容</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
 
             <!-- Right Tool Sidebar -->
             <div class="right-sidebar">
-                <button id="gzhThemeButton" class="sidebar-btn" title="主题" onclick="displayThemeOverlay(event);">
+                <button id="gzhThemeButton" class="sidebar-btn" data-tooltip="排版主题" onclick="displayThemeOverlay(event);">
                     <svg width="20" height="20" fill="none">
                         <use href="#themeIcon"></use>
                     </svg>
                 </button>
-                <button class="sidebar-btn" type="button" title="预览模式" onclick="onPreviewModeChange(this);">
+                <button id="previewModeButton" class="sidebar-btn" type="button" data-tooltip="手机 / 宽屏视口" data-shortcut="Ctrl+Shift+V" onclick="onPreviewModeChange(this);">
                     <svg width="20" height="20" fill="none">
                         <use href="#mobileIcon"></use>
                     </svg>
                 </button>
-                <button id="footnoteButton" class="sidebar-btn" type="button" title="脚注"
+                <button id="footnoteButton" class="sidebar-btn" type="button" data-tooltip="外链转脚注"
                     onclick="onFootnoteChange(this);">
                     <svg width="20" height="20" fill="none">
                         <use href="#footnoteIcon"></use>
                     </svg>
                 </button>
-
-                <!-- 智能微调气泡窗口 -->
-                <div id="aiRefinePopover" class="refine-popover glass-panel">
-                    <div class="refine-popover-header">
-                        <div style="display: flex; flex-direction: column; gap: 2px;">
-                            <span style="font-size: 14px; color: #1e293b;">✨ 智能微调</span>
-                            <span id="refine-scope-badge" class="scope-badge">正在优化：全文内容</span>
-                        </div>
-                        <button onclick="toggleRefinePopover()"
-                            style="background:none; border:none; color:#64748b; cursor:pointer; padding: 4px;">✕</button>
-                    </div>
-                    <div class="refine-popover-body">
-                        <textarea id="main-refine-input" placeholder="输入修改要求，或选择下方建议..."
-                            onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); refineMainContent(); }"></textarea>
-
-                        <div class="refine-suggestions">
-                            <span class="suggestion-tag" onclick="applyRefineSuggestion('更亲和生动')">✨ 亲和生动</span>
-                            <span class="suggestion-tag" onclick="applyRefineSuggestion('更专业严谨')">🎓 专业严谨</span>
-                            <span class="suggestion-tag" onclick="applyRefineSuggestion('增加Emoji')">🌈 增加Emoji</span>
-                            <span class="suggestion-tag" onclick="applyRefineSuggestion('插入智能配图')">🖼️ 插入配图</span>
-                            <span class="suggestion-tag" onclick="applyRefineSuggestion('精简内容')">📋 更加精简</span>
-                            <span class="suggestion-tag" onclick="applyRefineSuggestion('扩充细节')">✍️ 扩充细节</span>
-                        </div>
-
-                        <button id="refineSubmitButton" class="refine-submit-btn"
-                            onclick="refineMainContent()">执行智能重构</button>
-                        <div class="refine-guidance">
-                            💡 提示：支持划线精修、局部补图、一键转表格等。在左侧<span style="color: #0891b2; font-weight: 700;"> Markdown 编辑区
-                            </span>划线即可精准锁定。
-                        </div>
-                    </div>
-                </div>
-                <button id="exportImageButton" class="sidebar-btn" type="button" title="生成长图"
+                <button id="exportImageButton" class="sidebar-btn" type="button" data-tooltip="导出长图"
                     onclick="exportLongImage();">
                     <svg width="20" height="20" fill="none">
                         <use href="#screenShotIcon"></use>
                     </svg>
                 </button>
-                <button id="aiWriterButton" class="sidebar-btn" type="button" title="AI灵感创作" onclick="openAiWriter();">
+                <button id="aiWriterButton" class="sidebar-btn sidebar-btn-ai" type="button" data-tooltip="AI 灵感创作" data-shortcut="Ctrl+Shift+A" onclick="openAiWriter();">
                     <svg width="20" height="20" fill="none">
                         <use href="#aiIcon"></use>
                     </svg>
                 </button>
-                <button id="aiRefineButton" class="sidebar-btn" type="button" title="智能微调"
-                    onclick="toggleRefinePopover();">
+                <button id="publishKitButton" class="sidebar-btn" type="button" data-tooltip="封面与发稿助手" data-shortcut="Ctrl+Shift+P"
+                    onclick="openPublishKitModal();">
                     <svg width="20" height="20" fill="none">
-                        <use href="#refineIcon"></use>
+                        <use href="#publishKitIcon"></use>
+                    </svg>
+                </button>
+                <button id="complianceCheckButton" class="sidebar-btn" type="button" data-tooltip="医疗合规词体检" data-shortcut="Ctrl+Shift+C"
+                    onclick="openComplianceCheckModal();">
+                    <svg width="20" height="20" fill="none">
+                        <use href="#complianceIcon"></use>
                     </svg>
                 </button>
                 <div class="sidebar-divider"></div>
-                <button id="pushDraftButton" class="sidebar-btn" type="button" title="推送"
+                <button id="pushDraftButton" class="sidebar-btn" type="button" data-tooltip="推送微信草稿箱"
                     onclick="pushCurrentToWeChat(this);">
                     <svg width="20" height="20" fill="none">
                         <use href="#pushIcon"></use>
                     </svg>
                 </button>
-                <button class="sidebar-btn" title="复制全部" onclick="onCopy(this);">
+                <button class="sidebar-btn" data-tooltip="复制排版结果" onclick="onCopy(this);">
                     <svg width="20" height="20" fill="none">
                         <use href="#clipboardIcon"></use>
                     </svg>
@@ -234,8 +362,52 @@
             </div>
         </div>
 
+        <!-- 底部极简实时状态栏 -->
+        <div id="editor-statusbar" class="editor-statusbar">
+            <div class="statusbar-left">
+                <div class="card-insert-wrap" id="cardInsertWrap">
+                    <button type="button" class="status-card-btn" onclick="toggleCardInsertMenu(event)">+ 排版卡片</button>
+                    <div class="card-insert-menu" id="cardInsertMenu">
+                        <button type="button" onclick="insertEditorialCard('compare')">误区 vs 真相双栏对比卡</button>
+                        <button type="button" onclick="insertEditorialCard('stat')">核心数据大字卡</button>
+                        <button type="button" onclick="insertEditorialCard('tip')">医生提醒 / 专家寄语卡</button>
+                    </div>
+                </div>
+                <span class="status-sep">·</span>
+                <span id="status-word-count">字数 0</span>
+                <span class="status-sep">·</span>
+                <span id="status-img-count">配图 0 张</span>
+                <span class="status-sep">·</span>
+                <span id="status-read-time">约 1 分钟阅读</span>
+            </div>
+            <div class="statusbar-right">
+                <span id="status-theme-name">主题：默认</span>
+                <span class="status-sep">·</span>
+                <span id="status-ai-engine" class="status-ai-badge">AI 已就绪</span>
+            </div>
+        </div>
+
         <!-- Theme Overlay (Popped out from Sidebar) -->
         <div id="themeOverlay" class="theme-overlay">
+            <div class="theme-accent-bar" onclick="event.stopPropagation();">
+                <div class="theme-accent-head">
+                    <span>一键换品牌色</span>
+                    <button type="button" class="theme-accent-reset" id="themeAccentResetBtn" onclick="resetThemeAccentColor()">还原原色</button>
+                </div>
+                <div class="theme-accent-swatches" id="themeAccentSwatches">
+                    <button type="button" class="accent-dot" data-color="#1d4ed8" style="background:#1d4ed8" title="医疗蓝" onclick="setThemeAccentColor('#1d4ed8')"></button>
+                    <button type="button" class="accent-dot" data-color="#0f766e" style="background:#0f766e" title="墨青" onclick="setThemeAccentColor('#0f766e')"></button>
+                    <button type="button" class="accent-dot" data-color="#2d6a4f" style="background:#2d6a4f" title="竹绿" onclick="setThemeAccentColor('#2d6a4f')"></button>
+                    <button type="button" class="accent-dot" data-color="#9a3412" style="background:#9a3412" title="朱砂赭" onclick="setThemeAccentColor('#9a3412')"></button>
+                    <button type="button" class="accent-dot" data-color="#be185d" style="background:#be185d" title="玫瑰红" onclick="setThemeAccentColor('#be185d')"></button>
+                    <button type="button" class="accent-dot" data-color="#d97706" style="background:#d97706" title="暖杏金" onclick="setThemeAccentColor('#d97706')"></button>
+                    <button type="button" class="accent-dot" data-color="#4f46e5" style="background:#4f46e5" title="极光紫" onclick="setThemeAccentColor('#4f46e5')"></button>
+                    <button type="button" class="accent-dot" data-color="#18181b" style="background:#18181b" title="深炭黑" onclick="setThemeAccentColor('#18181b')"></button>
+                    <label class="accent-picker-dot" title="自定义取色">
+                        <input type="color" id="themeAccentCustomPicker" value="#0f766e" oninput="setThemeAccentColor(this.value)" />
+                    </label>
+                </div>
+            </div>
             <ul id="gzhThemeSelector"></ul>
         </div>
 
@@ -333,18 +505,24 @@
                 <path d="M40.9991 6.00098L29.0044 17.9958" stroke="currentColor" stroke-width="4" stroke-linecap="round"
                     stroke-linejoin="round" />
             </symbol>
-            <symbol id="aiIcon" viewBox="0 0 48 48">
+            <symbol id="aiIcon" viewBox="0 0 24 24">
                 <path
-                    d="M24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4C12.9543 4 4 12.9543 4 24C4 35.0457 12.9543 44 24 44Z"
-                    stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
-                <path d="M24 14V34" stroke="currentColor" stroke-width="4" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                <path d="M14 24H34" stroke="currentColor" stroke-width="4" stroke-linecap="round"
-                    stroke-linejoin="round" />
+                    d="M12 2L14.4 9.2L22 12L14.4 14.8L12 22L9.6 14.8L2 12L9.6 9.2L12 2Z"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
             </symbol>
             <symbol id="loadingIcon" viewBox="0 0 48 48">
                 <path d="M4 24C4 35.0457 12.9543 44 24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4"
                     stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </symbol>
+            <symbol id="publishKitIcon" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+                <path d="M3 10h18" stroke="currentColor" stroke-width="1.9" />
+                <path d="M7 14h6M7 17h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+                <circle cx="17" cy="15.5" r="1.5" fill="currentColor" />
+            </symbol>
+            <symbol id="complianceIcon" viewBox="0 0 24 24">
+                <path d="M12 3L4.5 6v5.5c0 5 3.2 8.7 7.5 9.8 4.3-1.1 7.5-4.8 7.5-9.8V6L12 3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+                <path d="M9 12.2l2 2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
             </symbol>
         </svg>
         <div class="modal micromodal-slide" id="modal-css-editor" aria-hidden="true">
@@ -357,6 +535,7 @@
                     <footer class="modal__footer">
                         <div id="footerButtonContainer" style="display: flex; align-items: center; gap: 8px">
                             <button class="modal__btn" aria-label="Import CSS file" onclick="openCssFile()">导入</button>
+                            <button class="modal__btn" type="button" onclick="copyAiThemePrompt()" title="复制专业提示词发给任意 AI 生成 CSS 后粘贴到左侧编辑器">复制 AI 主题提示词</button>
                             <input type="text" id="themeNameInput" placeholder="主题名称" class="modal__input"
                                 style="width: 150px" />
                         </div>
@@ -375,7 +554,7 @@
                 <div class="modal__container" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
                     <main class="modal__content settings-page" id="modal-settings-content">
                         <iframe src="pages/settings.html" id="settingsFrame"
-                            style="width: 650px; height: 580px"></iframe>
+                            style="width: 720px; height: 560px"></iframe>
                     </main>
                     <footer class="modal__footer">
                         <div style="margin-left: auto">
@@ -409,12 +588,12 @@
                                         <label class="section-label">创作模式</label>
                                         <!-- Segmented Control -->
                                         <div class="segmented-control">
-                                            <input type="hidden" id="ai-mode" value="enterprise">
-                                            <div class="segment-option" data-value="medical"
+                                            <input type="hidden" id="ai-mode" value="medical">
+                                            <div class="segment-option active" data-value="medical"
                                                 onclick="selectMode('medical', this)">
                                                 医疗模式
                                             </div>
-                                            <div class="segment-option active" data-value="enterprise"
+                                            <div class="segment-option" data-value="enterprise"
                                                 onclick="selectMode('enterprise', this)">
                                                 企业模式
                                             </div>
@@ -431,9 +610,9 @@
                                                 <span>公众号</span>
                                             </div>
                                             <div class="platform-item" data-platform="xhs"
-                                                onclick="selectPlatform('xhs', this)">
-                                                <img src="assets/icon/xhs.svg" alt="XHS">
-                                                <span>小红书</span>
+                                                onclick="selectPlatform('xhs', this)" title="小红书 / 微信小绿书 / 抖音图文通用">
+                                                <img src="assets/icon/xiaolvshu.svg" alt="贴图号">
+                                                <span>贴图号</span>
                                             </div>
                                             <div class="platform-item" data-platform="zhihu"
                                                 onclick="selectPlatform('zhihu', this)">
@@ -445,24 +624,25 @@
                                                 <img src="assets/icon/toutiao.svg" alt="Toutiao">
                                                 <span>头条</span>
                                             </div>
-                                            <div class="platform-item" data-platform="juejin"
-                                                onclick="selectPlatform('juejin', this)">
-                                                <img src="assets/icon/juejin.svg" alt="Juejin">
-                                                <span>掘金</span>
-                                            </div>
-                                            <div class="platform-item" data-platform="medium"
-                                                onclick="selectPlatform('medium', this)">
-                                                <img src="assets/icon/medium.svg" alt="Medium">
-                                                <span>Medium</span>
-                                            </div>
                                         </div>
+                                    </div>
+
+                                    <div class="config-section" id="ai-card-angle-section" style="display: none; margin-top: 10px;">
+                                        <label class="section-label" style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: block;">贴图爆款体裁</label>
+                                        <select id="ai-card-angle" style="width: 100%; height: 34px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0 10px; font-size: 12.5px; color: #18181b; background: #ffffff; outline: none;">
+                                            <option value="avoid" selected>避坑清单 · 反常识红黑榜（高收藏）</option>
+                                            <option value="empathy">情绪共鸣 · 扎心大实话（高转发）</option>
+                                            <option value="checklist">自测对照 · 对号入座表（高互动）</option>
+                                            <option value="story">诊室见闻 · 真实故事感（高信任）</option>
+                                            <option value="guide">实用攻略 · 挂号/步骤一图看懂</option>
+                                        </select>
                                     </div>
 
                                     <div class="config-section switch-section">
                                         <label class="section-label">智能配图</label>
                                         <!-- iOS Style Switch -->
                                         <label class="switch">
-                                            <input type="checkbox" id="auto-image-enabled" checked>
+                                            <input type="checkbox" id="auto-image-enabled" checked onchange="syncAutoImageOptionsVisibility()">
                                             <span class="slider round"></span>
                                         </label>
                                     </div>
@@ -494,6 +674,17 @@
                                         </div>
                                     </div>
 
+                                    <!-- 配图画风选择 (轻量3选1，默认智能自动) -->
+                                    <div class="config-section" id="image-style-section" style="margin-top: 10px;">
+                                        <label class="section-label" style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: block;">配图画风</label>
+                                        <input type="hidden" id="ai-image-style" value="auto">
+                                        <div class="visual-style-pills">
+                                            <button type="button" class="visual-pill active" data-vstyle="auto" onclick="selectVisualStyle('auto', this)">智能自动</button>
+                                            <button type="button" class="visual-pill" data-vstyle="photography" onclick="selectVisualStyle('photography', this)">杂志摄影</button>
+                                            <button type="button" class="visual-pill" data-vstyle="illustration" onclick="selectVisualStyle('illustration', this)">温暖插画</button>
+                                        </div>
+                                    </div>
+
                                     <div id="ai-meta-summary"
                                         style="margin-top: auto; font-size: 11px; color: #94a3b8; min-height: 20px;">
                                     </div>
@@ -510,7 +701,7 @@
                                         <!-- Requirements Area -->
                                         <div class="requirements-area">
                                             <textarea id="ai-requirements" class="requirements-input"
-                                                placeholder="💡 想要作品更有你的灵魂？丢进一点想法作为最高指引（选填）：&#10;• 碎片灵感、语气风格或参考素材，大招将以此为核心灵魂进行重构。&#10;• 您提供的每一份资料，都会被系统置于最高优先级进行深度融合。&#10;（不填也没关系，大招将为您开启全自动深度智慧模式 ✨）"></textarea>
+                                                placeholder="想要作品更有你的风格？可在此补充参考素材或要求（选填）：&#10;• 碎片灵感、语气风格或参考资料，系统将优先融合。&#10;• 留空则按当前机构资料与主题自动创作。"></textarea>
 
                                             <!-- Quick Toolbar -->
                                             <div class="quick-toolbar">
@@ -552,7 +743,9 @@
                                         <div class="ai-progress-glass-card">
                                             <div class="ai-progress-header">
                                                 <div class="ai-progress-icon-box">
-                                                    <span class="ai-progress-spin-icon">☕</span>
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ai-progress-spin-icon">
+                                                        <path d="M12 2L14.4 9.2L22 12L14.4 14.8L12 22L9.6 14.8L2 12L9.6 9.2L12 2Z" />
+                                                    </svg>
                                                 </div>
                                                 <div class="ai-progress-info">
                                                     <div class="ai-progress-status-row">
@@ -567,8 +760,14 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            <div class="ai-progress-steps" id="ai-progress-steps">
+                                                <span class="p-step active" data-step="1">① 撰写正文</span>
+                                                <span class="p-step" data-step="2">② 视觉分镜</span>
+                                                <span class="p-step" data-step="3">③ 生成配图</span>
+                                                <span class="p-step" data-step="4">④ 排版同步</span>
+                                            </div>
                                             <div class="ai-progress-tip">
-                                                💡 生成优质内容需要深度思考，您可以先喝个咖啡。大招正在后台为您全速创作，完成后将自动同步至编辑器...
+                                                正在后台创作，可随时关闭弹窗继续编辑，完成后自动同步。
                                             </div>
                                         </div>
                                     </div>
@@ -589,8 +788,8 @@
                             开始创作
                         </button>
                         <button class="modal__btn modal__btn-primary" id="ai-apply-btn" onclick="applyAiContent()"
-                            style="background: #10b981 !important; color: white !important; display: none;">
-                            🚀 采用内容并应用排版
+                            style="display: none;">
+                            采用内容并应用排版
                         </button>
                     </div>
                 </footer>
@@ -667,7 +866,7 @@
                             border-radius: 8px 8px 0 0;
                         ">
                     <h2 class="modal__title" id="modal-hospital-manager-title" style="font-size: 16px; margin: 0">
-                        大招模板管理器
+                        机构与模板中心
                     </h2>
                     <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
                 </header>
@@ -679,6 +878,145 @@
             </div>
         </div>
     </div>
+
+    <!-- 封面与发稿助手 Modal（默认 0 消耗复用正文标题与配图） -->
+    <div class="modal micromodal-slide" id="modal-publish-kit" aria-hidden="true">
+        <div class="modal__overlay" tabindex="-1" data-micromodal-close>
+            <div class="modal__container editorial-modal-lg" role="dialog" aria-modal="true" aria-labelledby="modal-publish-kit-title">
+                <header class="modal__header">
+                    <div>
+                        <h2 class="modal__title" id="modal-publish-kit-title">封面与发稿助手<span id="kit-platform-badge" class="kit-platform-badge">微信公众号</span></h2>
+                        <p class="editorial-modal-sub" id="kit-modal-sub">直接复用正文标题与配图，0 消耗裁切标准封面；仅按需点击 AI 辅助</p>
+                    </div>
+                    <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
+                </header>
+                <main class="modal__content editorial-modal-body" id="publish-kit-body">
+                    <!-- 1. 封面底图选择与标准比例预览 -->
+                    <div class="kit-section">
+                        <div class="kit-section-header">
+                            <span class="kit-section-title" id="kit-cover-heading">公众号封面图（2.35:1 · 900×383 · 纯净无字）</span>
+                            <div style="display:flex; gap:6px; flex-shrink:0;">
+                                <button type="button" class="kit-mini-btn" id="kitCopyCoverBtn" onclick="copyPublishCoverImage()" disabled>复制图片</button>
+                                <button type="button" class="kit-mini-btn kit-mini-btn-dark" id="kitDownloadCoverBtn" onclick="downloadPublishCoverImage()" disabled>下载封面</button>
+                            </div>
+                        </div>
+
+                        <!-- 正文配图直选条 -->
+                        <div class="kit-article-imgs-bar">
+                            <div class="kit-article-imgs-header">
+                                <span class="kit-control-label">从当前文章配图直选</span>
+                                <div class="kit-control-group">
+                                    <div class="kit-pill-group" id="kit-layout-pills">
+                                        <button type="button" class="kit-pill active" data-layout="clean" onclick="setPublishCoverLayout('clean', this)">纯净无字</button>
+                                        <button type="button" class="kit-pill" data-layout="magazine" onclick="setPublishCoverLayout('magazine', this)">杂志分栏</button>
+                                        <button type="button" class="kit-pill" data-layout="cinematic" onclick="setPublishCoverLayout('cinematic', this)">叠字海报</button>
+                                    </div>
+                                    <label class="kit-badge-toggle" id="kit-org-badge-wrap">
+                                        <input type="checkbox" id="kit-show-org-badge" onchange="rerenderPublishCoverCanvas()">
+                                        <span>角标</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div id="kit-article-thumbs" class="kit-article-thumbs">
+                                <div class="kit-thumbs-empty">当前文章暂无配图，请先在正文中插入配图</div>
+                            </div>
+                        </div>
+
+                        <!-- 封面预览区（公众号自带底部真实微信标题条预览，导出不含该条） -->
+                        <div class="kit-cover-stage" id="kit-cover-stage">
+                            <div class="kit-cover-placeholder" id="kit-cover-placeholder">请选择文章配图或上传本地图片</div>
+                            <img id="kit-cover-preview" alt="封面图预览" style="display:none;" />
+                            <div class="kit-wechat-title-overlay" id="kit-wechat-title-overlay" style="display:none;">
+                                <span id="kit-wechat-title-text"></span>
+                            </div>
+                        </div>
+                        <div class="kit-cover-note" id="kit-cover-note">公众号信息流会自动在封面下方显示文章标题，因此默认导出纯净无字 900×383 封面（上方预览已模拟微信叠字效果）。</div>
+                    </div>
+
+                    <!-- 1.5 贴图号连环卡片组（小绿书 / 抖音图文 / 小红书，0 消耗纯本地 Canvas 渲染） -->
+                    <div class="kit-section" id="kit-carousel-section" style="display:none;">
+                        <div class="kit-section-header">
+                            <span class="kit-section-title" id="kit-carousel-heading">3:4 贴图卡片组（0 消耗 · 900×1200 · 一鱼三吃）</span>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <div class="kit-pill-group" id="kit-cardskin-pills">
+                                    <button type="button" class="kit-pill active" data-skin="apple-memo" onclick="setCarouselCardSkin('apple-memo', this)">备忘录</button>
+                                    <button type="button" class="kit-pill" data-skin="paper" onclick="setCarouselCardSkin('paper', this)">暖白手账</button>
+                                    <button type="button" class="kit-pill" data-skin="medical" onclick="setCarouselCardSkin('medical', this)">三甲医典</button>
+                                    <button type="button" class="kit-pill" data-skin="editorial" onclick="setCarouselCardSkin('editorial', this)">杂志画报</button>
+                                    <button type="button" class="kit-pill" data-skin="brutal" onclick="setCarouselCardSkin('brutal', this)">多巴胺</button>
+                                    <button type="button" class="kit-pill" data-skin="dark" onclick="setCarouselCardSkin('dark', this)">黑金</button>
+                                </div>
+                                <button type="button" class="kit-mini-btn kit-mini-btn-dark" onclick="downloadAllCarouselCards()">下载全套</button>
+                            </div>
+                        </div>
+                        <div class="kit-carousel-grid" id="kit-carousel-grid">
+                            <div class="kit-empty">正在按正文小节生成 3:4 贴图卡片组...</div>
+                        </div>
+                    </div>
+
+                    <!-- 2. 标题（直接读取正文 H1，按需 AI 换标题） -->
+                    <div class="kit-section">
+                        <div class="kit-section-header">
+                            <span class="kit-section-title">文章标题（已同步正文主标题）</span>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="kit-mini-btn" id="kitAiTitleBtn" onclick="generateAiAlternativeTitles()">AI 换 3 个备选</button>
+                                <button type="button" class="kit-mini-btn" onclick="copyCurrentKitTitle()">复制标题</button>
+                            </div>
+                        </div>
+                        <input type="text" id="kit-cover-title-input" class="kit-cover-title-input"
+                            placeholder="文章标题"
+                            oninput="onKitTitleInputChange()" />
+                        <div id="kit-titles-list" class="kit-titles-list" style="display:none;"></div>
+                    </div>
+
+                    <!-- 3. 分享摘要 / 小红书标签（默认自动截取首段，按需 AI 提炼） -->
+                    <div class="kit-section">
+                        <div class="kit-section-header">
+                            <span class="kit-section-title" id="kit-summary-heading">分享摘要（已自动截取正文开头）</span>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="kit-mini-btn" id="kitAiSummaryBtn" onclick="generateAiPublishSummary()">AI 提炼优化</button>
+                                <button type="button" class="kit-mini-btn kit-mini-btn-dark" onclick="copyPublishSummary()">复制摘要</button>
+                            </div>
+                        </div>
+                        <textarea id="kit-summary-input" class="kit-summary-textarea" rows="3" placeholder="可直接编辑或一键复制..."></textarea>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- 医疗科普合规词一键体检 Modal -->
+    <div class="modal micromodal-slide" id="modal-compliance-check" aria-hidden="true">
+        <div class="modal__overlay" tabindex="-1" data-micromodal-close>
+            <div class="modal__container editorial-modal-lg" role="dialog" aria-modal="true" aria-labelledby="modal-compliance-title">
+                <header class="modal__header">
+                    <div>
+                        <h2 class="modal__title" id="modal-compliance-title">医疗科普合规词一键体检</h2>
+                        <p class="editorial-modal-sub">参照《广告法》与微信医疗健康内容规范，自动扫描绝对化、夸大疗效与违规承诺词汇</p>
+                    </div>
+                    <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
+                </header>
+                <main class="modal__content editorial-modal-body">
+                    <div class="compliance-summary-bar" id="compliance-summary-bar">
+                        <div class="compliance-stats">
+                            <span class="comp-stat comp-high" id="comp-count-high">高危 0</span>
+                            <span class="comp-stat comp-med" id="comp-count-med">中危 0</span>
+                            <span class="comp-stat comp-low" id="comp-count-low">提示 0</span>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="editorial-btn-secondary" id="compRescanBtn" onclick="runComplianceScan(true)">重新扫描</button>
+                            <button type="button" class="editorial-btn-secondary" id="compAiPolishBtn" onclick="runComplianceAiPolish()">AI 深度合规润色</button>
+                            <button type="button" class="editorial-btn-primary" id="compReplaceAllBtn" onclick="replaceAllComplianceIssues()">一键全部合规替换</button>
+                        </div>
+                    </div>
+                    <div id="compliance-list" class="compliance-list">
+                        <div class="kit-empty">正在扫描正文...</div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
     <script src="js/image-proxy.js"></script>
 </body>
 
@@ -693,14 +1031,14 @@
 <script src="js/smart-image-generator.js"></script>
 <script src="js/hospital-template.js"></script>
 <script src="js/hospital-knowledge-base.js"></script>
+<script src="js/editorial-suite.js"></script>
 <script>
-    document.getElementById('gzh-button').addEventListener('click', () => changePlatform('gzh'));
-    document.getElementById('toutiao-button').addEventListener('click', () => changePlatform('toutiao'));
-    document.getElementById('zhihu-button').addEventListener('click', () => changePlatform('zhihu'));
-    document.getElementById('juejin-button').addEventListener('click', () => changePlatform('juejin'));
-    document.getElementById('medium-button').addEventListener('click', () => changePlatform('medium'));
-    document.getElementById('titlebar-title').addEventListener('click', () => showMainMenu());
-    document.getElementById('titlebar-spacer').addEventListener('click', () => hideMenu());
+    document.getElementById('gzh-button')?.addEventListener('click', () => changePlatform('gzh'));
+    document.getElementById('toutiao-button')?.addEventListener('click', () => changePlatform('toutiao'));
+    document.getElementById('zhihu-button')?.addEventListener('click', () => changePlatform('zhihu'));
+    document.getElementById('xhs-button')?.addEventListener('click', () => changePlatform('xhs'));
+    document.getElementById('titlebar-title')?.addEventListener('click', () => showMainMenu());
+    document.getElementById('titlebar-spacer')?.addEventListener('click', () => hideMenu());
 
     // Message listener for opening Hospital Manager from Settings
     window.addEventListener('message', (event) => {
@@ -746,11 +1084,11 @@
             const isSelected = p.id === activeId;
             return `
                 <div onclick="switchActiveProfileFromTopbar('${p.id}')"
-                    style="padding: 8px 12px; font-size: 12px; font-weight: ${isSelected ? '700' : '400'}; color: ${isSelected ? '#0891b2' : '#334155'}; background: ${isSelected ? 'rgba(8, 145, 178, 0.08)' : 'transparent'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s;"
-                    onmouseover="this.style.background='${isSelected ? 'rgba(8, 145, 178, 0.12)' : '#f8fafc'}'"
-                    onmouseout="this.style.background='${isSelected ? 'rgba(8, 145, 178, 0.08)' : 'transparent'}'">
+                    style="padding: 7px 10px; border-radius: 7px; font-size: 12.5px; font-weight: ${isSelected ? '600' : '400'}; color: ${isSelected ? '#18181b' : '#52525b'}; background: ${isSelected ? '#f1f1ee' : 'transparent'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s;"
+                    onmouseover="this.style.background='${isSelected ? '#ebebea' : '#f7f7f5'}'"
+                    onmouseout="this.style.background='${isSelected ? '#f1f1ee' : 'transparent'}'">
                     <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px;">${p.name}</span>
-                    ${isSelected ? '<span style="color: #0891b2; font-weight: 800;">✓</span>' : ''}
+                    ${isSelected ? '<span style="color: #18181b; font-weight: 700;">✓</span>' : ''}
                 </div>
             `;
         }).join('');
@@ -830,5 +1168,26 @@
         setTimeout(renderTopbarProfileSelector, 300);
     });
 </script>
+
+<!-- 高清图片灯箱放大查看器 -->
+<div id="dazhaoImageLightbox" class="dz-lightbox" style="display: none;" onclick="if(event.target===this) closeImageLightbox()">
+    <button type="button" class="dz-lb-close" onclick="closeImageLightbox()" title="关闭 (Esc)">✕</button>
+    <button type="button" class="dz-lb-nav dz-lb-prev" id="dzLbPrev" onclick="stepImageLightbox(-1)" title="上一张 (←)">‹</button>
+    <div class="dz-lb-stage">
+        <div class="dz-lb-canvas-wrap" id="dzLbCanvasWrap">
+            <img id="dzLbImg" src="" alt="放大预览" />
+            <div id="dzLbOverlay" class="dz-lb-overlay" style="display: none;"></div>
+        </div>
+        <div class="dz-lb-bar">
+            <span id="dzLbCaption" class="dz-lb-caption">01 / 01</span>
+            <div class="dz-lb-actions">
+                <button type="button" class="dz-lb-btn" id="dzLbResetPosBtn" style="display:none;" onclick="resetCardElementPositions()" title="将印章/贴纸/互动条恢复默认位置与大小">重置位置</button>
+                <button type="button" class="dz-lb-btn" onclick="copyLightboxImage()">复制图片</button>
+                <button type="button" class="dz-lb-btn dz-lb-btn-primary" onclick="downloadLightboxImage()">保存原图</button>
+            </div>
+        </div>
+    </div>
+    <button type="button" class="dz-lb-nav dz-lb-next" id="dzLbNext" onclick="stepImageLightbox(1)" title="下一张 (→)">›</button>
+</div>
 
 </html>

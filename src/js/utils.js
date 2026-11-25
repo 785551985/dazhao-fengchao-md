@@ -564,64 +564,63 @@ function showNotification(message, type = 'info', duration = 3000) {
         return;
     }
 
-    // 移除已有的相同位置通知，防止重叠
+    // 移除已有的通知，保持界面克制不堆叠
     const existingNotifications = document.querySelectorAll('.dazhao-notification');
     existingNotifications.forEach((el) => {
         el.style.opacity = '0';
-        el.style.transform = 'translateX(20px)';
-        setTimeout(() => el.remove(), 300);
+        el.style.transform = 'translate(-50%, -8px)';
+        setTimeout(() => el.remove(), 220);
     });
 
     const notification = document.createElement('div');
     notification.className = `dazhao-notification dazhao-notification-${type}`;
 
-    // 设置图标
-    let icon = 'ℹ️';
-    if (type === 'success') icon = '✅';
-    if (type === 'error') icon = '❌';
-    if (type === 'warning') icon = '⚠️';
+    // 精致线性矢量 SVG 图标（彻底替代系统复古 Emoji 方块）
+    const svgIcons = {
+        success: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke="rgba(52,211,153,0.35)" stroke-width="1.8"/><path d="M8.5 12.3l2.3 2.3 4.8-5"/></svg>`,
+        error: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke="rgba(248,113,113,0.35)" stroke-width="1.8"/><path d="M15 9l-6 6M9 9l6 6"/></svg>`,
+        warning: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke="rgba(251,191,36,0.35)" stroke-width="1.8"/><path d="M12 8v4.5M12 16h.01"/></svg>`,
+        info: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="rgba(161,161,170,0.4)" stroke-width="1.6"/><circle cx="12" cy="12" r="3.5" fill="#e4e4e7"/></svg>`
+    };
+    const iconSvg = svgIcons[type] || svgIcons.info;
 
-    // 🔥 防御性修复：如果消息体开头已包含该图标，则移除消息中的图标，避免双重显示
-    if (message && typeof message === 'string' && message.trim().startsWith(icon)) {
-        message = message.trim().substring(icon.length).trim();
-    }
+    // 清理消息开头可能自带的系统 Emoji，避免双重图标
+    let cleanMsg = typeof message === 'string' ? message.trim() : String(message || '');
+    cleanMsg = cleanMsg.replace(/^(?:ℹ️|✅|❌|⚠️|🎉|💡|🚀)\s*/, '');
 
+    const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     notification.innerHTML = `
-        <div class="notification-content">
-            <span class="notification-icon">${icon}</span>
-            <span class="notification-message">${message}</span>
+        <div class="notification-content" style="display:flex;align-items:center;gap:8px;line-height:1.45;">
+            <span class="notification-icon" style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${iconSvg}</span>
+            <span class="notification-message">${escHtml(cleanMsg)}</span>
         </div>
     `;
 
-    // 核心样式
+    // 极简暗墨磨砂胶囊（与整站 Craft / Linear 黑灰白杂志风 100% 统一）
     notification.style.cssText = `
         position: fixed;
-        top: 40px;
-        right: 24px;
-        padding: 12px 24px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.5);
-        color: #1e293b;
+        top: 46px;
+        left: 50%;
+        max-width: min(520px, calc(100vw - 48px));
+        padding: 9px 16px;
+        border-radius: 10px;
+        background: rgba(24, 24, 27, 0.92);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 12px 30px -6px rgba(9, 9, 11, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        color: #f4f4f5;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
         font-weight: 500;
-        font-size: 14px;
-        z-index: 99999;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        font-size: 12.5px;
+        letter-spacing: 0.01em;
+        z-index: 999999;
+        transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
         opacity: 0;
-        transform: translateX(40px);
+        transform: translate(-50%, -8px);
         display: flex;
         align-items: center;
         pointer-events: none;
     `;
-
-    // 类型特定边框
-    if (type === 'success') notification.style.borderLeft = '4px solid #10b981';
-    else if (type === 'error') notification.style.borderLeft = '4px solid #ef4444';
-    else if (type === 'warning') notification.style.borderLeft = '4px solid #f59e0b';
-    else notification.style.borderLeft = '4px solid #3b82f6';
 
     document.body.appendChild(notification);
 
@@ -630,15 +629,15 @@ function showNotification(message, type = 'info', duration = 3000) {
 
     // 进场动画
     notification.style.opacity = '1';
-    notification.style.transform = 'translateX(0)';
+    notification.style.transform = 'translate(-50%, 0)';
 
     // 定时移除
     setTimeout(() => {
         notification.style.opacity = '0';
-        notification.style.transform = 'translateX(20px)';
+        notification.style.transform = 'translate(-50%, -6px)';
         setTimeout(() => {
             if (notification.parentNode) notification.parentNode.removeChild(notification);
-        }, 400);
+        }, 240);
     }, duration);
 }
 

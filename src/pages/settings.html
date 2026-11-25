@@ -27,20 +27,19 @@
         body {
             display: flex;
             height: 100vh;
-            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            background: #ffffff;
             font-family: var(--font-family);
             color: var(--color-text);
             overflow: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
         /* Sidebar */
         .sidebar {
-            width: var(--sidebar-width);
-            background: rgba(255, 255, 255, 0.4);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            padding: 24px 16px;
-            border-right: 1px solid rgba(0, 0, 0, 0.05);
+            width: 210px;
+            background: #fafaf9;
+            padding: 20px 12px;
+            border-right: 1px solid var(--color-border);
             overflow-y: auto;
             height: 100vh;
             display: flex;
@@ -96,35 +95,29 @@
         }
 
         .sub-item.active {
-            background-color: rgba(8, 145, 178, 0.1);
-            /* Teal tint */
-            color: var(--color-primary);
-            font-weight: 500;
+            background-color: #ededeb;
+            color: #18181b;
+            font-weight: 600;
         }
 
-        /* Content Area Decoration */
-        /* Content Area Decoration */
+        /* Content Area */
         .content {
             flex: 1;
-            padding: 32px 24px;
-            /* Reduced left/right padding */
-            overflow: hidden;
-            /* DECISIVE: Removed scrolls */
+            padding: 24px 28px;
+            overflow-y: auto;
+            overflow-x: hidden;
             position: relative;
-            background: rgba(255, 255, 255, 0.5);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+            background: #ffffff;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            /* Explicitly align contents to the left */
         }
 
         .content-container {
             display: none;
             width: 100%;
             max-width: 600px;
-            margin: auto 0;
+            margin: 0;
             animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             position: relative;
             z-index: 10;
@@ -151,31 +144,21 @@
         }
 
         .section {
-            background: rgba(255, 255, 255, 0.65);
-            padding: 20px 24px;
-            border-radius: 24px;
-            border: 1px solid rgba(255, 255, 255, 0.8);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.04);
-            margin-bottom: 20px;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            transition: all 0.3s ease;
+            background: #fafaf9;
+            padding: 20px 22px;
+            border-radius: 14px;
+            border: 1px solid var(--color-border);
+            box-shadow: none;
+            margin-bottom: 16px;
+            transition: border-color 0.2s ease;
         }
 
         .section:hover {
-            background: rgba(255, 255, 255, 0.8);
-            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.06);
+            border-color: var(--color-border-strong);
         }
 
         .ai-glass-orb {
-            position: absolute;
-            width: 400px;
-            height: 400px;
-            border-radius: 50%;
-            filter: blur(100px);
-            pointer-events: none;
-            z-index: 0;
-            opacity: 0.6;
+            display: none;
         }
 
         .ai-glass-orb-1 {
@@ -296,8 +279,8 @@
         .form-group input:focus,
         .form-group select:focus {
             outline: none;
-            border-color: var(--color-primary);
-            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.1);
+            border-color: #18181b;
+            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
         }
 
         .help-text {
@@ -401,8 +384,6 @@
         <ul class="sub-menu" id="imageHostSubMenu">
             <li id="itemGzh" class="sub-item" onclick="selectMenuItem(this)">公众号图床</li>
             <li id="itemOss" class="sub-item" onclick="selectMenuItem(this)">阿里云 OSS</li>
-            <li id="itemParagraphSettings" class="sub-item" onclick="selectMenuItem(this)">内容排版</li>
-            <li id="itemCodeblock" class="sub-item" onclick="selectMenuItem(this)">代码美化</li>
         </ul>
 
         <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee">
@@ -411,7 +392,8 @@
             </div>
             <ul class="sub-menu" id="writingSubMenu" style="display: block">
                 <li id="itemAiArchitecture" class="sub-item" onclick="selectMenuItem(this)">AI 架构配置</li>
-                <li class="sub-item" onclick="openHospitalManager()">大招模板管理</li>
+                <li class="sub-item" onclick="openHospitalManager()">机构与模板中心</li>
+                <li id="itemBackupRestore" class="sub-item" onclick="selectMenuItem(this)">备份与迁移</li>
             </ul>
         </div>
     </div>
@@ -444,72 +426,72 @@
                     display: flex;
                     align-items: center;
                     gap: 8px;
-                    padding: 10px;
-                    border-radius: 12px;
-                    background: rgba(255, 255, 255, 0.5);
-                    border: 1px solid rgba(0, 0, 0, 0.03);
+                    padding: 10px 12px;
+                    border-radius: 10px;
+                    background: #fafaf9;
+                    border: 1px solid rgba(24, 24, 27, 0.08);
                     cursor: pointer;
-                    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                    transition: all 0.16s ease;
                     position: relative;
                 }
 
                 .ai-glass-btn:hover {
-                    background: white;
-                    transform: translateY(-2px);
-                    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+                    background: #ffffff;
+                    border-color: rgba(24, 24, 27, 0.2);
                 }
 
                 .ai-glass-btn.active {
-                    background: #f8fafc;
-                    /* Neutral active bg - no green border */
-                    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+                    background: #ffffff;
+                    border-color: #18181b !important;
+                    box-shadow: 0 1px 4px rgba(24, 24, 27, 0.08);
                 }
 
                 .ai-glass-btn.configured {
-                    border-color: #10b981 !important;
-                    background: #fff;
-                    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+                    border-color: rgba(15, 118, 110, 0.35);
+                    background: #ffffff;
                 }
 
-                /* Active AND Configured: enhance slightly or keep same */
                 .ai-glass-btn.configured.active {
-                    background: #ecfdf5;
+                    border-color: #18181b !important;
+                    background: #ffffff;
                 }
 
                 .ai-glass-btn-badge {
-                    width: 20px;
-                    height: 20px;
+                    width: 22px;
+                    height: 22px;
                     border-radius: 6px;
-                    background: #f1f5f9;
-                    color: #94a3b8;
+                    background: #ededeb;
+                    color: #52525b;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    font-size: 9px;
-                    font-weight: 800;
-                    transition: all 0.2s;
+                    font-size: 9.5px;
+                    font-weight: 700;
+                    transition: all 0.16s;
                 }
 
                 .ai-glass-btn.active .ai-glass-btn-badge {
-                    /* Active alone does NOT change badge color */
-                    background: #e2e8f0;
-                    color: #64748b;
+                    background: #18181b;
+                    color: #ffffff;
                 }
 
                 .ai-glass-btn.configured .ai-glass-btn-badge {
-                    background: #10b981 !important;
-                    color: white !important;
+                    background: #0f766e !important;
+                    color: #ffffff !important;
                 }
 
-                /* New Checkmark Badge Style */
+                .ai-glass-btn.configured.active .ai-glass-btn-badge {
+                    background: #18181b !important;
+                    color: #ffffff !important;
+                }
+
                 .ai-glass-btn-selected-badge {
                     position: absolute;
                     top: -6px;
                     right: -6px;
                     width: 18px;
                     height: 18px;
-                    background: #94a3b8;
-                    /* Default gray if selected but not configured */
+                    background: #18181b;
                     color: white;
                     border-radius: 50%;
                     display: none;
@@ -517,13 +499,12 @@
                     justify-content: center;
                     font-size: 10px;
                     font-weight: bold;
-                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
                     border: 2px solid white;
                     z-index: 2;
                 }
 
                 .ai-glass-btn.configured .ai-glass-btn-selected-badge {
-                    background: #10b981;
+                    background: #0f766e;
                 }
 
                 .ai-glass-btn.active .ai-glass-btn-selected-badge {
@@ -532,12 +513,28 @@
 
                 .ai-glass-btn-name {
                     font-size: 13px;
-                    font-weight: 600;
-                    color: #475569;
+                    font-weight: 500;
+                    color: #52525b;
                 }
 
                 .ai-glass-btn.active .ai-glass-btn-name {
-                    color: #0e7490;
+                    color: #18181b;
+                    font-weight: 600;
+                }
+
+                .ai-glass-card {
+                    background: #fafaf9;
+                    border: 1px solid rgba(24, 24, 27, 0.08);
+                    border-radius: 14px;
+                    padding: 16px;
+                    margin-top: 12px;
+                    transition: border-color 0.2s ease;
+                }
+
+                .ai-glass-card:hover {
+                    background: #fafaf9;
+                    border-color: rgba(24, 24, 27, 0.14);
+                    box-shadow: none;
                 }
 
                 /* Inputs specific to AI config */
@@ -627,28 +624,28 @@
                 }
             </style>
 
-            <div class="header" style="border-bottom: none; margin-bottom: 8px;">
+            <div class="header" style="border-bottom: none; margin-bottom: 4px; padding-bottom: 6px;">
                 <div style="display: flex; align-items: center;">
-                    <h3 style="margin: 0; font-size: 20px;">AI 创作引擎</h3>
+                    <h3 style="margin: 0; font-size: 18px;">AI 创作引擎</h3>
                 </div>
             </div>
 
-            <div class="ai-glass-content" style="padding-top: 16px;">
+            <div class="ai-glass-content" style="padding-top: 6px; gap: 10px;">
                 <!-- Text -->
                 <div>
                     <div class="ai-glass-section-head" style="margin-bottom: 6px;"><span
                             class="ai-glass-section-label">文本模型</span></div>
-                    <div class="ai-glass-grid" id="ai-glass-text-grid"></div>
+                    <div class="ai-glass-grid ai-glass-grid-2" id="ai-glass-text-grid"></div>
                 </div>
 
                 <!-- Image -->
                 <div>
-                    <div class="ai-glass-section-head"><span class="ai-glass-section-label">配图模型</span></div>
-                    <div class="ai-glass-grid ai-glass-grid-2" id="ai-glass-image-grid"></div>
+                    <div class="ai-glass-section-head" style="margin-bottom: 6px;"><span class="ai-glass-section-label">配图模型</span></div>
+                    <div class="ai-glass-grid" id="ai-glass-image-grid"></div>
                 </div>
 
                 <!-- Config -->
-                <div class="ai-glass-card">
+                <div class="ai-glass-card" style="margin-top: 6px; padding: 14px 16px;">
                     <div class="ai-glass-card-header">
                         <span class="ai-glass-card-title" id="ai-glass-cur-name">DeepSeek</span>
                         <div style="display: flex; align-items: center; gap: 8px;">
@@ -658,9 +655,9 @@
                                 &nearr;</a>
                         </div>
                     </div>
-                    <div class="ai-glass-input-wrapper">
-                        <input type="password" id="ai-glass-cur-input" class="ai-glass-input" placeholder="请输入 API Key">
-                        <button class="ai-glass-eye" onclick="aiGlass.toggleEye()">
+                    <div class="ai-glass-input-wrapper" style="margin-top: 10px;">
+                        <input type="password" id="ai-glass-cur-input" class="ai-glass-input" style="height: 40px;" placeholder="请输入 API Key">
+                        <button class="ai-glass-eye" style="top: 6px;" onclick="aiGlass.toggleEye()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -668,19 +665,11 @@
                             </svg>
                         </button>
                     </div>
-                    <!-- 🔥 动态模型名称配置区 (无任何静态硬编码，完全由 API 与用户定义驱动) -->
-                    <div id="ai-glass-model-row" style="margin-top: 12px; padding: 10px 12px; background: rgba(248, 250, 252, 0.9); border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 10px; display: block;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                            <span style="font-size: 12px; color: #475569; font-weight: 600;">模型选择:</span>
-                            <button id="ai-glass-fetch-models-btn" type="button" style="font-size: 11px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 6px; padding: 2px 10px; cursor: pointer; white-space: nowrap; font-weight: 500; transition: all 0.2s;" onclick="aiGlass.fetchOnlineModels()">
-                                自动探测可用模型
-                            </button>
-                        </div>
-                        <select id="ai-glass-model-select" class="ai-glass-input" style="width: 100%; font-size: 13px; color: #0f172a; font-weight: 500; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; cursor: pointer; outline: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-                            <!-- 动态加载，无硬编码 option -->
-                        </select>
-                        <div id="ai-glass-custom-box" style="display: none; margin-top: 8px;">
-                            <input type="text" id="ai-glass-custom-input" class="ai-glass-input" placeholder="请输入自定义模型名称 (如 deepseek-v5)" style="width: 100%; font-size: 12px; color: #0f172a; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; outline: none;">
+                    <!-- 底层自动选择与自愈模型，界面仅需填写密钥即可 -->
+                    <div id="ai-glass-model-row" style="display: none;">
+                        <select id="ai-glass-model-select" class="ai-glass-input"></select>
+                        <div id="ai-glass-custom-box" style="display: none;">
+                            <input type="text" id="ai-glass-custom-input" class="ai-glass-input">
                         </div>
                     </div>
                 </div>
@@ -690,36 +679,79 @@
             <input type="hidden" id="aiProvider">
             <input type="hidden" id="aiImageProvider">
             <input type="hidden" id="aiApiKey">
+            <input type="hidden" id="aiBaseUrl">
             <input type="hidden" id="dashscopeApiKey">
             <input type="hidden" id="unsplashApiKey">
 
             <script>
                 const aiGlass = (function () {
+                    const DEFAULT_CUSTOM_BASE_URL = 'https://mlc.ylglxt.cn/api/llm/v1';
                     const cfg = {
                         text: [
-                            { id: "deepseek", name: "DeepSeek", badge: "DS", url: "https://platform.deepseek.com/api_keys" },
-                            { id: "tongyi", name: "通义千问", badge: "千", url: "https://dashscope.console.aliyun.com/apiKey" },
-                            { id: "zhipu", name: "智谱清言", badge: "GLM", url: "https://open.bigmodel.cn/usercenter/apikeys" }
+                            { id: "deepseek", name: "DeepSeek", badge: "DS", url: "https://platform.deepseek.com/api_keys", linkText: "获取密钥" },
+                            { id: "tongyi", name: "通义千问", badge: "千", url: "https://dashscope.console.aliyun.com/apiKey", linkText: "获取密钥" },
+                            { id: "zhipu", name: "智谱清言", badge: "GLM", url: "https://open.bigmodel.cn/usercenter/apikeys", linkText: "获取密钥" },
+                            { id: "custom", name: "GPT / Gemini", badge: "AI", url: "", linkText: "" }
                         ],
                         image: [
-                            { id: "unsplash", name: "Unsplash (摄影图)", badge: "U", url: "https://unsplash.com/developers" },
-                            { id: "dashscope", name: "Z-Image (文生图)", badge: "Z", url: "https://dashscope.console.aliyun.com/apiKey" }
+                            { id: "unsplash", name: "Unsplash", badge: "U", url: "https://unsplash.com/developers", linkText: "获取密钥" },
+                            { id: "dashscope", name: "Z-Image", badge: "Z", url: "https://dashscope.console.aliyun.com/apiKey", linkText: "获取密钥" },
+                            { id: "custom_image", name: "GPT / Gemini", badge: "AI", url: "", linkText: "" }
                         ]
                     };
+
+                    function normalizeBaseUrl(rawUrl) {
+                        let url = (rawUrl || '').trim().replace(/\/+$/, '');
+                        if (!url) return '';
+                        url = url.replace(/\/chat\/completions$/i, '').replace(/\/models$/i, '');
+                        return url;
+                    }
+
+                    function buildCustomEndpoints(rawUrl) {
+                        const base = normalizeBaseUrl(rawUrl);
+                        if (!base) return { modelUrls: [], chatUrl: '' };
+                        if (/\/v\d+(?:alpha|beta)?$/i.test(base)) {
+                            return {
+                                modelUrls: [`${base}/models`],
+                                chatUrl: `${base}/chat/completions`
+                            };
+                        }
+                        return {
+                            modelUrls: [`${base}/v1/models`, `${base}/models`],
+                            chatUrl: `${base}/v1/chat/completions`
+                        };
+                    }
 
                     let initialDsModel = 'deepseek-v4-pro';
                     try {
                         const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
-                        initialDsModel = saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model') || 'deepseek-v4-pro';
+                        initialDsModel = saved.deepseekModel || (saved.provider === 'deepseek' ? saved.model : '') || localStorage.getItem('ai_deepseek_model') || 'deepseek-v4-pro';
                     } catch(e) {}
 
                     let state = {
                         text: 'deepseek', img: 'unsplash',
                         tab: 'text', // 'text'|'img'
-                        keys: { deepseek: '', tongyi: '', zhipu: '', unsplash: '', dashscope: '' },
-                        models: { deepseek: initialDsModel, tongyi: 'qwen-plus', zhipu: 'glm-4' },
+                        keys: { deepseek: '', tongyi: '', zhipu: '', custom: '', unsplash: '', dashscope: '', custom_image: '' },
+                        baseUrl: DEFAULT_CUSTOM_BASE_URL,
+                        models: { deepseek: initialDsModel, tongyi: 'qwen-plus', zhipu: 'glm-4', custom: 'gemini-3-flash', custom_image: 'gemini-3.1-flash-image' },
+                        fetchedModels: { deepseek: [], tongyi: [], zhipu: [], custom: [], custom_image: [] },
                         show: false
                     };
+
+                    function getCurrentModelTargetId() {
+                        return state.tab === 'text' ? state.text : state.img;
+                    }
+
+                    function getActiveModelValue(targetId) {
+                        const id = targetId || getCurrentModelTargetId();
+                        const sel = document.getElementById('ai-glass-model-select');
+                        const customInput = document.getElementById('ai-glass-custom-input');
+                        if (!sel || id !== getCurrentModelTargetId()) return state.models[id] || '';
+                        if (sel.value === '__custom__') {
+                            return customInput ? customInput.value.trim() : '';
+                        }
+                        return sel.value.trim();
+                    }
 
                     function updateModelSelectOptions(modelList, selectedModel) {
                         const sel = document.getElementById('ai-glass-model-select');
@@ -727,70 +759,95 @@
                         const customInput = document.getElementById('ai-glass-custom-input');
                         if (!sel) return;
 
-                        let list = modelList && modelList.length > 0 ? [...modelList] : [];
-                        const curVal = selectedModel || state.models[state.text] || (list[0] || 'deepseek-v4-pro');
+                        const targetId = getCurrentModelTargetId();
+                        let list = modelList && modelList.length > 0 ? [...modelList] : [...(state.fetchedModels[targetId] || [])];
+                        const curVal = selectedModel !== undefined ? selectedModel : (state.models[targetId] || (list[0] || ''));
 
                         if (curVal && !list.includes(curVal) && curVal !== '__custom__') {
                             list.push(curVal);
                         }
 
-                        let html = list.map(m => `<option value="${m}" ${m === curVal ? 'selected' : ''}>${m}</option>`).join('');
+                        let html = '';
+                        if (list.length === 0 && !curVal) {
+                            html += `<option value="" selected>点击右侧“自动探测可用模型”获取列表</option>`;
+                        }
+                        html += list.map(m => `<option value="${m}" ${m === curVal ? 'selected' : ''}>${m}</option>`).join('');
                         html += `<option value="__custom__" ${curVal === '__custom__' ? 'selected' : ''}>+ 手动输入自定义模型名称...</option>`;
                         sel.innerHTML = html;
 
                         if (curVal === '__custom__') {
                             if (customBox) customBox.style.display = 'block';
+                            if (customInput && !customInput.value && state.models[targetId] && state.models[targetId] !== '__custom__') {
+                                customInput.value = state.models[targetId];
+                            }
                         } else {
                             if (customBox) customBox.style.display = 'none';
-                            state.models[state.text] = curVal;
+                            if (curVal) {
+                                state.models[targetId] = curVal;
+                            }
                         }
-                        sel.value = curVal;
+                        sel.value = curVal || '';
                     }
 
                     function render() {
                         const tg = document.getElementById('ai-glass-text-grid');
                         const ig = document.getElementById('ai-glass-image-grid');
 
-                        tg.innerHTML = cfg.text.map(m => `
-                            <div class="ai-glass-btn ${state.text === m.id ? 'active' : ''} ${state.keys[m.id] ? 'configured' : ''}" onclick="aiGlass.select('text', '${m.id}')">
+                        // 团队密钥在文本和生图之间自动同步，避免重复填写
+                        if (!state.keys.custom_image && state.keys.custom) {
+                            state.keys.custom_image = state.keys.custom;
+                        } else if (!state.keys.custom && state.keys.custom_image) {
+                            state.keys.custom = state.keys.custom_image;
+                        }
+
+                        tg.innerHTML = cfg.text.map(m => {
+                            const isConfigured = m.id === 'custom'
+                                ? !!(state.keys.custom && normalizeBaseUrl(state.baseUrl))
+                                : !!state.keys[m.id];
+                            return `
+                            <div class="ai-glass-btn ${state.text === m.id ? 'active' : ''} ${isConfigured ? 'configured' : ''}" onclick="aiGlass.select('text', '${m.id}')">
+                                <div class="ai-glass-btn-badge">${m.badge}</div>
+                                <span class="ai-glass-btn-name">${m.name}</span>
+                                <span class="ai-glass-btn-selected-badge">✓</span>
+                            </div>
+                        `;
+                        }).join('');
+
+                        ig.innerHTML = cfg.image.map(m => `
+                            <div class="ai-glass-btn ${state.img === m.id ? 'active' : ''} ${state.keys[m.id] ? 'configured' : ''}" onclick="aiGlass.select('img', '${m.id}')">
                                 <div class="ai-glass-btn-badge">${m.badge}</div>
                                 <span class="ai-glass-btn-name">${m.name}</span>
                                 <span class="ai-glass-btn-selected-badge">✓</span>
                             </div>
                         `).join('');
 
-                        ig.innerHTML = cfg.image.map(m => `
-                            <div class="ai-glass-btn ${state.img === m.id ? 'active' : ''} ${state.keys[m.id] ? 'configured' : ''}" onclick="aiGlass.select('img', '${m.id}')">
-                                <div class="ai-glass-btn-badge">${m.badge}</div>
-                                <span class="ai-glass-btn-name">${m.name}</span>
-                            </div>
-                        `).join('');
-
                         const curId = state.tab === 'text' ? state.text : state.img;
                         const curM = [...cfg.text, ...cfg.image].find(m => m.id === curId);
 
-                        document.getElementById('ai-glass-cur-name').innerText = curM.name;
-                        document.getElementById('ai-glass-cur-link').href = curM.url;
+                        document.getElementById('ai-glass-cur-name').innerText = curId === 'custom_image' ? 'GPT / Gemini (生图)' : curM.name;
+                        const linkEl = document.getElementById('ai-glass-cur-link');
+                        if (curM.url) {
+                            linkEl.style.display = 'inline';
+                            linkEl.href = curM.url;
+                            linkEl.innerHTML = `${curM.linkText || '获取密钥'} &nearr;`;
+                        } else {
+                            linkEl.style.display = 'none';
+                        }
 
                         const input = document.getElementById('ai-glass-cur-input');
                         input.value = state.keys[curId] || '';
                         input.type = state.show ? 'text' : 'password';
+                        input.placeholder = (curId === 'custom' || curId === 'custom_image') ? '请输入团队 API Key（文本与生图共用）' : '请输入 API Key';
 
                         const modelRow = document.getElementById('ai-glass-model-row');
-                        if (state.tab === 'text' && state.text === 'deepseek') {
-                            if (modelRow) modelRow.style.display = 'block';
-                            updateModelSelectOptions(null, state.models.deepseek);
-                        } else if (state.tab === 'text') {
-                            if (modelRow) modelRow.style.display = 'block';
-                            updateModelSelectOptions([state.models[state.text] || 'default'], state.models[state.text]);
-                        } else {
-                            if (modelRow) modelRow.style.display = 'none';
-                        }
+                        if (modelRow) modelRow.style.display = 'none';
 
                         // Sync to hidden
                         document.getElementById('aiProvider').value = state.text;
                         document.getElementById('aiImageProvider').value = state.img;
                         document.getElementById('aiApiKey').value = state.keys[state.text] || '';
+                        const baseUrlHidden = document.getElementById('aiBaseUrl');
+                        if (baseUrlHidden) baseUrlHidden.value = state.baseUrl || '';
                         document.getElementById('dashscopeApiKey').value = state.keys.dashscope || '';
                         document.getElementById('unsplashApiKey').value = state.keys.unsplash || '';
                     }
@@ -798,23 +855,54 @@
                     document.getElementById('ai-glass-cur-input').addEventListener('input', e => {
                         const curId = state.tab === 'text' ? state.text : state.img;
                         state.keys[curId] = e.target.value;
+                        if (curId === 'custom') state.keys.custom_image = e.target.value;
+                        if (curId === 'custom_image') state.keys.custom = e.target.value;
                         render();
                     });
 
                     document.getElementById('ai-glass-model-select').addEventListener('change', e => {
-                        if (state.tab === 'text') {
-                            state.models[state.text] = e.target.value;
+                        const targetId = getCurrentModelTargetId();
+                        if (state.tab === 'text' || targetId === 'custom_image') {
+                            const val = e.target.value;
+                            const customBox = document.getElementById('ai-glass-custom-box');
+                            if (val === '__custom__') {
+                                if (customBox) customBox.style.display = 'block';
+                                state.models[targetId] = '__custom__';
+                            } else {
+                                if (customBox) customBox.style.display = 'none';
+                                state.models[targetId] = val;
+                            }
+                        }
+                    });
+
+                    document.getElementById('ai-glass-custom-input').addEventListener('input', e => {
+                        const targetId = getCurrentModelTargetId();
+                        if (state.tab === 'text' || targetId === 'custom_image') {
+                            const val = e.target.value.trim();
+                            if (val) {
+                                state.models[targetId] = val;
+                            }
                         }
                     });
 
                     return {
                         select: (t, id) => { state.tab = t; if (t === 'text') state.text = id; else state.img = id; render(); },
                         toggleEye: () => { state.show = !state.show; render(); },
+                        getState: () => ({
+                            ...state,
+                            activeModel: getActiveModelValue(state.text),
+                            activeImageModel: getActiveModelValue('custom_image'),
+                            normalizedBaseUrl: normalizeBaseUrl(state.baseUrl)
+                        }),
                         fetchOnlineModels: async () => {
                             const curId = state.tab === 'text' ? state.text : state.img;
                             const apiKey = state.keys[curId];
                             if (!apiKey || !apiKey.trim()) {
                                 showNotification('请先在输入框中填写 API Key 后再探测可用模型', 'warning');
+                                return;
+                            }
+                            if ((curId === 'custom' || curId === 'custom_image') && !normalizeBaseUrl(state.baseUrl)) {
+                                showNotification('API 接口地址未配置', 'warning');
                                 return;
                             }
                             const btn = document.getElementById('ai-glass-fetch-models-btn');
@@ -823,12 +911,16 @@
                             const endpointMap = {
                                 deepseek: ['https://api.deepseek.com/v1/models', 'https://api.deepseek.com/models'],
                                 tongyi: ['https://dashscope.aliyuncs.com/compatible-mode/v1/models'],
-                                zhipu: ['https://open.bigmodel.cn/api/paas/v4/models']
+                                zhipu: ['https://open.bigmodel.cn/api/paas/v4/models'],
+                                custom: buildCustomEndpoints(state.baseUrl).modelUrls,
+                                custom_image: buildCustomEndpoints(state.baseUrl).modelUrls
                             };
                             const fallbackCandidates = {
                                 deepseek: ['deepseek-v4-pro', 'deepseek-v4-flash', 'deepseek-chat', 'deepseek-reasoner'],
                                 tongyi: ['qwen-plus', 'qwen-max', 'qwen-turbo', 'qwen-long'],
-                                zhipu: ['glm-4-flash', 'glm-4', 'glm-4-plus', 'glm-4-air']
+                                zhipu: ['glm-4-flash', 'glm-4', 'glm-4-plus', 'glm-4-air'],
+                                custom: [],
+                                custom_image: ['gemini-3.1-flash-image', 'gpt-image-2.5', 'gpt-image-2', 'gpt-image-1.5']
                             };
 
                             const urls = endpointMap[curId] || ['https://api.deepseek.com/v1/models'];
@@ -840,13 +932,19 @@
                                 for (const targetUrl of urls) {
                                     if (TAURI && TAURI.core && TAURI.core.invoke) {
                                         try {
-                                            responseText = await TAURI.core.invoke('proxy_dashscope_request', {
+                                            const raw = await TAURI.core.invoke('proxy_dashscope_request', {
                                                 url: targetUrl,
                                                 method: 'GET',
                                                 headers: { 'Authorization': `Bearer ${apiKey.trim()}` },
                                                 body: null
                                             });
-                                            if (responseText) break;
+                                            if (raw) {
+                                                const parsed = JSON.parse(raw);
+                                                if (parsed && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                                                    responseText = raw;
+                                                    break;
+                                                }
+                                            }
                                         } catch (e) {}
                                     }
                                     if (!responseText) {
@@ -856,8 +954,14 @@
                                             headers: { Authorization: `Bearer ${apiKey.trim()}` }
                                         }).catch(() => null);
                                         if (res && res.ok) {
-                                            responseText = typeof res.text === 'function' ? await res.text() : JSON.stringify(res.data || {});
-                                            if (responseText) break;
+                                            const raw = typeof res.text === 'function' ? await res.text() : JSON.stringify(res.data || {});
+                                            try {
+                                                const parsed = JSON.parse(raw);
+                                                if (parsed && Array.isArray(parsed.data) && parsed.data.length > 0) {
+                                                    responseText = raw;
+                                                    break;
+                                                }
+                                            } catch (e) {}
                                         }
                                     }
                                 }
@@ -865,21 +969,46 @@
                                 if (responseText) {
                                     const data = typeof responseText === 'string' ? JSON.parse(responseText) : responseText;
                                     if (data && Array.isArray(data.data) && data.data.length > 0) {
-                                        const onlineList = data.data.map(m => m.id).filter(Boolean);
-                                        updateModelSelectOptions(onlineList, onlineList[0]);
-                                        showNotification(`自动探测成功，已匹配可用模型：${onlineList.join(', ')}`, 'success');
+                                        let onlineList = data.data.map(m => m.id).filter(Boolean);
+                                        if (curId === 'custom_image') {
+                                            const imgOnly = onlineList.filter(m => /image/i.test(m));
+                                            if (imgOnly.length > 0) onlineList = imgOnly;
+                                        } else if (curId === 'custom') {
+                                            const textOnly = onlineList.filter(m => !/image/i.test(m));
+                                            if (textOnly.length > 0) onlineList = textOnly;
+                                        }
+                                        state.fetchedModels[curId] = onlineList;
+                                        let preferred = onlineList[0];
+                                        if (onlineList.includes(state.models[curId])) {
+                                            preferred = state.models[curId];
+                                        } else if (curId === 'custom_image') {
+                                            preferred = onlineList.find(m => /^gemini/i.test(m)) || onlineList[0];
+                                        } else if (curId === 'custom') {
+                                            preferred = onlineList.find(m => m === 'gemini-3-flash')
+                                                || onlineList.find(m => /^gemini/i.test(m) && !/high|thinking/i.test(m))
+                                                || onlineList.find(m => /^gemini/i.test(m))
+                                                || onlineList[0];
+                                        }
+                                        updateModelSelectOptions(onlineList, preferred);
+                                        showNotification(`自动探测成功，共发现 ${onlineList.length} 个可用${curId === 'custom_image' ? '生图' : ''}模型`, 'success');
                                         return;
                                     }
                                 }
 
-                                const fallbacks = fallbackCandidates[curId] || ['default'];
-                                updateModelSelectOptions(fallbacks, fallbacks[0]);
-                                showNotification('模型接口未能返回动态列表，已为您载入常用模型备选项', 'info');
+                                const fallbacks = fallbackCandidates[curId] || [];
+                                if (fallbacks.length > 0) {
+                                    updateModelSelectOptions(fallbacks, fallbacks[0]);
+                                    showNotification('模型接口未能返回动态列表，已为您载入常用模型备选项', 'info');
+                                } else {
+                                    showNotification('未能探测到模型列表，请检查接口地址与 API Key，或选择手动输入模型名称', 'warning');
+                                }
                             } catch (e) {
                                 console.error('探测模型异常:', e);
-                                const fallbacks = fallbackCandidates[curId] || ['default'];
-                                updateModelSelectOptions(fallbacks, fallbacks[0]);
-                                showNotification('在线探测未成功，已保留常用模型选项', 'warning');
+                                const fallbacks = fallbackCandidates[curId] || [];
+                                if (fallbacks.length > 0) {
+                                    updateModelSelectOptions(fallbacks, fallbacks[0]);
+                                }
+                                showNotification('在线探测未成功，请检查接口地址与 API Key', 'warning');
                             } finally {
                                 if (btn) { btn.innerText = '自动探测可用模型'; btn.disabled = false; }
                             }
@@ -890,6 +1019,11 @@
 
                             if (!apiKey || !apiKey.trim()) {
                                 showNotification('请先输入要测试的密钥', 'warning');
+                                return;
+                            }
+
+                            if (curId === 'custom' && !normalizeBaseUrl(state.baseUrl)) {
+                                showNotification('请先填写 API 接口地址 (Base URL)', 'warning');
                                 return;
                             }
 
@@ -913,7 +1047,7 @@
 
                                     if (curId === 'deepseek') {
                                         url = 'https://api.deepseek.com/v1/chat/completions';
-                                        const dsModel = (function() {
+                                        const dsModel = getActiveModelValue() || (function() {
                                             try {
                                                 const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
                                                 return saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model');
@@ -922,18 +1056,49 @@
                                         body = { model: dsModel, messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
                                     } else if (curId === 'tongyi') {
                                         url = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
-                                        body = { model: 'qwen-plus', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                        body = { model: getActiveModelValue() || 'qwen-plus', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
                                     } else if (curId === 'zhipu') {
                                         url = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
-                                        body = { model: 'glm-4', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                        body = { model: getActiveModelValue() || 'glm-4', messages: [{ role: 'user', content: testPrompt }], max_tokens: 1 };
+                                    } else if (curId === 'custom') {
+                                        const endpoints = buildCustomEndpoints(state.baseUrl);
+                                        url = endpoints.chatUrl;
+                                        const customModel = state.models.custom || 'gemini-3-flash';
+                                        body = { model: customModel, messages: [{ role: 'user', content: testPrompt }], max_tokens: 5 };
                                     }
 
                                     if (url) {
-                                        resp = await fetchFn(url, {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-                                            body: JSON.stringify(body)
-                                        });
+                                        try {
+                                            resp = await fetchFn(url, {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey.trim()}` },
+                                                body: JSON.stringify(body)
+                                            });
+                                        } catch (fetchErr) {
+                                            const TAURI = window.__TAURI__ || (window.parent && window.parent.__TAURI__);
+                                            if (curId === 'custom' && TAURI && TAURI.core && TAURI.core.invoke) {
+                                                const responseText = await TAURI.core.invoke('proxy_dashscope_request', {
+                                                    url: url,
+                                                    method: 'POST',
+                                                    headers: {
+                                                        'Content-Type': 'application/json',
+                                                        'Authorization': `Bearer ${apiKey.trim()}`
+                                                    },
+                                                    body: JSON.stringify(body)
+                                                });
+                                                let parsed = null;
+                                                try { parsed = JSON.parse(responseText); } catch (e) {}
+                                                const ok = !!(parsed && Array.isArray(parsed.choices) && parsed.choices.length > 0 && !parsed.error);
+                                                resp = {
+                                                    ok: ok,
+                                                    status: ok ? 200 : 400,
+                                                    text: async () => responseText,
+                                                    data: parsed
+                                                };
+                                            } else {
+                                                throw fetchErr;
+                                            }
+                                        }
 
                                         if (!resp.ok && curId === 'deepseek') {
                                             try {
@@ -964,6 +1129,36 @@
                                         resp = await fetchFn(`https://api.unsplash.com/search/photos?query=nature&per_page=1`, {
                                             headers: { 'Authorization': `Client-ID ${apiKey}` }
                                         });
+                                    } else if (curId === 'custom_image') {
+                                        const endpoints = buildCustomEndpoints(state.baseUrl);
+                                        const modelsUrl = endpoints.modelUrls[0];
+                                        try {
+                                            resp = await fetchFn(modelsUrl, {
+                                                method: 'GET',
+                                                headers: { 'Authorization': `Bearer ${apiKey.trim()}` }
+                                            });
+                                        } catch (fetchErr) {
+                                            const TAURI = window.__TAURI__ || (window.parent && window.parent.__TAURI__);
+                                            if (TAURI && TAURI.core && TAURI.core.invoke) {
+                                                const responseText = await TAURI.core.invoke('proxy_dashscope_request', {
+                                                    url: modelsUrl,
+                                                    method: 'GET',
+                                                    headers: { 'Authorization': `Bearer ${apiKey.trim()}` },
+                                                    body: null
+                                                });
+                                                let parsed = null;
+                                                try { parsed = JSON.parse(responseText); } catch (e) {}
+                                                const ok = !!(parsed && Array.isArray(parsed.data) && parsed.data.length > 0);
+                                                resp = {
+                                                    ok: ok,
+                                                    status: ok ? 200 : 401,
+                                                    text: async () => responseText,
+                                                    data: parsed
+                                                };
+                                            } else {
+                                                throw fetchErr;
+                                            }
+                                        }
                                     } else if (curId === 'dashscope') {
                                         // Z-Image-Turbo verification (Real Image Gen Request to trigger Quota check)
                                         // Z-Image-Turbo verification via Rust Proxy (Fix 403/CORS)
@@ -1089,11 +1284,25 @@
                             try {
                                 const tS = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
                                 if (tS.provider) state.text = tS.provider;
+                                if (tS.keys && typeof tS.keys === 'object') {
+                                    state.keys = { ...state.keys, ...tS.keys };
+                                }
                                 if (tS.apiKey) state.keys[state.text] = tS.apiKey;
+                                state.baseUrl = DEFAULT_CUSTOM_BASE_URL;
+                                if (tS.models && typeof tS.models === 'object') {
+                                    state.models = { ...state.models, ...tS.models };
+                                }
+                                if (tS.model) state.models[state.text] = tS.model;
+                                if (tS.deepseekModel) state.models.deepseek = tS.deepseekModel;
+                                // 隐藏手动选择后，GPT / Gemini 统一自动优先走极速 Gemini（失效时自动在线自愈）
+                                state.models.custom = 'gemini-3-flash';
+                                state.models.custom_image = 'gemini-3.1-flash-image';
                                 const iS = JSON.parse(localStorage.getItem('ai_image_settings') || '{}');
                                 if (iS.provider) state.img = iS.provider;
                                 if (iS.unsplashKey) state.keys.unsplash = iS.unsplashKey;
                                 if (iS.dashscopeKey) state.keys.dashscope = iS.dashscopeKey;
+                                if (iS.customImageKey) state.keys.custom_image = iS.customImageKey;
+                                if (iS.customImageModel) state.models.custom_image = iS.customImageModel;
                             } catch (e) { }
                             render();
                         }
@@ -1105,6 +1314,30 @@
                 aiGlass.update();
             </script>
         </div>
+        <div id="content-itemBackupRestore" class="content-container">
+            <div class="header">
+                <h3>备份与迁移</h3>
+            </div>
+            <div class="section">
+                <p style="font-size: 13px; color: #475569; line-height: 1.7; margin-bottom: 16px;">
+                    一键导出或导入本机所有<strong>机构模板、知识库文档、排版偏好</strong>（可选择是否包含 AI 团队密钥），方便换电脑或分发给新同事秒速配置。
+                </p>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
+                    <input type="checkbox" id="backupIncludeKeys" style="width: 15px; height: 15px; cursor: pointer;">
+                    <label for="backupIncludeKeys" style="font-size: 12.5px; color: #334155; cursor: pointer; margin: 0;">导出时包含 AI 团队密钥（仅限团队内部分发时勾选）</label>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="button" onclick="exportAllWorkspaceConfig()" style="flex: 1; height: 40px; border-radius: 9px; border: none; background: #18181b; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;">
+                        导出全部配置 (JSON)
+                    </button>
+                    <button type="button" onclick="document.getElementById('backupImportFile').click()" style="flex: 1; height: 40px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer;">
+                        导入并还原配置
+                    </button>
+                    <input type="file" id="backupImportFile" accept=".json" style="display: none;" onchange="importAllWorkspaceConfig(event)">
+                </div>
+            </div>
+        </div>
+
         <div id="content-itemGzh" class="content-container">
             <div class="header">
                 <h3>公众号图床</h3>
@@ -1406,8 +1639,10 @@
             saveParagraphSettings(paragraphSettings);
             window.parent.postMessage({ type: 'onParagraphSettingsChange', value: paragraphSettings }, '*');
             // 5. 保存文本 AI 设置
+            const glassState = window.aiGlass && typeof window.aiGlass.getState === 'function' ? window.aiGlass.getState() : null;
             const textProvider = document.getElementById('aiProvider').value;
             const textApiKey = document.getElementById('aiApiKey').value.trim();
+            const textBaseUrl = (glassState ? glassState.normalizedBaseUrl : (document.getElementById('aiBaseUrl')?.value || '').trim());
 
             // 校验：如果当前选中的文本模型没有 Key，提示用户
             if (!textApiKey) {
@@ -1415,14 +1650,34 @@
                 return false;
             }
 
-            const textModelSelect = document.getElementById('ai-glass-model-select');
-            const textModel = textModelSelect ? textModelSelect.value.trim() : 'deepseek-v4-pro';
+            if (textProvider === 'custom' && (!textBaseUrl || !/^https?:\/\//i.test(textBaseUrl))) {
+                showNotification('保存失败：请填写有效的自定义 API 接口地址（需以 http:// 或 https:// 开头）。', 'error');
+                return false;
+            }
+
+            const defaultModelMap = {
+                deepseek: 'deepseek-v4-pro',
+                tongyi: 'qwen-plus',
+                zhipu: 'glm-4',
+                custom: 'gemini-3-flash'
+            };
+            const textModel = (glassState?.models?.[textProvider] && glassState.models[textProvider] !== '__custom__')
+                ? glassState.models[textProvider].trim()
+                : (defaultModelMap[textProvider] || 'gemini-3-flash');
 
             const textAiSettings = {
                 provider: textProvider,
                 apiKey: textApiKey,
+                baseUrl: textBaseUrl,
                 model: textModel,
-                deepseekModel: textModel
+                deepseekModel: textProvider === 'deepseek' ? textModel : (glassState?.models?.deepseek || 'deepseek-v4-pro'),
+                keys: glassState ? {
+                    deepseek: glassState.keys.deepseek || '',
+                    tongyi: glassState.keys.tongyi || '',
+                    zhipu: glassState.keys.zhipu || '',
+                    custom: glassState.keys.custom || ''
+                } : undefined,
+                models: glassState ? { ...glassState.models, [textProvider]: textModel } : undefined
             };
             localStorage.setItem('ai_writer_settings', JSON.stringify(textAiSettings));
             if (textProvider === 'deepseek') {
@@ -1433,15 +1688,107 @@
             const imageProvider = document.getElementById('aiImageProvider').value;
             const uKey = document.getElementById('unsplashApiKey').value.trim();
             const dKey = document.getElementById('dashscopeApiKey').value.trim();
+            const cImgKey = (glassState?.keys?.custom_image || glassState?.keys?.custom || '').trim();
+            const cImgModel = (glassState?.activeImageModel || glassState?.models?.custom_image || 'gemini-3.1-flash-image').trim();
 
             const imageAiSettings = {
                 provider: imageProvider,
                 unsplashKey: uKey,
-                dashscopeKey: dKey
+                dashscopeKey: dKey,
+                customImageKey: cImgKey,
+                customImageModel: cImgModel === '__custom__' ? 'gemini-3.1-flash-image' : cImgModel,
+                customImageBaseUrl: textBaseUrl || 'https://mlc.ylglxt.cn/api/llm/v1'
             };
 
             localStorage.setItem('ai_image_settings', JSON.stringify(imageAiSettings));
             return true;
+        }
+
+        function exportAllWorkspaceConfig() {
+            try {
+                const includeKeys = document.getElementById('backupIncludeKeys')?.checked;
+                const keysToExport = {};
+                const exactKeys = [
+                    'hospital_template',
+                    'hospital_profiles',
+                    'active_hospital_profile_id',
+                    'hospital_knowledge_documents',
+                    'image_library_metadata',
+                    'codeblock_settings',
+                    'paragraph_settings',
+                    'image_priority_order',
+                    'hidden_builtin_themes'
+                ];
+                exactKeys.forEach((k) => {
+                    const v = localStorage.getItem(k);
+                    if (v !== null) keysToExport[k] = v;
+                });
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (
+                        k &&
+                        (k.startsWith('hospital_knowledge_documents_') ||
+                            k.startsWith('hospital_template_') ||
+                            k.startsWith('image_library_metadata_'))
+                    ) {
+                        keysToExport[k] = localStorage.getItem(k);
+                    }
+                }
+                if (includeKeys) {
+                    const w = localStorage.getItem('ai_writer_settings');
+                    const img = localStorage.getItem('ai_image_settings');
+                    if (w) keysToExport.ai_writer_settings = w;
+                    if (img) keysToExport.ai_image_settings = img;
+                }
+                const bundle = {
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    includesKeys: Boolean(includeKeys),
+                    storage: keysToExport
+                };
+                const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dazhao-config-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showNotification(`配置导出成功（共 ${Object.keys(keysToExport).length} 项）`, 'success');
+            } catch (e) {
+                showNotification('导出配置失败: ' + e.message, 'error');
+            }
+        }
+
+        function importAllWorkspaceConfig(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const bundle = JSON.parse(String(e.target.result || '{}'));
+                    if (!bundle || typeof bundle.storage !== 'object') {
+                        throw new Error('无效的备份文件格式');
+                    }
+                    let count = 0;
+                    Object.entries(bundle.storage).forEach(([k, v]) => {
+                        if (typeof v === 'string') {
+                            localStorage.setItem(k, v);
+                            count += 1;
+                        }
+                    });
+                    if (window.aiGlass && typeof window.aiGlass.update === 'function') {
+                        window.aiGlass.update();
+                    }
+                    showNotification(`成功导入 ${count} 项配置，请刷新编辑器使机构资料生效`, 'success');
+                } catch (err) {
+                    showNotification('导入失败: ' + err.message, 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'utf-8');
         }
 
         function togglePasswordVisibility(id) {
@@ -1454,28 +1801,11 @@
         // 已提升到顶部
 
         function updateAiConfigUI() {
-            // 加载文本 AI 设置
-            const savedText = localStorage.getItem('ai_writer_settings');
-            if (savedText) {
-                const settings = JSON.parse(savedText);
-                document.getElementById('aiProvider').value = settings.provider || 'deepseek';
-                document.getElementById('aiApiKey').value = settings.apiKey || '';
-                const mSelect = document.getElementById('ai-glass-model-select');
-                if (mSelect && (settings.model || settings.deepseekModel)) {
-                    mSelect.value = settings.deepseekModel || settings.model;
-                }
-                updateProviderLink();
+            if (window.aiGlass && typeof window.aiGlass.update === 'function') {
+                window.aiGlass.update();
             }
-
-            // 加载图片 AI 设置
-            const savedImage = localStorage.getItem('ai_image_settings');
-            if (savedImage) {
-                const settings = JSON.parse(savedImage);
-                document.getElementById('aiImageProvider').value = settings.provider || 'unsplash';
-                document.getElementById('unsplashApiKey').value = settings.unsplashKey || '';
-                document.getElementById('dashscopeApiKey').value = settings.dashscopeKey || '';
-                toggleAiImageFields();
-            }
+            updateProviderLink();
+            toggleAiImageFields();
         }
         const tipsButton = document.getElementById('tipsButton');
         const tipsBubble = document.getElementById('tipsBubble');
