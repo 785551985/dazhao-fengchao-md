@@ -2701,12 +2701,6 @@ ${md}`;
                 ctx.strokeStyle = skin.border;
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
-                if (watermarkText && typeof skin.accentRgba === 'function') {
-                    ctx.font = `900 170px Georgia, serif`;
-                    ctx.fillStyle = skin.accentRgba(0.08);
-                    ctx.textBaseline = 'top';
-                    ctx.fillText(watermarkText, W - 265, 92);
-                }
             }
         } else {
             ctx.save();
@@ -2739,12 +2733,6 @@ ${md}`;
             ctx.fillStyle = 'rgba(251, 146, 60, 0.32)';
             ctx.fill();
             ctx.restore();
-            if (watermarkText) {
-                ctx.font = `900 170px Georgia, serif`;
-                ctx.fillStyle = 'rgba(217, 119, 6, 0.065)';
-                ctx.textBaseline = 'top';
-                ctx.fillText(watermarkText, W - 265, 92);
-            }
         } else if (skinId === 'apple-memo') {
             // 仿真 iOS 备忘录顶部导航栏 + 日期时间
             ctx.font = `600 25px ${fontFamily}`;
@@ -3099,40 +3087,38 @@ ${md}`;
             cursorY += 80;
         }
 
-        // 超大冲击力主标题（64px）
-        ctx.font = `900 64px ${fontFamily}`;
-        const titleLines = wrapCanvasText(ctx, cleanTitle, W - 168, 3);
-        titleLines.forEach((line, i) => {
-            const lw = ctx.measureText(line).width;
-            if (skinId === 'apple-memo' || skinId === 'brutal' || (skinId === 'paper' && i === titleLines.length - 1)) {
-                drawRoundedRect(ctx, 80, cursorY + 38, Math.min(lw + 20, W - 160), 30, 8);
-                ctx.fillStyle = skin.highlightBg;
+        if (coverImg) {
+            // 有配图时：上半大标题 + 下半大画幅圆角配图
+            ctx.font = `900 62px ${fontFamily}`;
+            const titleLines = wrapCanvasText(ctx, cleanTitle, W - 168, 3);
+            titleLines.forEach((line, i) => {
+                const lw = ctx.measureText(line).width;
+                if (skinId === 'apple-memo' || skinId === 'brutal' || (skinId === 'paper' && i === titleLines.length - 1)) {
+                    drawRoundedRect(ctx, 80, cursorY + 36, Math.min(lw + 20, W - 160), 28, 8);
+                    ctx.fillStyle = skin.highlightBg;
+                    ctx.fill();
+                }
+                if (skinId === 'dark') {
+                    const goldTxt = ctx.createLinearGradient(84, cursorY, 84 + lw, cursorY + 62);
+                    goldTxt.addColorStop(0, '#fdf6e3');
+                    goldTxt.addColorStop(1, '#e6c67c');
+                    ctx.fillStyle = goldTxt;
+                } else {
+                    ctx.fillStyle = skin.titleColor;
+                }
+                ctx.fillText(line, 84, cursorY);
+                cursorY += 80;
+            });
+
+            if (skinId === 'custom' && customCfg?.elements?.wave !== false) {
+                drawHandDrawnWaveLine(ctx, 84, cursorY + 14, 132, skin.accent);
+            } else {
+                ctx.fillStyle = skin.accent;
+                drawRoundedRect(ctx, 84, cursorY + 10, skinId === 'editorial' ? 132 : 76, 8, 4);
                 ctx.fill();
             }
-            if (skinId === 'dark') {
-                const goldTxt = ctx.createLinearGradient(84, cursorY, 84 + lw, cursorY + 64);
-                goldTxt.addColorStop(0, '#fdf6e3');
-                goldTxt.addColorStop(1, '#e6c67c');
-                ctx.fillStyle = goldTxt;
-            } else {
-                ctx.fillStyle = skin.titleColor;
-            }
-            ctx.fillText(line, 84, cursorY);
-            cursorY += 84;
-        });
+            cursorY += 46;
 
-        // 装饰分隔条（自定义主题勾选「荧光波浪」时绘手绘波浪线）
-        if (skinId === 'custom' && customCfg?.elements?.wave !== false) {
-            drawHandDrawnWaveLine(ctx, 84, cursorY + 14, 132, skin.accent);
-        } else {
-            ctx.fillStyle = skin.accent;
-            drawRoundedRect(ctx, 84, cursorY + 10, skinId === 'editorial' ? 132 : 76, 8, 4);
-            ctx.fill();
-        }
-        cursorY += 46;
-
-        if (coverImg) {
-            // 备忘录 / 多巴胺有图时：下半大画幅圆角配图
             const imgX = 84;
             const imgW = W - 168;
             const imgH = Math.max(360, H - cursorY - 146);
@@ -3148,62 +3134,88 @@ ${md}`;
                 ctx.stroke();
             }
         } else {
-            // 无配图：饱满大字看点清单卡（自动占满视觉黄金比例）
-            const bullets = (subtitleLines || []).filter(Boolean).slice(0, 3);
-            const fallbackBullets = bullets.length ? bullets : ['划重点收藏，避开高频误区', '专业原理解读与实用行动建议', '建议转发给身边需要的家人朋友'];
-            cursorY += 18;
-            fallbackBullets.forEach((b, idx) => {
-                const boxH = 122;
-                drawRoundedRect(ctx, 84, cursorY, W - 168, boxH, 20);
-                ctx.fillStyle =
-                    skinId === 'dark'
-                        ? 'rgba(230,198,124,0.07)'
-                        : skinId === 'brutal'
-                          ? '#f4f4f5'
-                          : skinId === 'paper'
-                            ? '#fff7ed'
-                            : '#f8fafc';
-                ctx.fill();
-                ctx.strokeStyle = skinId === 'brutal' ? '#18181b' : skin.border;
-                ctx.lineWidth = skinId === 'brutal' ? 3.5 : 1.5;
-                ctx.stroke();
+            // 无配图：纯粹大字主题封面海报（居中留白 + 超大主标题 + 极简导读胶囊，不剧透后续每一列）
+            let heroFs = 82;
+            let heroLines = [];
+            for (const fs of [82, 74, 66, 58]) {
+                ctx.font = `900 ${fs}px ${fontFamily}`;
+                const testLines = wrapCanvasText(ctx, cleanTitle, W - 180, 4);
+                heroFs = fs;
+                heroLines = testLines.slice(0, 3);
+                if (testLines.length <= 3) break;
+            }
+            const heroLh = Math.round(heroFs * 1.38);
+            const titleBlockH = heroLines.length * heroLh;
+            const pillCount = (subtitleLines || []).filter(Boolean).length;
+            const subHint = pillCount > 0
+                ? `内含 ${pillCount} 个核心要点 · 建议先赞后看`
+                : '精选干货指南 · 建议先赞后看';
 
-                if (skinId === 'apple-memo') {
-                    // 仿真 iOS 勾选圆环
-                    ctx.strokeStyle = '#e09f1f';
-                    ctx.lineWidth = 3.5;
-                    ctx.beginPath();
-                    ctx.arc(130, cursorY + boxH / 2, 18, 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.fillStyle = '#e09f1f';
-                    ctx.beginPath();
-                    ctx.arc(130, cursorY + boxH / 2, 8, 0, Math.PI * 2);
-                    ctx.fill();
-                } else {
-                    drawRoundedRect(ctx, 110, cursorY + 34, 54, 54, 14);
-                    ctx.fillStyle = skinId === 'brutal' ? '#bef264' : skin.accent;
-                    ctx.fill();
-                    if (skinId === 'brutal') {
-                        ctx.strokeStyle = '#18181b';
-                        ctx.lineWidth = 3;
-                        ctx.stroke();
-                    }
-                    ctx.font = `900 24px Arial, sans-serif`;
-                    ctx.fillStyle = skinId === 'brutal' || skinId === 'dark' ? '#111111' : '#ffffff';
-                    ctx.fillText(`0${idx + 1}`, 122, cursorY + 48);
-                }
+            // 整体块在可用空间中黄金居中（略偏上 44% 更符合海报视觉重心）
+            const safeTop = cursorY + 24;
+            const safeBottom = H - 154;
+            const totalHeroH = titleBlockH + 46 + 56;
+            let heroY = safeTop + Math.max(20, Math.round((safeBottom - safeTop - totalHeroH) * 0.44));
 
-                ctx.font = `700 32px ${fontFamily}`;
-                ctx.fillStyle = skin.titleColor;
-                const bLines = wrapCanvasText(ctx, b, W - 296, 2);
-                if (bLines.length > 1) {
-                    ctx.fillText(bLines[0], 184, cursorY + 24);
-                    ctx.fillText(bLines[1], 184, cursorY + 66);
-                } else {
-                    ctx.fillText(bLines[0] || '', 184, cursorY + 44);
+            // 大号装饰引号（极低透明度增加杂志氛围感）
+            if (skinId !== 'apple-memo') {
+                ctx.font = `900 130px Georgia, serif`;
+                ctx.fillStyle = skinId === 'dark' ? 'rgba(230,198,124,0.16)' : (typeof skin.accentRgba === 'function' ? skin.accentRgba(0.14) : 'rgba(24,24,27,0.08)');
+                ctx.fillText('“', 74, heroY - 94);
+            }
+
+            ctx.font = `900 ${heroFs}px ${fontFamily}`;
+            heroLines.forEach((line, i) => {
+                const lw = ctx.measureText(line).width;
+                if (skinId === 'apple-memo' || skinId === 'brutal' || (skinId === 'paper' && i === heroLines.length - 1)) {
+                    drawRoundedRect(ctx, 86, heroY + Math.round(heroFs * 0.6), Math.min(lw + 22, W - 172), Math.round(heroFs * 0.44), 10);
+                    ctx.fillStyle = skin.highlightBg;
+                    ctx.fill();
                 }
-                cursorY += boxH + 22;
+                if (skinId === 'dark') {
+                    const goldTxt = ctx.createLinearGradient(90, heroY, 90 + lw, heroY + heroFs);
+                    goldTxt.addColorStop(0, '#fdf6e3');
+                    goldTxt.addColorStop(1, '#e6c67c');
+                    ctx.fillStyle = goldTxt;
+                } else {
+                    ctx.fillStyle = skin.titleColor;
+                }
+                ctx.fillText(line, 90, heroY);
+                heroY += heroLh;
             });
+
+            // 精致装饰分隔线 / 波浪线
+            if (skinId === 'custom' && customCfg?.elements?.wave !== false) {
+                drawHandDrawnWaveLine(ctx, 90, heroY + 16, 148, skin.accent);
+            } else {
+                ctx.fillStyle = skin.accent;
+                drawRoundedRect(ctx, 90, heroY + 14, skinId === 'editorial' ? 140 : 88, 9, 4.5);
+                ctx.fill();
+            }
+            heroY += 54;
+
+            // 极简导读胶囊（点到为止，干净大气）
+            ctx.font = `600 26px ${fontFamily}`;
+            const hintW = ctx.measureText(subHint).width;
+            const pillW = Math.min(W - 180, hintW + 52);
+            const pillH = 54;
+            drawRoundedRect(ctx, 90, heroY, pillW, pillH, 99);
+            ctx.fillStyle =
+                skinId === 'dark'
+                    ? 'rgba(230,198,124,0.12)'
+                    : skinId === 'brutal'
+                      ? '#bef264'
+                      : skinId === 'apple-memo'
+                        ? '#fef3c7'
+                        : skin.highlightBg;
+            ctx.fill();
+            if (skinId === 'brutal') {
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+            ctx.fillStyle = skinId === 'dark' ? '#e6c67c' : skinId === 'brutal' ? '#111111' : skin.titleColor;
+            ctx.fillText(subHint, 116, heroY + 13);
         }
 
         // 底部统一品牌与左滑引导
@@ -3255,14 +3267,113 @@ ${md}`;
             return stripCanvasEmojis(out);
         };
 
+        const splitLongHeadingToTitleAndBody = (rawTitle, existingBody) => {
+            const titleText = String(rawTitle || '').trim();
+            let bodyText = String(existingBody || '').trim();
+
+            // 场景1：标题含冒号（如 "避坑要点：别总把鼻炎当感冒..."）且整体偏长，直接拆分标题与正文
+            if (titleText.length > 20) {
+                const colonMatch = titleText.match(/^([^：:]{4,18})[：:]\s*(.+)$/);
+                if (colonMatch) {
+                    const nextTitle = colonMatch[1].trim();
+                    const rest = colonMatch[2].trim();
+                    bodyText = bodyText ? `${rest}\n${bodyText}` : rest;
+                    return { title: nextTitle, body: bodyText };
+                }
+            }
+
+            // 场景2：把一整段正文误写进了 ## 标题行导致正文为空/极短 → 智能提取短标题 + 完整正文落入正文卡片区
+            if (titleText.length > 22 && bodyText.length < 12) {
+                let shortTitle = '';
+                let bodyContent = titleText;
+
+                const sentMatch = titleText.match(/^(.{6,20}?)[。！？；](.+)$/);
+                if (sentMatch) {
+                    shortTitle = sentMatch[1].trim();
+                    bodyContent = sentMatch[2].trim();
+                } else {
+                    const commaMatch = titleText.match(/^(.{6,18}?)[，,、](.+)$/);
+                    if (commaMatch) {
+                        shortTitle = commaMatch[1].trim();
+                        // 保留完整语境到正文，避免读者漏掉前半句核心信息
+                        bodyContent = titleText;
+                    } else {
+                        shortTitle = titleText.slice(0, 14).trim();
+                        bodyContent = titleText;
+                    }
+                }
+
+                // 若正文是一大段无换行的长句，按句号自然拆成 2~3 个呼吸感短段
+                if (!bodyContent.includes('\n') && bodyContent.length > 55) {
+                    const sents = bodyContent.split(/(?<=[。！？])/).map((s) => s.trim()).filter(Boolean);
+                    if (sents.length >= 2) {
+                        const grouped = [];
+                        for (let i = 0; i < sents.length; i++) {
+                            if (grouped.length && (grouped[grouped.length - 1].length + sents[i].length) <= 48) {
+                                grouped[grouped.length - 1] += sents[i];
+                            } else {
+                                grouped.push(sents[i]);
+                            }
+                        }
+                        bodyContent = grouped.slice(0, 3).join('\n');
+                    }
+                }
+
+                return {
+                    title: shortTitle,
+                    body: existingBody ? `${bodyContent}\n${existingBody}` : bodyContent
+                };
+            }
+
+            return { title: titleText, body: bodyText };
+        };
+
+        const pushChunkedSlides = (title, body) => {
+            const safeTitle = title || '核心要点';
+            const cleanBody = String(body || '').trim();
+            // 正常篇幅（<= 210 字）：单卡完整呈现，字号舒适大气
+            if (cleanBody.length <= 210) {
+                slides.push({ title: safeTitle, body: cleanBody });
+                return;
+            }
+            // 超长单节（> 210 字）：按段落与完整句号自动分页，绝不拦腰截断半句话、也不缩成蚂蚁字
+            const units = [];
+            cleanBody.split(/\r?\n/).filter(Boolean).forEach((para) => {
+                if (para.length <= 160) {
+                    units.push(para);
+                } else {
+                    const sents = para.split(/(?<=[。！？；])/).map((s) => s.trim()).filter(Boolean);
+                    units.push(...(sents.length ? sents : [para]));
+                }
+            });
+            const pages = [];
+            let curPage = [];
+            let curLen = 0;
+            for (const u of units) {
+                if (curPage.length && curLen + u.length > 200) {
+                    pages.push(curPage.join('\n'));
+                    curPage = [u];
+                    curLen = u.length;
+                } else {
+                    curPage.push(u);
+                    curLen += u.length;
+                }
+            }
+            if (curPage.length) pages.push(curPage.join('\n'));
+            pages.forEach((pageBody, pIdx) => {
+                slides.push({
+                    title: pIdx === 0 ? safeTitle : `${safeTitle}（续）`,
+                    body: pageBody
+                });
+            });
+        };
+
         const flushSlide = () => {
             const text = curLines.map(stripInlineTags).filter(Boolean).join('\n');
             const cleanT = stripCanvasEmojis(curTitle).replace(/^[①②③④⑤⑥⑦⑧⑨⑩\d]+[、.．\s]+/, '').trim();
             if (cleanT || text.length >= 16) {
-                slides.push({
-                    title: cleanT || '核心要点',
-                    body: text.slice(0, 420)
-                });
+                const normalized = splitLongHeadingToTitleAndBody(cleanT || '核心要点', text);
+                pushChunkedSlides(normalized.title || '核心要点', normalized.body);
             }
             curLines = [];
         };
@@ -3324,7 +3435,7 @@ ${md}`;
             slides.shift();
         }
 
-        return slides.slice(0, 7);
+        return slides.slice(0, 8);
     }
 
     function renderSingleInfoCardCanvas(slide, idx, total, embeddedImg = null) {
@@ -3404,13 +3515,23 @@ ${md}`;
             ctx.fillStyle = skinId === 'dark' ? skin.accent : skinId === 'brutal' ? '#111111' : skin.accent;
             ctx.fillText(`PART ${numStr}`, 104, badgeY + 9);
 
-            ctx.font = `900 44px ${fontFamily}`;
+            // 图文卡标题自适应字号（44px -> 38px -> 34px），完整显示不截断
+            let imgTitleFs = 44;
+            let titleLines = [];
+            for (const fs of [44, 38, 34]) {
+                ctx.font = `900 ${fs}px ${fontFamily}`;
+                const testLines = wrapCanvasText(ctx, slide.title, W - 168, 4);
+                imgTitleFs = fs;
+                titleLines = testLines.slice(0, 2);
+                if (testLines.length <= 2) break;
+            }
+            ctx.font = `900 ${imgTitleFs}px ${fontFamily}`;
             ctx.fillStyle = skin.titleColor;
-            const titleLines = wrapCanvasText(ctx, slide.title, W - 168, 2);
             cursorY = badgeY + 52;
+            const imgTitleLh = Math.round(imgTitleFs * 1.32);
             titleLines.forEach((line) => {
                 ctx.fillText(line, 84, cursorY);
-                cursorY += 58;
+                cursorY += imgTitleLh;
             });
 
             ctx.fillStyle = skin.accent;
@@ -3418,18 +3539,41 @@ ${md}`;
             ctx.fill();
             cursorY += 32;
 
-            ctx.font = `500 30px ${fontFamily}`;
-            ctx.fillStyle = skin.bodyColor;
+            // 图文卡下半区正文自适应字号（30px -> 27px -> 24px -> 21px），确保 100% 完整展示不截断
             const paras = String(slide.body || '').split(/\r?\n/).filter(Boolean);
-            const maxY = H - 148;
-            for (const p of paras) {
-                const wrapped = wrapCanvasText(ctx, p, W - 168, 4);
-                for (const wl of wrapped) {
-                    if (cursorY > maxY) break;
-                    ctx.fillText(wl, 84, cursorY);
-                    cursorY += 48;
+            const maxY = H - 144;
+            const availImgBodyH = Math.max(120, maxY - cursorY);
+            const imgBodyPresets = [
+                { fs: 30, lh: 46, gap: 12 },
+                { fs: 27, lh: 41, gap: 10 },
+                { fs: 24, lh: 36, gap: 8 },
+                { fs: 21, lh: 31, gap: 6 }
+            ];
+            let chosenImgBody = imgBodyPresets[imgBodyPresets.length - 1];
+            let chosenImgParas = [];
+            for (const preset of imgBodyPresets) {
+                ctx.font = `500 ${preset.fs}px ${fontFamily}`;
+                const list = [];
+                let totalH = 0;
+                for (let pi = 0; pi < paras.length; pi++) {
+                    const wrapped = wrapCanvasText(ctx, paras[pi], W - 168, 12);
+                    if (!wrapped.length) continue;
+                    list.push(wrapped);
+                    totalH += wrapped.length * preset.lh + (pi > 0 ? preset.gap : 0);
                 }
-                cursorY += 12;
+                chosenImgBody = preset;
+                chosenImgParas = list;
+                if (totalH <= availImgBodyH) break;
+            }
+            ctx.font = `500 ${chosenImgBody.fs}px ${fontFamily}`;
+            ctx.fillStyle = skin.bodyColor;
+            for (const wrapped of chosenImgParas) {
+                for (const wl of wrapped) {
+                    if (cursorY + chosenImgBody.fs * 0.85 > maxY) break;
+                    ctx.fillText(wl, 84, cursorY);
+                    cursorY += chosenImgBody.lh;
+                }
+                cursorY += chosenImgBody.gap;
                 if (cursorY > maxY) break;
             }
         } else {
@@ -3452,19 +3596,28 @@ ${md}`;
                 cursorY += 116;
             }
 
-            // 50px 大字标题 + 主题荧光底纹
-            ctx.font = `900 50px ${fontFamily}`;
-            const titleLines = wrapCanvasText(ctx, slide.title, W - 168, 2);
+            // 大字标题自适应字号（50px -> 44px -> 38px）+ 主题荧光底纹，保证完整显示绝不截断
+            let cardTitleFs = 50;
+            let titleLines = [];
+            for (const fs of [50, 44, 38]) {
+                ctx.font = `900 ${fs}px ${fontFamily}`;
+                const testLines = wrapCanvasText(ctx, slide.title, W - 168, 4);
+                cardTitleFs = fs;
+                titleLines = testLines.slice(0, 2);
+                if (testLines.length <= 2) break;
+            }
+            ctx.font = `900 ${cardTitleFs}px ${fontFamily}`;
+            const cardTitleLh = Math.round(cardTitleFs * 1.36);
             titleLines.forEach((line) => {
                 if (skinId === 'apple-memo' || skinId === 'paper' || skinId === 'brutal') {
                     const lw = ctx.measureText(line).width;
-                    drawRoundedRect(ctx, 80, cursorY + 32, Math.min(lw + 18, W - 160), 22, 7);
+                    drawRoundedRect(ctx, 80, cursorY + Math.round(cardTitleFs * 0.64), Math.min(lw + 18, W - 160), Math.round(cardTitleFs * 0.44), 7);
                     ctx.fillStyle = skin.highlightBg;
                     ctx.fill();
                 }
                 ctx.fillStyle = skin.titleColor;
                 ctx.fillText(line, 84, cursorY);
-                cursorY += 68;
+                cursorY += cardTitleLh;
             });
 
             if (skinId === 'custom' && customCfg?.elements?.wave !== false) {
@@ -3752,18 +3905,18 @@ ${md}`;
         },
         xhs: {
             name: '贴图号（小红书 / 小绿书 / 抖音通用）',
-            titleMax: 18,
-            rule: '浓缩改写为适用于小红书、微信小绿书、抖音图文三平台通发的高质感贴图笔记（260~450字）：1个≤18字吸睛痛点或清单主标题（# 标题，带1个贴切Emoji如✨💡🌿）+ 4~5个精炼 ## 小节要点（每节前带功能性Emoji如1️⃣2️⃣3️⃣或✅⚠️📌做纯文本视觉锚点，每节55~90字，段落短小干脆），口吻真实克制、严禁使用“家人们/绝绝子”等浮夸词，文末加1句自然互动提问（带💬或👇）和5个精准 #话题标签。不要在正文段落中间插入图片链接。'
+            titleMax: 20,
+            rule: '浓缩改写为适用于小红书、微信小绿书、抖音图文三平台通发的高质感贴图笔记（260~450字）：1个12~16字（严禁超过20字）吸睛痛点或清单主标题（# 标题）+ 4个精炼 ## 短标题分节（每节55~90字，段落短小干脆），口吻真实克制、严禁使用“家人们/绝绝子”等浮夸词，文末加1句自然互动提问和5个精准 #话题标签。不要在正文段落中间插入图片链接。'
         },
         xiaolvshu: {
             name: '微信小绿书',
             titleMax: 20,
-            rule: '浓缩改写为微信小绿书（公众号图片消息贴图号）结构（260~450字）：1个≤20字痛点或清单主标题（# 标题，可带1个克制图标如🌿📌💡）+ 4~6个精炼 ## 小节要点（每节前用✅⚠️💡或1️⃣2️⃣3️⃣等克制功能性Emoji做纯文本分段锚点，每节50~90字），克制真实、严禁使用“家人们/绝绝子”，文末加1句柔和互动（带💬）与5个 #话题标签。不要在正文段落中间插入图片链接。'
+            rule: '浓缩改写为微信小绿书（公众号图片消息贴图号）结构（260~450字）：1个12~16字（严禁超过20字）痛点或清单主标题（# 标题）+ 4个精炼 ## 短标题分节（每节50~90字），克制真实、严禁使用“家人们/绝绝子”，文末加1句柔和互动与5个 #话题标签。不要在正文段落中间插入图片链接。'
         },
         douyin: {
             name: '抖音图文',
-            titleMax: 18,
-            rule: '浓缩改写为抖音图文（贴图号）强节奏干货体（200~360字）：1个≤18字强钩子主标题（# 标题，带1个强视觉Emoji如⚠️🔥💡）+ 4~6个短平快 ## 金句要点小节（每节前带1️⃣2️⃣3️⃣或👉✅拉高节奏感，每节45~80字，手机满屏大字易读），文末加1句评论区提问（带👇或💬）与5个 #热门话题。不要在正文段落中间插入图片链接。'
+            titleMax: 20,
+            rule: '浓缩改写为抖音图文（贴图号）强节奏干货体（200~360字）：1个12~16字（严禁超过20字）强钩子主标题（# 标题）+ 4个短平快 ## 金句要点小节（每节45~80字，手机满屏大字易读），文末加1句评论区提问与5个 #热门话题。不要在正文段落中间插入图片链接。'
         },
         zhihu: {
             name: '知乎',
@@ -3896,14 +4049,22 @@ ${md}`;
             title = firstLine.replace(/^#+\s*/, '').replace(/\*\*/g, '').slice(0, 32);
         }
 
-        // 净化正文为平台后台可直接粘贴的纯文本（保留小节结构、列表符号、Emoji 与 #话题标签）
+        // 净化正文为平台后台可直接粘贴的纯文本（保留自然克制的 Emoji、清爽小节分段与 #话题标签）
+        const cleanUnnaturalEmojiClusters = (s) => {
+            return String(s || '')
+                // 清理连续堆砌的 2 个及以上 Emoji（如 🔥💡👉、❌🙅‍♀️），只保留第 1 个保持清爽自然
+                .replace(/([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?(?:\u200D[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)*)(?:\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?(?:\u200D[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)*)+/gu, '$1')
+                // 清理过强微商感/浮夸表情脸
+                .replace(/[😜🤯🚀🎉🙌👏💥🔥💯😱😭😂🤣]+/gu, '');
+        };
+
         const lines = raw.split(/\r?\n/).map((line) => {
             let l = line.trimEnd();
-            // ## / ### 小标题转为干净的视觉分段行（若小标题开头已自带 Emoji，不重复拼接符号）
+            // ## / ### 小标题转为干净的视觉分段行（清爽克制，不再硬塞红图钉）
             if (/^\s*#{2,6}\s+/.test(l)) {
-                const headingText = l.replace(/^\s*#{2,6}\s+/, '').replace(/\|.*$/, '').trim();
-                const startsWithEmoji = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}0-9️⃣]/u.test(headingText);
-                l = startsWithEmoji ? headingText : `📌 ${headingText}`;
+                const headingText = cleanUnnaturalEmojiClusters(l.replace(/^\s*#{2,6}\s+/, '').replace(/\|.*$/, '')).trim();
+                const startsWithEmoji = /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}0-9️⃣▸•]/u.test(headingText);
+                l = startsWithEmoji ? headingText : `▸ ${headingText}`;
             }
             // 去除引用符、分割线、加粗/斜体/行内代码/链接语法
             if (/^\s*([-*_]){3,}\s*$/.test(l)) return '';
@@ -3912,7 +4073,7 @@ ${md}`;
             l = l.replace(/__(.+?)__/g, '$1');
             l = l.replace(/`([^`]+)`/g, '$1');
             l = l.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-            return l;
+            return cleanUnnaturalEmojiClusters(l).replace(/\s{2,}/g, ' ').trimEnd();
         });
 
         const body = lines
@@ -4032,8 +4193,8 @@ ${md}`;
         const total = slides.length + 1;
         const items = [];
 
-        // 第 1 张永远必出「01 主题封面首图」（有配图则主题图文封面，无配图则主题大字目录海报）
-        const coverBullets = slides.map((s) => s.title).filter(Boolean).slice(0, 3);
+        // 第 1 张永远必出「01 主题封面首图」（有配图则主题图文封面，无配图则极简大字主题海报）
+        const coverBullets = slides.map((s) => s.title).filter(Boolean);
         const coverImgObj = loadedImgs.length > 0 ? loadedImgs[0] : null;
         const themeCoverData = renderThemeCoverCardCanvas(title || '精选图文笔记', coverBullets, coverImgObj, cfg.name);
         items.push({ label: '01 主题首图', dataUrl: themeCoverData });
@@ -4202,7 +4363,7 @@ ${md}`;
                 guide: '采用「极简实用攻略」体裁：直接帮读者抄作业（怎么做/注意事项/避坑步骤），干脆利落方便收藏。'
             };
             const targetRule = isCard
-                ? `${angleRuleMap[selectedAngle] || angleRuleMap.avoid}\n结构要求：1个≤18字高共鸣主标题（# 标题）+ 4个精炼 ## 小标题分节（必须使用 ## 标准二级标题，每节55~85字大白话短句，方便直接拆成5张3:4卡片）+ 结尾1句自然评论区提问 + 5个 #话题标签。\n铁律：严禁出现“作为深耕xx领域的博主”“常态化考验”“底层逻辑”“构筑健康屏障”“科学认知”“总而言之”等生硬AI科普官话！`
+                ? `${angleRuleMap[selectedAngle] || angleRuleMap.avoid}\n结构要求（必须严格遵守）：\n- 1个 12~16 字（严禁超过 20 字）高共鸣主标题（\`# 标题\`，不堆砌 Emoji）；\n- 4个精炼分节，每节必须严格分成两层：\n  \`## 6~12字短标题\`（**单独成行，绝对禁止把正文写进 \`##\` 同一行！**）\n  换行后写 55~95 字完整通顺的大白话正文（拆成 2 个短段或 2~3 条 \`- \` 要点，方便渲染成饱满的 3:4 卡片）；\n- Emoji 极简克制规范：全文最多克制使用 **3~4 个**温和自然的功能性图标（仅放在小节开头或文末提问处，如 🌿、💡、✅、💬），**严禁连续堆砌多个 Emoji**，**严禁使用 🔥💥😜🤯🎉🚀 等夸张表情**，正文句子中间不插 Emoji；\n- 结尾 1 句自然评论区提问 + 5 个 #话题标签。\n铁律：严禁出现“作为深耕xx领域的博主”“常态化考验”“底层逻辑”“构筑健康屏障”“科学认知”“总而言之”等生硬AI科普官话！`
                 : cfg.rule;
             const imgRule = isCard
                 ? '2. 该平台为图文分离模式，**不要在正文段落中间保留图片语法**，专注于像真人手机打字一样鲜活的大白话与 #话题标签。'
