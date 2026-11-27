@@ -2868,15 +2868,18 @@ ${md}`;
         return saved !== null ? saved.trim() : getCurrentOrgBadgeText();
     }
 
-    function getEditableCardFooter(fallback = '左滑查看下一页 →') {
+    function getEditableCardFooter(fallback = '左滑查看下一页 →', isLastPage = false) {
         const showEl = document.getElementById('cf-show-footer');
         const { footerKey, showFooterKey } = getCardFeedMetaStorageKeys();
         const isShown = showEl ? showEl.checked : localStorage.getItem(showFooterKey) !== '0';
         if (!isShown) return '';
         const el = document.getElementById('cf-footer-input');
-        if (el) return el.value.trim();
-        const saved = localStorage.getItem(footerKey);
-        return saved !== null ? saved.trim() : fallback;
+        let text = el ? el.value.trim() : (localStorage.getItem(footerKey) !== null ? localStorage.getItem(footerKey).trim() : fallback);
+        // 最后一页自动避开「左滑 / 下一页 / →」等翻页引导词，切为收尾互动语（用户自定义的品牌口号则保留）
+        if (isLastPage && text && /左滑|下一页|下页|翻页|→/.test(text)) {
+            text = '点赞收藏 · 转发给需要的人';
+        }
+        return text;
     }
 
     function onCardFeedMetaChange() {
@@ -3443,7 +3446,8 @@ ${md}`;
         const H = 1200;
         const DPR = 2; // 2x 超清渲染：输出真实 1800×2400 像素无损 PNG
         const { skinId, skin, customCfg } = resolveActiveCarouselSkin();
-        const customFooter = getEditableCardFooter(idx + 1 >= total ? '点赞收藏 · 转发给需要的人 ✨' : '左滑查看下一页 →');
+        const isLastCard = idx + 1 >= total;
+        const customFooter = getEditableCardFooter(isLastCard ? '点赞收藏 · 转发给需要的人' : '左滑查看下一页 →', isLastCard);
         const canvas = document.createElement('canvas');
         canvas.width = W * DPR;
         canvas.height = H * DPR;
@@ -3939,6 +3943,22 @@ ${md}`;
         zhihu: null,
         toutiao: null
     };
+    // 标记哪些独立槽位是由当前公众号主稿「AI 适配此平台」衍生的（仅此类才允许复用主稿配图；直接 AI 原创贴图号绝不串用公众号旧图）
+    const platformDraftDerivedFromGzh = {
+        xhs: false,
+        xiaolvshu: false,
+        douyin: false
+    };
+    window.markCardFeedDraftStandalone = function (pid, content) {
+        const key = pid || 'xhs';
+        if (CARD_FEED_PLATFORMS.includes(key)) {
+            platformDraftDerivedFromGzh[key] = false;
+            if (typeof content === 'string') {
+                platformDrafts[key] = content;
+                updateTopbarDraftIndicators();
+            }
+        }
+    };
     let _isSwitchingPlatformDraft = false;
     let _cardFeedRenderTimer = null;
     let _cardFeedRenderedItems = [];
@@ -4185,7 +4205,10 @@ ${md}`;
         if (!gallery) return;
 
         const ownUrls = extractArticleImages(md);
-        const baseUrls = extractArticleImages(getBaseMasterMarkdown());
+        // 仅当未单独创作（通用展示主稿）或明确通过「AI 适配此平台」从主稿衍生时，才复用公众号主稿配图；
+        // 直接在贴图号下 AI 原创且关闭「智能配图」时，绝不串用公众号上一篇文章的旧配图
+        const shouldReuseMasterImgs = !isDedicated || Boolean(platformDraftDerivedFromGzh[pid]);
+        const baseUrls = shouldReuseMasterImgs ? extractArticleImages(getBaseMasterMarkdown()) : [];
         const mergedUrls = Array.from(new Set([...ownUrls, ...baseUrls])).slice(0, 6);
         const loadedImgs = (await Promise.all(mergedUrls.map((u) => loadImageForCanvas(u)))).filter(Boolean);
 
@@ -4387,6 +4410,9 @@ ${sourceMd}`;
 
             // 仅写入当前目标平台的独立槽位，公众号和其他平台原封不动
             platformDrafts[pid] = adapted;
+            if (isCard) {
+                platformDraftDerivedFromGzh[pid] = true;
+            }
             if (typeof window.syncMarkdownToLeftAndRight === 'function') {
                 _isSwitchingPlatformDraft = true;
                 try {

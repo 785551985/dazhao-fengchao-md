@@ -2048,13 +2048,18 @@ async function generateArticle() {
                     await window.changePlatform(targetPlat);
                 }
                 if (insertContentIntoEditor(content)) {
-                    // 非贴图号平台同步富文本主题；贴图号平台刷新图文分离发稿台
+                    // 非贴图号平台同步富文本主题；贴图号平台标记为独立原创稿（不串用公众号旧图）并刷新图文分离发稿台
                     if (!['xhs', 'xiaolvshu', 'douyin'].includes(targetPlat)) {
                         if (window.selectAestheticThemeByPlatform) {
                             window.selectAestheticThemeByPlatform(targetPlat);
                         }
-                    } else if (typeof window.renderCardFeedWorkspace === 'function') {
-                        window.renderCardFeedWorkspace();
+                    } else {
+                        if (typeof window.markCardFeedDraftStandalone === 'function') {
+                            window.markCardFeedDraftStandalone(targetPlat, content);
+                        }
+                        if (typeof window.renderCardFeedWorkspace === 'function') {
+                            window.renderCardFeedWorkspace();
+                        }
                     }
 
                     MicroModal.close('modal-ai-writer');
@@ -2112,8 +2117,13 @@ async function applyAiContent() {
         if (window.selectAestheticThemeByPlatform && !['xhs', 'xiaolvshu', 'douyin'].includes(currentSelectedPlatform)) {
             window.selectAestheticThemeByPlatform(currentSelectedPlatform);
         }
-        if (typeof window.renderCardFeedWorkspace === 'function' && ['xhs', 'xiaolvshu', 'douyin'].includes(currentSelectedPlatform)) {
-            setTimeout(() => window.renderCardFeedWorkspace(), 120);
+        if (['xhs', 'xiaolvshu', 'douyin'].includes(currentSelectedPlatform)) {
+            if (typeof window.markCardFeedDraftStandalone === 'function') {
+                window.markCardFeedDraftStandalone(currentSelectedPlatform, content);
+            }
+            if (typeof window.renderCardFeedWorkspace === 'function') {
+                setTimeout(() => window.renderCardFeedWorkspace(), 120);
+            }
         }
 
         MicroModal.close('modal-ai-writer');

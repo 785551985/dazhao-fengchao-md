@@ -1186,16 +1186,102 @@ async function changeTheme(theme) {
     }
 }
 
-function showMoreMenu() {
+function showMoreMenu(e) {
+    const evt = e || window.event;
+    if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
     const dropdown = document.getElementById('dropdown');
-    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    if (!dropdown) return;
+    const willOpen = dropdown.style.display !== 'block';
+    hideMenu();
     hideThemeOverlay();
+    if (willOpen) {
+        dropdown.style.display = 'block';
+    }
 }
 
-function showMainMenu() {
+function showMainMenu(e) {
+    const evt = e || window.event;
+    if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
     const dropdown = document.getElementById('mainMenu');
-    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+    if (!dropdown) return;
+    const willOpen = dropdown.style.display !== 'block';
+    hideMenu();
+    hideThemeOverlay();
+    if (willOpen) {
+        dropdown.style.display = 'block';
+    }
 }
+
+// 点击页面任意空白处、点击编辑/预览 iframe 内部、或按 Esc 时，自动折叠顶栏下拉菜单
+(function initAutoCloseMenus() {
+    const isMenuOpen = () => {
+        const d1 = document.getElementById('dropdown');
+        const d2 = document.getElementById('mainMenu');
+        const d3 = document.getElementById('topbar-profile-dropdown');
+        return (
+            (d1 && d1.style.display === 'block') ||
+            (d2 && d2.style.display === 'block') ||
+            (d3 && d3.style.display === 'block')
+        );
+    };
+
+    document.addEventListener('mousedown', (e) => {
+        if (!isMenuOpen()) return;
+        const target = e.target;
+        const insideMore = target.closest && (target.closest('#dropdown') || target.closest('#more-button'));
+        const insideMain = target.closest && target.closest('#mainMenu');
+        const insideProfile = target.closest && (target.closest('#topbar-profile-dropdown') || target.closest('#topbar-profile-btn'));
+        if (!insideMore && !insideMain && !insideProfile) {
+            hideMenu();
+        }
+    });
+
+    // 点选下拉菜单内的任意项后自动收起
+    ['dropdown', 'mainMenu'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('click', (e) => {
+                if (e.target && e.target.closest && e.target.closest('a, button')) {
+                    setTimeout(hideMenu, 0);
+                }
+            });
+        }
+    });
+
+    // 点击同源 iframe（左侧编辑区 / 右侧预览区）或窗口失焦时自动收起
+    window.addEventListener('blur', () => {
+        if (isMenuOpen()) hideMenu();
+    });
+    const bindIframeClose = (frameId) => {
+        const frame = document.getElementById(frameId);
+        if (!frame) return;
+        const attach = () => {
+            try {
+                const doc = frame.contentDocument || frame.contentWindow?.document;
+                if (doc && !doc.__dazhaoMenuCloseBound) {
+                    doc.__dazhaoMenuCloseBound = true;
+                    doc.addEventListener('mousedown', () => {
+                        if (isMenuOpen()) hideMenu();
+                    });
+                }
+            } catch (_) { /* ignore cross-origin */ }
+        };
+        frame.addEventListener('load', attach);
+        attach();
+    };
+    window.addEventListener('DOMContentLoaded', () => {
+        bindIframeClose('leftFrame');
+        bindIframeClose('rightFrame');
+    });
+    bindIframeClose('leftFrame');
+    bindIframeClose('rightFrame');
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isMenuOpen()) {
+            hideMenu();
+        }
+    });
+})();
 
 async function openAbout() {
     getCurrentWindow().emit('open-about');
