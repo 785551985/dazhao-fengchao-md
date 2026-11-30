@@ -646,7 +646,8 @@ function getRelatedKnowledgeBlocks(topic = '', requirements = '') {
     try {
         const activeProfileId = localStorage.getItem('active_hospital_profile_id') || 'default';
         const profileKey = `hospital_knowledge_documents_${activeProfileId}`;
-        const savedDocs = localStorage.getItem(profileKey) || localStorage.getItem('hospital_knowledge_documents');
+        // 仅默认主体兼容旧全局键，其他机构严格读取自身专属知识库，绝不跨机构串引用
+        const savedDocs = localStorage.getItem(profileKey) || (activeProfileId === 'default' ? localStorage.getItem('hospital_knowledge_documents') : null);
         if (!savedDocs) return '';
 
         const docs = JSON.parse(savedDocs);

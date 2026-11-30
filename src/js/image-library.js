@@ -63,9 +63,10 @@ class ImageLibrary {
                 }
             }
 
-            // 回退到 localStorage (支持多主体隔离键与旧键兼容)
+            // 回退到 localStorage（仅默认主体兼容旧全局键，其他机构严格隔离不串图库）
+            const activeId = this.getActiveProfileId();
             let metadata = localStorage.getItem(storageKey);
-            if (!metadata && storageKey !== 'image_library_metadata') {
+            if (!metadata && activeId === 'default') {
                 metadata = localStorage.getItem('image_library_metadata');
             }
             if (metadata) {
@@ -100,9 +101,12 @@ class ImageLibrary {
                     await TAURI.fs.writeTextFile(metadataPath, JSON.stringify(this.images, null, 2));
                     console.log('💾 图片元数据已保存到文件系统');
                     // 同时同步到 localStorage 作为备份（如果数据量不大）
+                    const activeId = this.getActiveProfileId();
                     if (JSON.stringify(this.images).length < 2 * 1024 * 1024) {
                         localStorage.setItem(storageKey, JSON.stringify(this.images));
-                        localStorage.setItem('image_library_metadata', JSON.stringify(this.images));
+                        if (activeId === 'default') {
+                            localStorage.setItem('image_library_metadata', JSON.stringify(this.images));
+                        }
                     }
                     return true;
                 } catch (fsError) {
@@ -110,8 +114,11 @@ class ImageLibrary {
                 }
             }
 
+            const activeId = this.getActiveProfileId();
             localStorage.setItem(storageKey, JSON.stringify(this.images));
-            localStorage.setItem('image_library_metadata', JSON.stringify(this.images));
+            if (activeId === 'default') {
+                localStorage.setItem('image_library_metadata', JSON.stringify(this.images));
+            }
             return true;
         } catch (error) {
             console.error('保存图片库元数据失败:', error);

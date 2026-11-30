@@ -1518,18 +1518,25 @@
         });
 
         // --- STORAGE LOGIC ---
-        function getDocKey() {
-            const activeId = (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.getActiveProfileId === 'function')
+        function getCurrentDocProfileId() {
+            return (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.getActiveProfileId === 'function')
                 ? window.hospitalKnowledgeBase.getActiveProfileId()
                 : (localStorage.getItem('active_hospital_profile_id') || 'default');
-            return `hospital_knowledge_documents_${activeId}`;
+        }
+
+        function getDocKey() {
+            return `hospital_knowledge_documents_${getCurrentDocProfileId()}`;
         }
 
         function saveDocumentsToStorage() {
             try {
-                const key = getDocKey();
+                const activeId = getCurrentDocProfileId();
+                const key = `hospital_knowledge_documents_${activeId}`;
                 localStorage.setItem(key, JSON.stringify(knowledgeDocuments));
-                localStorage.setItem('hospital_knowledge_documents', JSON.stringify(knowledgeDocuments));
+                // 仅默认主体同步旧全局键，避免其他机构覆写全局键导致跨机构串库
+                if (activeId === 'default') {
+                    localStorage.setItem('hospital_knowledge_documents', JSON.stringify(knowledgeDocuments));
+                }
             } catch (error) {
                 console.error(error);
             }
@@ -1537,9 +1544,11 @@
 
         function loadDocumentsFromStorage() {
             try {
-                const key = getDocKey();
+                const activeId = getCurrentDocProfileId();
+                const key = `hospital_knowledge_documents_${activeId}`;
                 let saved = localStorage.getItem(key);
-                if (!saved && key !== 'hospital_knowledge_documents') {
+                // 仅默认主体在首次升级时回退兼容旧全局键；新建的其他机构严格独立，绝不读取其他机构的文档
+                if (!saved && activeId === 'default') {
                     saved = localStorage.getItem('hospital_knowledge_documents');
                 }
                 if (saved) {
@@ -1550,6 +1559,8 @@
             } catch (error) {
                 console.error(error);
             }
+            knowledgeDocuments = [];
+            filteredDocuments = [];
             return false;
         }
 
