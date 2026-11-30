@@ -1344,6 +1344,14 @@
                 <div id="gzhToggle" class="toggle on"></div>
             </div>
             <div class="section">
+                <div class="form-group" style="padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed #e2e8f0;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                        <label for="gzhProfileSelect" style="margin-bottom: 0;">所属机构主体（多机构独立配置）</label>
+                        <span id="gzhProfileStatusBadge" style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; color: #64748b;">未配置</span>
+                    </div>
+                    <select id="gzhProfileSelect" onchange="onGzhProfileSelectChange(this.value)" style="width: 100%; height: 38px; border-radius: 9px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 13px; color: #0f172a; background: #fff; outline: none; cursor: pointer;"></select>
+                    <p style="font-size: 11.5px; color: #64748b; margin-top: 6px; margin-bottom: 0;">可在此切换不同机构逐个填写 AppID / AppSecret（切换时自动暂存）。平时在编辑器顶栏切换机构时，传图与推草稿箱会自动匹配对应公众号。</p>
+                </div>
                 <div class="form-group">
                     <label for="appId">开发者ID(AppID)</label>
                     <input type="text" id="appId" placeholder="如：wx6e1234567890efa3" />
@@ -1546,7 +1554,8 @@
         }
 
         let activedItem = '';
-        let imageHostsState = getCustomImageHosts();
+        let currentEditingGzhProfileId = typeof getActiveProfileId === 'function' ? getActiveProfileId() : (localStorage.getItem('active_hospital_profile_id') || 'default');
+        let imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
         let ossSettings = getOSSSettings();
         let codeblockState = getCodeblockSettings();
         let paragraphSettings = getParagraphSettings();
@@ -1591,21 +1600,113 @@
         function getToggleValue(id) {
             return document.getElementById(id).classList.contains('on');
         }
+        function getAllHospitalProfileList() {
+            try {
+                const raw = localStorage.getItem('hospital_knowledge_profiles');
+                if (raw) {
+                    const map = JSON.parse(raw);
+                    const list = Object.values(map || {}).filter((p) => p && p.id);
+                    if (list.length > 0) {
+                        return list.map((p) => ({
+                            id: p.id,
+                            name: (p.data && p.data.hospitalInfo && p.data.hospitalInfo.name && p.data.hospitalInfo.name.trim()) || p.name || '默认主体'
+                        }));
+                    }
+                }
+            } catch (e) { /* ignore */ }
+            return [{ id: 'default', name: '默认主体' }];
+        }
+
+        function persistCurrentGzhProfileForm(profileId) {
+            const targetId = profileId || currentEditingGzhProfileId || 'default';
+            const appIdEl = document.getElementById('appId');
+            const appSecretEl = document.getElementById('appSecret');
+            if (!appIdEl || !appSecretEl) return;
+            const prev = getCustomImageHosts(targetId);
+            const nextAppId = appIdEl.value.trim();
+            const nextAppSecret = appSecretEl.value.trim();
+            const changedCred = prev[0].appId !== nextAppId || prev[0].appSecret !== nextAppSecret;
+            prev[0].isEnabled = getToggleValue('gzhToggle');
+            prev[0].appId = nextAppId;
+            prev[0].appSecret = nextAppSecret;
+            if (changedCred) {
+                prev[0].accessToken = null;
+                prev[0].expireTime = 0;
+            }
+            saveCustomImageHosts(prev, targetId);
+            if (targetId === currentEditingGzhProfileId) {
+                imageHostsState = prev;
+            }
+        }
+
+        function renderGzhProfileSelector() {
+            const sel = document.getElementById('gzhProfileSelect');
+            if (!sel) return;
+            const profiles = getAllHospitalProfileList();
+            const activeId = typeof getActiveProfileId === 'function' ? getActiveProfileId() : (localStorage.getItem('active_hospital_profile_id') || 'default');
+            if (!profiles.some((p) => p.id === currentEditingGzhProfileId)) {
+                currentEditingGzhProfileId = profiles.some((p) => p.id === activeId) ? activeId : profiles[0].id;
+            }
+            sel.innerHTML = profiles
+                .map((p) => {
+                    const hosts = getCustomImageHosts(p.id);
+                    const configured = Boolean(hosts && hosts[0] && hosts[0].appId && hosts[0].appSecret);
+                    const isCurrent = p.id === activeId ? ' · 当前使用' : '';
+                    const tag = configured ? '✓ 已配置' : '未配置';
+                    const safeName = String(p.name || '未命名机构').replace(/[<>&"]/g, '');
+                    return `<option value="${p.id}" ${p.id === currentEditingGzhProfileId ? 'selected' : ''}>${safeName}${isCurrent}（${tag}）</option>`;
+                })
+                .join('');
+            updateGzhProfileBadge();
+        }
+
+        function updateGzhProfileBadge() {
+            const badge = document.getElementById('gzhProfileStatusBadge');
+            if (!badge) return;
+            const appIdVal = (document.getElementById('appId')?.value || '').trim();
+            const secretVal = (document.getElementById('appSecret')?.value || '').trim();
+            if (appIdVal && secretVal) {
+                badge.textContent = '✓ 已配置公众号';
+                badge.style.background = '#ecfdf5';
+                badge.style.color = '#059669';
+            } else if (appIdVal || secretVal) {
+                badge.textContent = '配置不完整';
+                badge.style.background = '#fef3c7';
+                badge.style.color = '#d97706';
+            } else {
+                badge.textContent = '未配置';
+                badge.style.background = '#f1f5f9';
+                badge.style.color = '#64748b';
+            }
+        }
+
+        function onGzhProfileSelectChange(newProfileId) {
+            if (!newProfileId || newProfileId === currentEditingGzhProfileId) return;
+            // 切换机构前自动暂存当前机构刚填写的公众号凭证，避免切换丢失
+            persistCurrentGzhProfileForm(currentEditingGzhProfileId);
+            currentEditingGzhProfileId = newProfileId;
+            imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+            updateGzhSettingsUI();
+            renderGzhProfileSelector();
+        }
+
         function selectMenuItem(element) {
             document.querySelectorAll('.sub-item').forEach((item) => item.classList.remove('active'));
             element.classList.add('active');
             document.querySelectorAll('.content-container').forEach((item) => item.classList.remove('show'));
             document.getElementById(`content-${element.id}`).classList.add('show');
             activedItem = element.id;
+            if (element.id === 'itemGzh') {
+                // 每次切回公众号图床时刷新机构列表（防止刚在机构中心新建了机构）
+                renderGzhProfileSelector();
+                imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+                updateGzhSettingsUI();
+            }
         }
         async function saveSettings() {
-            // 1. 保存图床设置 (公众号)
-            imageHostsState[0].isEnabled = getToggleValue('gzhToggle');
-            imageHostsState[0].appId = document.getElementById('appId').value.trim();
-            imageHostsState[0].appSecret = document.getElementById('appSecret').value.trim();
-            imageHostsState[0].accessToken = null;
-            imageHostsState[0].expireTime = 0;
-            saveCustomImageHosts(imageHostsState);
+            // 1. 保存当前选中机构的公众号图床设置
+            persistCurrentGzhProfileForm(currentEditingGzhProfileId);
+            renderGzhProfileSelector();
 
             // 2. 保存 OSS 设置
             ossSettings.isEnabled = getToggleValue('ossToggle');
@@ -1711,6 +1812,7 @@
                 const exactKeys = [
                     'hospital_template',
                     'hospital_profiles',
+                    'hospital_knowledge_profiles',
                     'active_hospital_profile_id',
                     'hospital_knowledge_documents',
                     'image_library_metadata',
@@ -1739,6 +1841,12 @@
                     const img = localStorage.getItem('ai_image_settings');
                     if (w) keysToExport.ai_writer_settings = w;
                     if (img) keysToExport.ai_image_settings = img;
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && (k === 'customImageHosts' || k.startsWith('customImageHosts_'))) {
+                            keysToExport[k] = localStorage.getItem(k);
+                        }
+                    }
                 }
                 const bundle = {
                     version: 1,
@@ -1818,10 +1926,29 @@
             tipsBubble.style.display = 'none';
         });
         function updateGzhSettingsUI() {
-            setToggleUI(imageHostsState[0].isEnabled, 'gzhToggle');
-            document.getElementById('appId').value = imageHostsState[0].appId;
-            document.getElementById('appSecret').value = imageHostsState[0].appSecret;
+            renderGzhProfileSelector();
+            const host = (imageHostsState && imageHostsState[0]) ? imageHostsState[0] : { isEnabled: true, appId: '', appSecret: '' };
+            setToggleUI(host.isEnabled !== false, 'gzhToggle');
+            document.getElementById('appId').value = host.appId || '';
+            document.getElementById('appSecret').value = host.appSecret || '';
+            updateGzhProfileBadge();
         }
+
+        // 输入 AppID / AppSecret 时实时刷新状态徽章；窗口重新获得焦点时同步最新机构列表
+        ['appId', 'appSecret'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', updateGzhProfileBadge);
+        });
+        window.addEventListener('focus', () => {
+            const latestActive = typeof getActiveProfileId === 'function' ? getActiveProfileId() : (localStorage.getItem('active_hospital_profile_id') || 'default');
+            if (latestActive && latestActive !== currentEditingGzhProfileId && activedItem !== 'itemGzh') {
+                currentEditingGzhProfileId = latestActive;
+                imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+                updateGzhSettingsUI();
+            } else {
+                renderGzhProfileSelector();
+            }
+        });
 
         function updateOssSettingsUI() {
             setToggleUI(ossSettings.isEnabled, 'ossToggle');

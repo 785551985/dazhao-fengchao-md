@@ -333,32 +333,49 @@ function getActiveProfileId() {
     return localStorage.getItem('active_hospital_profile_id') || 'default';
 }
 
-function getCustomImageHosts() {
+function createDefaultImageHosts() {
+    return [
+        {
+            type: 'gzh',
+            appId: '',
+            appSecret: '',
+            accessToken: '',
+            expireTime: 0,
+            isEnabled: true
+        }
+    ];
+}
+
+function getCustomImageHosts(profileId) {
     try {
-        const activeId = getActiveProfileId();
-        const key = `customImageHosts_${activeId}`;
+        const targetId = profileId || getActiveProfileId();
+        const key = `customImageHosts_${targetId}`;
         let imageHosts = localStorage.getItem(key);
-        if (!imageHosts && key !== 'customImageHosts') {
+        // 仅对默认主体向后兼容旧版全局键，新建的其他机构保持完全独立空白，避免跨机构串号
+        if (!imageHosts && targetId === 'default') {
             imageHosts = localStorage.getItem('customImageHosts');
         }
         if (imageHosts) {
-            imageHosts = JSON.parse(imageHosts);
-        } else {
-            imageHosts = defaultImageHosts;
+            const parsed = JSON.parse(imageHosts);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                return parsed;
+            }
         }
-        return imageHosts;
+        return createDefaultImageHosts();
     } catch (error) {
         console.error('加载图床设置失败:', error);
-        return defaultImageHosts;
+        return createDefaultImageHosts();
     }
 }
 
-function saveCustomImageHosts(imageHosts) {
+function saveCustomImageHosts(imageHosts, profileId) {
     try {
-        const activeId = getActiveProfileId();
-        const key = `customImageHosts_${activeId}`;
+        const targetId = profileId || getActiveProfileId();
+        const key = `customImageHosts_${targetId}`;
         localStorage.setItem(key, JSON.stringify(imageHosts));
-        localStorage.setItem('customImageHosts', JSON.stringify(imageHosts));
+        if (targetId === 'default') {
+            localStorage.setItem('customImageHosts', JSON.stringify(imageHosts));
+        }
     } catch (error) {
         console.error('保存图床设置失败:', error);
     }

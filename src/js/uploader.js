@@ -267,8 +267,10 @@ class Uploader {
      * @param {string} thumbMediaId 封面图 MediaId (微信必填)
      */
     async pushToWeChatDraft(htmlContent, title = '未命名文章', thumbMediaId = '') {
+        // 每次推送前实时刷新当前激活机构对应的公众号配置，确保切换机构后绝不串号
+        this.wechatConfig = this.getWeChatConfig();
         if (!this.wechatConfig || !this.wechatConfig.isEnabled) {
-            throw new Error('未启用公众号图床服务，请先在设置中配置');
+            throw new Error('当前机构未启用或未配置公众号，请先在「设置 → 公众号图床」中为该机构填写 AppID / AppSecret');
         }
 
         const accessToken = await this.ensureAccessToken();
