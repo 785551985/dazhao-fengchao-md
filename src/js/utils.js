@@ -346,20 +346,59 @@ function createDefaultImageHosts() {
     ];
 }
 
-function getCustomImageHosts(profileId) {
+function isGzhImageHostShared() {
+    return localStorage.getItem('gzh_image_host_shared') !== '0';
+}
+
+function findFirstConfiguredGzhImageHosts() {
+    const tryParseValid = (raw) => {
+        if (!raw) return null;
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed[0] && parsed[0].appId && parsed[0].appSecret) {
+                return parsed;
+            }
+        } catch (e) { /* ignore */ }
+        return null;
+    };
+
+    const fromDefault = tryParseValid(localStorage.getItem('customImageHosts_default')) || tryParseValid(localStorage.getItem('customImageHosts'));
+    if (fromDefault) return fromDefault;
+
+    for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('customImageHosts_')) {
+            const found = tryParseValid(localStorage.getItem(k));
+            if (found) return found;
+        }
+    }
+    return null;
+}
+
+function getCustomImageHosts(profileId, options) {
+    const rawOnly = Boolean(options && options.raw);
     try {
         const targetId = profileId || getActiveProfileId();
         const key = `customImageHosts_${targetId}`;
         let imageHosts = localStorage.getItem(key);
-        // 仅对默认主体向后兼容旧版全局键，新建的其他机构保持完全独立空白，避免跨机构串号
+        // 仅对默认主体向后兼容旧版全局键
         if (!imageHosts && targetId === 'default') {
             imageHosts = localStorage.getItem('customImageHosts');
         }
         if (imageHosts) {
             const parsed = JSON.parse(imageHosts);
             if (Array.isArray(parsed) && parsed.length > 0) {
-                return parsed;
+                const hasOwnCred = Boolean(parsed[0] && parsed[0].appId && parsed[0].appSecret);
+                if (rawOnly || hasOwnCred || !isGzhImageHostShared()) {
+                    return parsed;
+                }
+                const shared = findFirstConfiguredGzhImageHosts();
+                return shared || parsed;
             }
+        }
+        if (!rawOnly && isGzhImageHostShared()) {
+            const shared = findFirstConfiguredGzhImageHosts();
+            if (shared) return shared;
         }
         return createDefaultImageHosts();
     } catch (error) {

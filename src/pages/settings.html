@@ -640,7 +640,8 @@
 
                 <!-- Image -->
                 <div>
-                    <div class="ai-glass-section-head" style="margin-bottom: 6px;"><span class="ai-glass-section-label">配图模型</span></div>
+                    <div class="ai-glass-section-head" style="margin-bottom: 6px;"><span
+                            class="ai-glass-section-label">配图模型</span></div>
                     <div class="ai-glass-grid" id="ai-glass-image-grid"></div>
                 </div>
 
@@ -656,7 +657,8 @@
                         </div>
                     </div>
                     <div class="ai-glass-input-wrapper" style="margin-top: 10px;">
-                        <input type="password" id="ai-glass-cur-input" class="ai-glass-input" style="height: 40px;" placeholder="请输入 API Key">
+                        <input type="password" id="ai-glass-cur-input" class="ai-glass-input" style="height: 40px;"
+                            placeholder="请输入 API Key">
                         <button class="ai-glass-eye" style="top: 6px;" onclick="aiGlass.toggleEye()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2">
@@ -726,7 +728,7 @@
                     try {
                         const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
                         initialDsModel = saved.deepseekModel || (saved.provider === 'deepseek' ? saved.model : '') || localStorage.getItem('ai_deepseek_model') || 'deepseek-v4-pro';
-                    } catch(e) {}
+                    } catch (e) { }
 
                     let state = {
                         text: 'deepseek', img: 'unsplash',
@@ -945,7 +947,7 @@
                                                     break;
                                                 }
                                             }
-                                        } catch (e) {}
+                                        } catch (e) { }
                                     }
                                     if (!responseText) {
                                         const fetchFn = typeof tauriFetch !== 'undefined' ? tauriFetch : fetch;
@@ -961,7 +963,7 @@
                                                     responseText = raw;
                                                     break;
                                                 }
-                                            } catch (e) {}
+                                            } catch (e) { }
                                         }
                                     }
                                 }
@@ -1047,7 +1049,7 @@
 
                                     if (curId === 'deepseek') {
                                         url = 'https://api.deepseek.com/v1/chat/completions';
-                                        const dsModel = getActiveModelValue() || (function() {
+                                        const dsModel = getActiveModelValue() || (function () {
                                             try {
                                                 const saved = JSON.parse(localStorage.getItem('ai_writer_settings') || '{}');
                                                 return saved.deepseekModel || saved.model || localStorage.getItem('ai_deepseek_model');
@@ -1087,7 +1089,7 @@
                                                     body: JSON.stringify(body)
                                                 });
                                                 let parsed = null;
-                                                try { parsed = JSON.parse(responseText); } catch (e) {}
+                                                try { parsed = JSON.parse(responseText); } catch (e) { }
                                                 const ok = !!(parsed && Array.isArray(parsed.choices) && parsed.choices.length > 0 && !parsed.error);
                                                 resp = {
                                                     ok: ok,
@@ -1118,10 +1120,10 @@
                                                             saved.model = altModel;
                                                             localStorage.setItem('ai_writer_settings', JSON.stringify(saved));
                                                             localStorage.setItem('ai_deepseek_model', altModel);
-                                                        } catch (e) {}
+                                                        } catch (e) { }
                                                     }
                                                 }
-                                            } catch (e) {}
+                                            } catch (e) { }
                                         }
                                     }
                                 } else {
@@ -1147,7 +1149,7 @@
                                                     body: null
                                                 });
                                                 let parsed = null;
-                                                try { parsed = JSON.parse(responseText); } catch (e) {}
+                                                try { parsed = JSON.parse(responseText); } catch (e) { }
                                                 const ok = !!(parsed && Array.isArray(parsed.data) && parsed.data.length > 0);
                                                 resp = {
                                                     ok: ok,
@@ -1324,16 +1326,21 @@
                 </p>
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
                     <input type="checkbox" id="backupIncludeKeys" style="width: 15px; height: 15px; cursor: pointer;">
-                    <label for="backupIncludeKeys" style="font-size: 12.5px; color: #334155; cursor: pointer; margin: 0;">导出时包含 AI 团队密钥（仅限团队内部分发时勾选）</label>
+                    <label for="backupIncludeKeys"
+                        style="font-size: 12.5px; color: #334155; cursor: pointer; margin: 0;">导出时包含 AI
+                        团队密钥（仅限团队内部分发时勾选）</label>
                 </div>
                 <div style="display: flex; gap: 12px;">
-                    <button type="button" onclick="exportAllWorkspaceConfig()" style="flex: 1; height: 40px; border-radius: 9px; border: none; background: #18181b; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;">
+                    <button type="button" onclick="exportAllWorkspaceConfig()"
+                        style="flex: 1; height: 40px; border-radius: 9px; border: none; background: #18181b; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;">
                         导出全部配置 (JSON)
                     </button>
-                    <button type="button" onclick="document.getElementById('backupImportFile').click()" style="flex: 1; height: 40px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer;">
+                    <button type="button" onclick="document.getElementById('backupImportFile').click()"
+                        style="flex: 1; height: 40px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer;">
                         导入并还原配置
                     </button>
-                    <input type="file" id="backupImportFile" accept=".json" style="display: none;" onchange="importAllWorkspaceConfig(event)">
+                    <input type="file" id="backupImportFile" accept=".json" style="display: none;"
+                        onchange="importAllWorkspaceConfig(event)">
                 </div>
             </div>
         </div>
@@ -1344,13 +1351,25 @@
                 <div id="gzhToggle" class="toggle on"></div>
             </div>
             <div class="section">
-                <div class="form-group" style="padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed #e2e8f0;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <div class="form-group"
+                    style="padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed #e2e8f0;">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                         <label for="gzhProfileSelect" style="margin-bottom: 0;">所属机构主体（多机构独立配置）</label>
-                        <span id="gzhProfileStatusBadge" style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; color: #64748b;">未配置</span>
+                        <span id="gzhProfileStatusBadge"
+                            style="font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #f1f5f9; color: #64748b;">未配置</span>
                     </div>
-                    <select id="gzhProfileSelect" onchange="onGzhProfileSelectChange(this.value)" style="width: 100%; height: 38px; border-radius: 9px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 13px; color: #0f172a; background: #fff; outline: none; cursor: pointer;"></select>
-                    <p style="font-size: 11.5px; color: #64748b; margin-top: 6px; margin-bottom: 0;">可在此切换不同机构逐个填写 AppID / AppSecret（切换时自动暂存）。平时在编辑器顶栏切换机构时，传图与推草稿箱会自动匹配对应公众号。</p>
+                    <select id="gzhProfileSelect" onchange="onGzhProfileSelectChange(this.value)"
+                        style="width: 100%; height: 38px; border-radius: 9px; border: 1px solid #cbd5e1; padding: 0 12px; font-size: 13px; color: #0f172a; background: #fff; outline: none; cursor: pointer;"></select>
+                    <label
+                        style="display: flex; align-items: center; gap: 7px; margin-top: 10px; margin-bottom: 0; font-size: 12px; color: #334155; cursor: pointer; font-weight: 500;">
+                        <input type="checkbox" id="gzhSharedFallbackCheckbox" checked
+                            onchange="onGzhSharedFallbackChange(this.checked)"
+                            style="width: 14px; height: 14px; margin: 0; accent-color: #18181b; cursor: pointer;" />
+                        <span>未单独配置的机构，自动共用已配置的主公众号（适合同集团多机构）</span>
+                    </label>
+                    <p style="font-size: 11.5px; color: #64748b; margin-top: 6px; margin-bottom: 0;">只配 1
+                        个主公众号即可全员共用图床；如需某家机构单独绑定，切到该机构填上它自己的 AppID / AppSecret 即可优先独立使用。</p>
                 </div>
                 <div class="form-group">
                     <label for="appId">开发者ID(AppID)</label>
@@ -1555,7 +1574,7 @@
 
         let activedItem = '';
         let currentEditingGzhProfileId = typeof getActiveProfileId === 'function' ? getActiveProfileId() : (localStorage.getItem('active_hospital_profile_id') || 'default');
-        let imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+        let imageHostsState = getCustomImageHosts(currentEditingGzhProfileId, { raw: true });
         let ossSettings = getOSSSettings();
         let codeblockState = getCodeblockSettings();
         let paragraphSettings = getParagraphSettings();
@@ -1622,7 +1641,7 @@
             const appIdEl = document.getElementById('appId');
             const appSecretEl = document.getElementById('appSecret');
             if (!appIdEl || !appSecretEl) return;
-            const prev = getCustomImageHosts(targetId);
+            const prev = getCustomImageHosts(targetId, { raw: true });
             const nextAppId = appIdEl.value.trim();
             const nextAppSecret = appSecretEl.value.trim();
             const changedCred = prev[0].appId !== nextAppId || prev[0].appSecret !== nextAppSecret;
@@ -1639,20 +1658,32 @@
             }
         }
 
+        function onGzhSharedFallbackChange(checked) {
+            localStorage.setItem('gzh_image_host_shared', checked ? '1' : '0');
+            renderGzhProfileSelector();
+        }
+
         function renderGzhProfileSelector() {
             const sel = document.getElementById('gzhProfileSelect');
+            const sharedBox = document.getElementById('gzhSharedFallbackCheckbox');
+            const sharedEnabled = localStorage.getItem('gzh_image_host_shared') !== '0';
+            if (sharedBox) sharedBox.checked = sharedEnabled;
             if (!sel) return;
             const profiles = getAllHospitalProfileList();
             const activeId = typeof getActiveProfileId === 'function' ? getActiveProfileId() : (localStorage.getItem('active_hospital_profile_id') || 'default');
+            const hasAnyConfigured = profiles.some((p) => {
+                const h = getCustomImageHosts(p.id, { raw: true });
+                return Boolean(h && h[0] && h[0].appId && h[0].appSecret);
+            });
             if (!profiles.some((p) => p.id === currentEditingGzhProfileId)) {
                 currentEditingGzhProfileId = profiles.some((p) => p.id === activeId) ? activeId : profiles[0].id;
             }
             sel.innerHTML = profiles
                 .map((p) => {
-                    const hosts = getCustomImageHosts(p.id);
+                    const hosts = getCustomImageHosts(p.id, { raw: true });
                     const configured = Boolean(hosts && hosts[0] && hosts[0].appId && hosts[0].appSecret);
                     const isCurrent = p.id === activeId ? ' · 当前使用' : '';
-                    const tag = configured ? '✓ 已配置' : '未配置';
+                    const tag = configured ? '✓ 独立已配置' : (sharedEnabled && hasAnyConfigured ? '共用主公众号' : '未配置');
                     const safeName = String(p.name || '未命名机构').replace(/[<>&"]/g, '');
                     return `<option value="${p.id}" ${p.id === currentEditingGzhProfileId ? 'selected' : ''}>${safeName}${isCurrent}（${tag}）</option>`;
                 })
@@ -1665,14 +1696,20 @@
             if (!badge) return;
             const appIdVal = (document.getElementById('appId')?.value || '').trim();
             const secretVal = (document.getElementById('appSecret')?.value || '').trim();
+            const sharedEnabled = localStorage.getItem('gzh_image_host_shared') !== '0';
+            const hasSharedHost = sharedEnabled && typeof findFirstConfiguredGzhImageHosts === 'function' && Boolean(findFirstConfiguredGzhImageHosts());
             if (appIdVal && secretVal) {
-                badge.textContent = '✓ 已配置公众号';
+                badge.textContent = '✓ 已独立配置';
                 badge.style.background = '#ecfdf5';
                 badge.style.color = '#059669';
             } else if (appIdVal || secretVal) {
                 badge.textContent = '配置不完整';
                 badge.style.background = '#fef3c7';
                 badge.style.color = '#d97706';
+            } else if (hasSharedHost) {
+                badge.textContent = '✓ 共用主公众号';
+                badge.style.background = '#eff6ff';
+                badge.style.color = '#2563eb';
             } else {
                 badge.textContent = '未配置';
                 badge.style.background = '#f1f5f9';
@@ -1685,7 +1722,7 @@
             // 切换机构前自动暂存当前机构刚填写的公众号凭证，避免切换丢失
             persistCurrentGzhProfileForm(currentEditingGzhProfileId);
             currentEditingGzhProfileId = newProfileId;
-            imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+            imageHostsState = getCustomImageHosts(currentEditingGzhProfileId, { raw: true });
             updateGzhSettingsUI();
             renderGzhProfileSelector();
         }
@@ -1699,7 +1736,7 @@
             if (element.id === 'itemGzh') {
                 // 每次切回公众号图床时刷新机构列表（防止刚在机构中心新建了机构）
                 renderGzhProfileSelector();
-                imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+                imageHostsState = getCustomImageHosts(currentEditingGzhProfileId, { raw: true });
                 updateGzhSettingsUI();
             }
         }
@@ -1943,7 +1980,7 @@
             const latestActive = typeof getActiveProfileId === 'function' ? getActiveProfileId() : (localStorage.getItem('active_hospital_profile_id') || 'default');
             if (latestActive && latestActive !== currentEditingGzhProfileId && activedItem !== 'itemGzh') {
                 currentEditingGzhProfileId = latestActive;
-                imageHostsState = getCustomImageHosts(currentEditingGzhProfileId);
+                imageHostsState = getCustomImageHosts(currentEditingGzhProfileId, { raw: true });
                 updateGzhSettingsUI();
             } else {
                 renderGzhProfileSelector();
