@@ -274,16 +274,36 @@ function handleRemoveSingleImage(oldSrc) {
     }
 }
 
+function getLastArticleStorageKey(profileId) {
+    const activeId = profileId || localStorage.getItem('active_hospital_profile_id') || 'default';
+    return `lastArticle_${activeId}`;
+}
+
+function getScopedLastArticle(profileId) {
+    const activeId = profileId || localStorage.getItem('active_hospital_profile_id') || 'default';
+    let saved = localStorage.getItem(getLastArticleStorageKey(activeId));
+    if (saved === null && activeId === 'default') {
+        saved = localStorage.getItem('lastArticle');
+    }
+    return saved;
+}
+
+let currentEditorProfileId = localStorage.getItem('active_hospital_profile_id') || 'default';
+
 async function load() {
     if (leftReady && rightReady) {
         try {
-            let lastArticle = localStorage.getItem('lastArticle');
+            currentEditorProfileId = localStorage.getItem('active_hospital_profile_id') || 'default';
+            let lastArticle = getScopedLastArticle(currentEditorProfileId);
 
             // 🔥 内容安全性防御：如果检测到内容被 HTML 源码污染（套娃时残留），自动强制恢复
             if (lastArticle && (lastArticle.trim().startsWith('<!doctype') || lastArticle.trim().startsWith('<!DOCTYPE') || lastArticle.trim().startsWith('<html'))) {
                 console.warn('检测到编辑器内容被非预期的 HTML 源码污染，已自动恢复默认文档。');
                 lastArticle = null;
-                localStorage.removeItem('lastArticle');
+                localStorage.removeItem(getLastArticleStorageKey(currentEditorProfileId));
+                if (currentEditorProfileId === 'default') {
+                    localStorage.removeItem('lastArticle');
+                }
             }
 
             if (!lastArticle) {
@@ -1791,9 +1811,48 @@ async function saveSettings() {
     }
 }
 
-function setLastArticle(content) {
-    localStorage.setItem('lastArticle', content);
+function setLastArticle(articleContent, profileId) {
+    const activeId = profileId || currentEditorProfileId || localStorage.getItem('active_hospital_profile_id') || 'default';
+    localStorage.setItem(getLastArticleStorageKey(activeId), articleContent);
+    if (activeId === 'default') {
+        localStorage.setItem('lastArticle', articleContent);
+    }
 }
+
+window.addEventListener('hospital_profile_changed', async (e) => {
+    const nextProfileId = e?.detail?.profileId || localStorage.getItem('active_hospital_profile_id') || 'default';
+    if (!nextProfileId || nextProfileId === currentEditorProfileId) return;
+
+    // 1. 切走前先把当前机构正在编辑的文章存回旧机构名下
+    if (typeof content === 'string') {
+        setLastArticle(content, currentEditorProfileId);
+    }
+
+    currentEditorProfileId = nextProfileId;
+
+    // 2. 清空跨平台分身草稿缓存，防止旧机构衍生稿串台
+    if (typeof window.resetEditorialPlatformDrafts === 'function') {
+        window.resetEditorialPlatformDrafts();
+    }
+
+    // 3. 加载新机构专属的最后编辑文章（若新机构尚无内容，则加载示例文档）
+    let nextArticle = getScopedLastArticle(nextProfileId);
+    if (nextArticle && (nextArticle.trim().startsWith('<!doctype') || nextArticle.trim().startsWith('<!DOCTYPE') || nextArticle.trim().startsWith('<html'))) {
+        nextArticle = null;
+    }
+    if (!nextArticle) {
+        try {
+            const resourcePath = await resolveResource('resources/example.md');
+            nextArticle = await readAsText(resourcePath);
+        } catch (err) {
+            nextArticle = '';
+        }
+    }
+
+    if (typeof syncMarkdownToLeftAndRight === 'function') {
+        syncMarkdownToLeftAndRight(nextArticle || '');
+    }
+});
 
 // 打开帮助文档
 async function openHelp(page = 'index') {

@@ -572,8 +572,19 @@
         <div class="modal micromodal-slide" id="modal-ai-writer" aria-hidden="true">
             <div class="modal__overlay" tabindex="-1" data-micromodal-close>
                 <div class="modal__container" role="dialog" aria-modal="true" aria-labelledby="modal-ai-writer-title">
-                    <header class="modal__header">
-                        <h2 class="modal__title" id="modal-ai-writer-title">AI 灵感创作</h2>
+                    <header class="modal__header ai-writer-header">
+                        <div class="ai-writer-header-left">
+                            <h2 class="modal__title" id="modal-ai-writer-title">AI 灵感创作</h2>
+                            <div class="ai-writer-tabs" role="tablist">
+                                <button type="button" class="ai-writer-tab active" data-ai-tab="content" onclick="switchAiWriterTab('content')">
+                                    单篇创作
+                                </button>
+                                <button type="button" class="ai-writer-tab" data-ai-tab="calendar" onclick="switchAiWriterTab('calendar')">
+                                    机构选题池
+                                    <span id="planner-pending-badge" class="ai-tab-badge" style="display: none;">0</span>
+                                </button>
+                            </div>
+                        </div>
                         <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
                     </header>
                     <main class="modal__content" id="modal-ai-writer-content">
@@ -696,7 +707,7 @@
                                         <!-- Topic Title Input -->
                                         <div class="topic-header">
                                             <input type="text" id="ai-topic" class="topic-input"
-                                                placeholder="输入核心选题,如“深度思考的力量”..." />
+                                                placeholder="输入核心选题，如“深度思考的力量”..." />
                                         </div>
                                         <!-- Requirements Area -->
                                         <div class="requirements-area">
@@ -704,7 +715,7 @@
                                                 placeholder="想要作品更有你的风格？可在此补充参考素材或要求（选填）：&#10;• 碎片灵感、语气风格或参考资料，系统将优先融合。&#10;• 留空则按当前机构资料与主题自动创作。"></textarea>
 
                                             <!-- Quick Toolbar -->
-                                            <div class="quick-toolbar">
+                                            <div class="quick-toolbar" style="display: flex; align-items: center; gap: 6px;">
                                                 <button class="tool-btn" title="插入文档">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                                                         viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -713,6 +724,16 @@
                                                             d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
                                                         <polyline points="14 2 14 8 20 8" />
                                                     </svg>
+                                                </button>
+                                                <button type="button" class="topic-quick-btn" id="ai-pick-random-btn"
+                                                    onclick="pickRandomPlannedTopic()" title="从当前机构选题池中随机抽取一条待用选题">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                                                    抽一题
+                                                </button>
+                                                <button type="button" class="topic-quick-btn topic-quick-btn-outline"
+                                                    onclick="switchAiWriterTab('calendar')" title="打开机构专属选题池">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                                    选题池
                                                 </button>
                                             </div>
 
@@ -771,6 +792,49 @@
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 机构选题池 Tab -->
+                        <div id="ai-tab-calendar" class="ai-tab-content">
+                            <div class="planner-shell">
+                                <div class="planner-toolbar">
+                                    <div class="planner-toolbar-top">
+                                        <div class="planner-org-info">
+                                            <span class="planner-org-dot"></span>
+                                            <span class="planner-org-label">当前机构：</span>
+                                            <span id="planner-org-name" class="planner-org-name">默认主体</span>
+                                        </div>
+                                        <div class="planner-actions-group">
+                                            <select id="planner-count" class="planner-select" title="选择每次生成选题数量">
+                                                <option value="5" selected>生成 5 条</option>
+                                                <option value="10">生成 10 条</option>
+                                            </select>
+                                            <input type="text" id="planner-focus" class="planner-focus-input"
+                                                placeholder="聚焦方向（选填，如：口腔种植 / 年末体检）" />
+                                            <button type="button" id="planner-generate-btn" class="planner-btn-primary"
+                                                onclick="generateTopicPlan()">
+                                                生成选题
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="planner-toolbar-sub">
+                                        <div class="planner-filters" id="planner-filters">
+                                            <button type="button" class="planner-filter-pill active" data-filter="all" onclick="setPlannerFilter('all', this)">全部</button>
+                                            <button type="button" class="planner-filter-pill" data-filter="pending" onclick="setPlannerFilter('pending', this)">待使用</button>
+                                            <button type="button" class="planner-filter-pill" data-filter="done" onclick="setPlannerFilter('done', this)">已使用</button>
+                                            <span id="planner-stats-text" class="planner-stats-text">暂无选题</span>
+                                        </div>
+                                        <div class="planner-batch-ops">
+                                            <button type="button" class="planner-link-btn" onclick="clearDonePlannedTopics()">清理已使用</button>
+                                            <button type="button" class="planner-link-btn planner-link-danger" onclick="clearAllPlannedTopics()">清空</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="planner-list" class="planner-list">
+                                    <!-- 由 topic-planner.js 动态渲染 -->
                                 </div>
                             </div>
                         </div>
@@ -1031,6 +1095,7 @@
 <script src="js/smart-image-generator.js"></script>
 <script src="js/hospital-template.js"></script>
 <script src="js/hospital-knowledge-base.js"></script>
+<script src="js/topic-planner.js"></script>
 <script src="js/editorial-suite.js"></script>
 <script>
     document.getElementById('gzh-button')?.addEventListener('click', () => changePlatform('gzh'));

@@ -3,58 +3,105 @@
  * 大招科技 - AI智能写作与多平台发布工具
  */
 
+function getDefaultHospitalTemplate() {
+    return {
+        enabled: false,
+        hospitalName: '',
+        industryType: '',
+        coreBusiness: '',
+        targetAudience: '',
+        hospitalLogo: '',
+        hospitalSlogan: '',
+        hospitalAddress: '',
+        hospitalPhone: '',
+        hospitalWebsite: '',
+        workingHours: '',
+        emergencyHours: '',
+        transportation: '',
+        headerContent: '',
+        footerContent: '',
+        headerBanner: '',
+        autoApplyTemplate: true
+    };
+}
+
+function getHospitalTemplateStorageKey() {
+    const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
+    return `hospital_template_${activeId}`;
+}
+
 // 医院模板配置
-let hospitalTemplate = {
-    enabled: false,
-    hospitalName: '',
-    hospitalLogo: '',
-    hospitalSlogan: '',
-    hospitalAddress: '',
-    hospitalPhone: '',
-    hospitalWebsite: '',
-    footerContent: '',
-    headerBanner: '',
-    autoApplyTemplate: true
-};
+let hospitalTemplate = getDefaultHospitalTemplate();
 
-// 加载医院模板配置
+// 加载医院模板配置（严格按当前激活机构主体隔离）
 function loadHospitalTemplate() {
-    const saved = localStorage.getItem('hospital_template');
+    const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
+    const profileKey = getHospitalTemplateStorageKey();
+    let saved = localStorage.getItem(profileKey);
+    if (!saved && activeId === 'default') {
+        saved = localStorage.getItem('hospital_template');
+    }
+
+    // 每次加载必须从干净对象开始，防止残留上一个机构的字段
+    hospitalTemplate = getDefaultHospitalTemplate();
     if (saved) {
-        hospitalTemplate = { ...hospitalTemplate, ...JSON.parse(saved) };
-        window.hospitalTemplate = hospitalTemplate; // Sync to global
+        try {
+            hospitalTemplate = { ...hospitalTemplate, ...JSON.parse(saved) };
+        } catch (e) { /* ignore */ }
+    } else if (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.getHospitalInfo === 'function') {
+        // 若该机构尚未单独保存过模板，从其知识库 hospitalInfo 初始化基础字段
+        const info = window.hospitalKnowledgeBase.getHospitalInfo() || {};
+        const profileName = window.hospitalKnowledgeBase?.profiles?.[activeId]?.name || '';
+        hospitalTemplate.hospitalName = info.name || (profileName !== '默认主体' ? profileName : '');
+        hospitalTemplate.industryType = info.industryType || '';
+        hospitalTemplate.coreBusiness = info.coreBusiness || '';
+        hospitalTemplate.targetAudience = info.targetAudience || '';
+        hospitalTemplate.hospitalSlogan = info.slogan || '';
+        hospitalTemplate.hospitalAddress = info.address || '';
+        hospitalTemplate.hospitalPhone = info.phone || '';
+        hospitalTemplate.hospitalWebsite = info.website || '';
+        hospitalTemplate.workingHours = info.workingHours || '';
+        hospitalTemplate.emergencyHours = info.emergencyHours || '';
+        hospitalTemplate.transportation = info.transportation || '';
+        hospitalTemplate.headerContent = info.headerContent || '';
+        hospitalTemplate.footerContent = info.footerContent || '';
+    }
 
-        // 填充表单
-        const fields = [
-            'hospitalName',
-            'hospitalSlogan',
-            'hospitalAddress',
-            'hospitalPhone',
-            'hospitalWebsite',
-            'workingHours',
-            'emergencyHours',
-            'transportation',
-            'headerContent',
-            'footerContent'
-        ];
+    window.hospitalTemplate = hospitalTemplate; // Sync to global
 
-        fields.forEach((field) => {
-            const element = document.getElementById(field);
-            if (element) {
-                element.value = hospitalTemplate[field] || '';
-            }
-        });
+    // 填充表单
+    const fields = [
+        'hospitalName',
+        'industryType',
+        'coreBusiness',
+        'targetAudience',
+        'hospitalSlogan',
+        'hospitalAddress',
+        'hospitalPhone',
+        'hospitalWebsite',
+        'workingHours',
+        'emergencyHours',
+        'transportation',
+        'headerContent',
+        'footerContent'
+    ];
 
-        const autoApplyElement = document.getElementById('autoApplyTemplate');
-        if (autoApplyElement) {
-            autoApplyElement.checked = hospitalTemplate.autoApplyTemplate !== false;
+    fields.forEach((field) => {
+        const element = document.getElementById(field);
+        if (element) {
+            element.value = hospitalTemplate[field] || '';
         }
+    });
 
-        // 设置开关状态
-        const toggle = document.getElementById('hospitalTemplateToggle');
-        if (toggle && hospitalTemplate.enabled) {
-            toggle.classList.add('active');
-        }
+    const autoApplyElement = document.getElementById('autoApplyTemplate');
+    if (autoApplyElement) {
+        autoApplyElement.checked = hospitalTemplate.autoApplyTemplate !== false;
+    }
+
+    // 设置开关状态
+    const toggle = document.getElementById('hospitalTemplateToggle');
+    if (toggle) {
+        toggle.classList.toggle('active', !!hospitalTemplate.enabled);
     }
 }
 
@@ -63,6 +110,9 @@ function saveHospitalTemplate() {
     // 获取表单数据
     const fields = [
         'hospitalName',
+        'industryType',
+        'coreBusiness',
+        'targetAudience',
         'hospitalSlogan',
         'hospitalAddress',
         'hospitalPhone',
@@ -91,14 +141,21 @@ function saveHospitalTemplate() {
         hospitalTemplate.enabled = toggle.classList.contains('active');
     }
 
-    // 保存到本地存储
-    localStorage.setItem('hospital_template', JSON.stringify(hospitalTemplate));
+    // 保存到本地存储（按当前机构主体隔离）
+    const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
+    localStorage.setItem(getHospitalTemplateStorageKey(), JSON.stringify(hospitalTemplate));
+    if (activeId === 'default') {
+        localStorage.setItem('hospital_template', JSON.stringify(hospitalTemplate));
+    }
     window.hospitalTemplate = hospitalTemplate; // Sync to global
 
     // 🔥关键修复：同步更新 KnowledgeBase 中的医院信息，确保生成模板时使用最新数据
     if (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.updateKnowledgeBase === 'function') {
         window.hospitalKnowledgeBase.updateKnowledgeBase('hospitalInfo', {
             name: hospitalTemplate.hospitalName,
+            industryType: hospitalTemplate.industryType,
+            coreBusiness: hospitalTemplate.coreBusiness,
+            targetAudience: hospitalTemplate.targetAudience,
             slogan: hospitalTemplate.hospitalSlogan,
             address: hospitalTemplate.hospitalAddress,
             phone: hospitalTemplate.hospitalPhone,
@@ -123,7 +180,9 @@ function saveHospitalTemplate() {
 function updateTemplateImageCache(type, wechatUrl) {
     if (!wechatUrl || !wechatUrl.includes('qpic.cn')) return;
 
-    const saved = localStorage.getItem('hospital_template');
+    const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
+    const profileKey = getHospitalTemplateStorageKey();
+    const saved = localStorage.getItem(profileKey) || (activeId === 'default' ? localStorage.getItem('hospital_template') : null);
     if (!saved) return;
 
     let template = JSON.parse(saved);
@@ -136,7 +195,10 @@ function updateTemplateImageCache(type, wechatUrl) {
     template[key] = wechatUrl;
 
     // 持久化保存
-    localStorage.setItem('hospital_template', JSON.stringify(template));
+    localStorage.setItem(profileKey, JSON.stringify(template));
+    if (activeId === 'default') {
+        localStorage.setItem('hospital_template', JSON.stringify(template));
+    }
     hospitalTemplate = template;
     window.hospitalTemplate = template;
 
@@ -728,3 +790,9 @@ window.closeTemplateCopyDialog = closeTemplateCopyDialog;
 window.loadHospitalTemplate = loadHospitalTemplate;
 window.updateTemplateImageCache = updateTemplateImageCache;
 window.hospitalTemplate = hospitalTemplate; // Initial export
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('hospital_profile_changed', () => {
+        loadHospitalTemplate();
+    });
+}

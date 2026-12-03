@@ -250,18 +250,18 @@ function syncThemeSectionHeaders() {
                 : '';
             const titleSpan = `<span style="display:block;font-size:18px;font-weight:700;color:${titleColor};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.innerHTML = numSpan + subSpan + titleSpan;
-            el.setAttribute('style', `margin:34px 0 16px;padding:4px 0 12px;border-bottom:1px solid ${lineColor};text-align:left;background:transparent;border-left:none;border-radius:0;display:block;`);
+            el.setAttribute('style', `margin:34px 0 16px;padding:4px 0 12px;border-bottom:1px solid ${lineColor};text-align:left;background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;display:block;`);
         } else if (sig === 'medical-pro') {
             const cMain = pal ? pal.main : '#1d4ed8';
             const cDark = pal ? pal.dark : '#1e3a8a';
             const cBorder = pal ? pal.border : '#dbeafe';
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;background:${cMain};color:#ffffff;font-size:12px;font-weight:700;border-radius:6px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;border-left:none;border-radius:0;text-align:left;display:block;`);
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'editorial') {
             const cMain = pal ? pal.main : '#0f766e';
             const eyebrow = subTitle ? `${esc(subTitle)}` : `PART ${numStr}`;
             el.innerHTML = `<span style="display:block;font-size:10.5px;font-weight:700;letter-spacing:0.18em;color:${cMain};text-transform:uppercase;margin-bottom:5px;font-family:Arial,sans-serif;">${eyebrow}</span><span style="display:block;font-size:18px;font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:28px;height:2.5px;background:${cMain};border-radius:2px;"></span>`;
-            el.setAttribute('style', 'margin:34px 0 16px;padding:0;border:none;background:transparent;text-align:left;display:block;');
+            el.setAttribute('style', 'margin:34px 0 16px;padding:0;border:none;background:transparent;background-image:none;box-shadow:none;text-align:left;display:block;');
         } else if (sig === 'warm-care') {
             const cMain = pal ? pal.main : '#d97706';
             const cDark = pal ? pal.dark : '#9a3412';
@@ -269,32 +269,32 @@ function syncThemeSectionHeaders() {
             const cTint = pal ? pal.tint : '#fef3c7';
             const cBorder = pal ? pal.border : '#fde6c8';
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:12px;font-weight:700;border-radius:99px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 16px;padding:11px 16px;background:${cSoft};border-radius:12px;border:1px solid ${cBorder};text-align:left;display:block;`);
+            el.setAttribute('style', `margin:30px 0 16px;padding:11px 16px;background:${cSoft};background-image:none;box-shadow:none;border-radius:12px;border:1px solid ${cBorder};text-align:left;display:block;`);
         } else if (sig === 'bamboo-zen') {
             const cMain = pal ? pal.main : '#2d6a4f';
             const cDark = pal ? pal.dark : '#1b4332';
             const cBorder = pal ? pal.border : '#d8f3dc';
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:1px 6px;border:1px solid ${cMain};color:${cMain};font-size:11.5px;font-weight:600;border-radius:3px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;border-left:none;text-align:left;display:block;`);
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'gynecology') {
             const cMain = pal ? pal.main : '#be185d';
             const cDark = pal ? pal.dark : '#9d174d';
             const cTint = pal ? pal.tint : '#fce7f3';
             const cBorder = pal ? pal.border : '#fbcfe8';
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:11.5px;font-weight:700;border-radius:99px;margin-right:9px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;border-left:none;text-align:left;display:block;`);
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'tcm') {
             const cMain = pal ? pal.main : '#8c2420';
             const cDark = pal ? pal.dark : '#7c2d12';
             const cBorder = pal ? pal.border : '#e7dfd5';
             const cnNum = CN_CHAPTER_NUMS[idx] || numStr;
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;padding:0 4px;background:${cMain};color:#faf6f0;font-size:12px;font-weight:700;border-radius:3px;margin-right:10px;">${cnNum}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;border-left:none;border-radius:0;text-align:left;display:block;`);
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'dazhao-tech') {
             const cMain = pal ? pal.main : '#0891b2';
             const cBorder = pal ? pal.border : '#cffafe';
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;color:${cMain};font-size:13px;font-weight:700;letter-spacing:0.06em;margin-right:8px;font-family:Consolas,Arial,sans-serif;">// ${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:#0f172a;line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;border-left:none;border-radius:0;text-align:left;display:block;`);
+            el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'luxury-gold') {
             const cAccent = pal ? pal.main : '#c9a66b';
             const badge = subTitle ? esc(subTitle) : `CHAPTER ${numStr}`;
@@ -309,7 +309,7 @@ function syncThemeSectionHeaders() {
             const cDark = pal ? pal.dark : '#312e81';
             const cBorder = pal ? pal.border : '#e0e7ff';
             el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 10px;background:${cBg};color:#ffffff;font-size:11.5px;font-weight:700;border-radius:99px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:32px 0 16px;padding:0 0 11px 0;border-bottom:1.5px solid ${cBorder};background:transparent;border-left:none;text-align:left;display:block;`);
+            el.setAttribute('style', `margin:32px 0 16px;padding:0 0 11px 0;border-bottom:1.5px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         }
 
         el.dataset.themeEnhanced = sig;
@@ -625,65 +625,7 @@ function applyWeChatCompatibility(root) {
         details.replaceWith(wrapper);
     });
 
-    // 2. 处理无序列表 (菱形实体化 - 防折行版)
-    root.querySelectorAll('ul').forEach((ul) => {
-        Array.from(ul.children).forEach((li) => {
-            if (li.tagName.toLowerCase() !== 'li') return;
-            if (li.classList.contains('task-list-item')) return;
-
-            // 🔥 创建横向布局容器
-            const flexContainer = doc.createElement('section');
-            flexContainer.setAttribute('style', 'display: flex; align-items: flex-start; line-height: 1.8; margin-bottom: 4px;');
-
-            // 菱形符号
-            const diamond = doc.createElement('section');
-            diamond.setAttribute('style', 'color: #0891b2; margin-right: 8px; font-size: 12px; flex-shrink: 0; padding-top: 2px;');
-            diamond.textContent = '◆';
-
-            // 内容部分
-            const contentSec = doc.createElement('section');
-            contentSec.setAttribute('style', 'flex: 1;');
-            while (li.firstChild) { contentSec.appendChild(li.firstChild); }
-
-            flexContainer.appendChild(diamond);
-            flexContainer.appendChild(contentSec);
-            li.appendChild(flexContainer);
-            li.setAttribute('data-modified', 'true'); // 标记已处理
-        });
-    });
-
-    // 3. 处理有序列表 (01, 02 序号实体化 - 防折行版)
-    root.querySelectorAll('ol').forEach((ol) => {
-        let counter = 1;
-        Array.from(ol.children).forEach((li) => {
-            if (li.tagName.toLowerCase() !== 'li') return;
-
-            const numStr = counter < 10 ? `0${counter}` : `${counter}`;
-
-            // 🔥 创建 Flex 容器以防止折行
-            const flexContainer = doc.createElement('section');
-            flexContainer.setAttribute('style', 'display: flex; align-items: flex-start; margin-bottom: 8px; line-height: 1.8;');
-
-            // 序号部分
-            const numSec = doc.createElement('section');
-            numSec.setAttribute('style', 'background-color: rgba(8, 145, 178, 0.1); color: #0891b2; padding: 1px 5px; border-radius: 4px; margin-right: 12px; font-family: Consolas, monospace; font-weight: bold; font-size: 14px; flex-shrink: 0; min-width: 24px; text-align: center;');
-            numSec.textContent = numStr;
-
-            // 内容部分
-            const contentSec = doc.createElement('section');
-            contentSec.setAttribute('style', 'flex: 1;');
-            while (li.firstChild) { contentSec.appendChild(li.firstChild); }
-
-            flexContainer.appendChild(numSec);
-            flexContainer.appendChild(contentSec);
-            li.appendChild(flexContainer);
-            li.setAttribute('data-modified', 'true'); // 标记已处理
-
-            counter++;
-        });
-        ol.style.listStyleType = 'none';
-        ol.style.paddingLeft = '0';
-    });
+    // 2. 保持无序/有序列表与编辑器预览一致（不再强行改写为 ◆ 或 01 方块，实现所见即所得）
 
     // 4. 处理任务列表 (Checkbox -> Emoji)
     root.querySelectorAll('input[type="checkbox"]').forEach((cb) => {

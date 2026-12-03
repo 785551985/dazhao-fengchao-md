@@ -344,7 +344,10 @@ ${selection}
         if (typeof window.getEditorMarkdownContent === 'function') {
             return window.getEditorMarkdownContent() || '';
         }
-        return localStorage.getItem('lastArticle') || '';
+        const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
+        const scoped = localStorage.getItem(`lastArticle_${activeId}`);
+        if (scoped !== null) return scoped;
+        return activeId === 'default' ? (localStorage.getItem('lastArticle') || '') : '';
     }
 
     function extractArticleImages(md) {
@@ -765,11 +768,18 @@ ${selection}
         if (!clean) return [];
         const lines = [];
         let current = '';
+        const noLineStartPunc = /^[，。！？；：、,.!?;:）)】》」』”’]/;
         for (const ch of clean) {
             const next = current + ch;
             if (ctx.measureText(next).width > maxWidth && current.length > 0) {
-                lines.push(current);
-                current = ch;
+                // 中文行首避头标点：标点符号尽量留在当前行末尾，不单独掉到下一行行首
+                if (noLineStartPunc.test(ch)) {
+                    lines.push(next);
+                    current = '';
+                } else {
+                    lines.push(current);
+                    current = ch;
+                }
                 if (lines.length >= maxLines) break;
             } else {
                 current = next;
@@ -813,7 +823,7 @@ ${selection}
         canvas.width = W;
         canvas.height = H;
         const ctx = canvas.getContext('2d');
-        const fontFamily = '"PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+        const fontFamily = '"HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
 
         // 1. 纯净无字模式（公众号默认：仅导出纯画面，可选左上角小角标，不重复印标题）
         if (layout === 'clean' || !coverTitle) {
@@ -1674,24 +1684,25 @@ ${md}`;
 【风格要求】（请替换为你想要的风格，例如：高端医美香槟金、口腔医院清新蓝白、瑞士黑白灰画廊、国风茶道宣纸感、母婴温柔奶油杏等）
 风格描述：高级杂志感 / 医疗健康科普风
 
-【高级审美设计原则（告别廉价模板感）】
-1. 配色克制：主色不超过 1 种，辅色用极低饱和度浅底（如暖白/浅灰/极淡主题色），正文一律用舒适深灰（如 #27272a 或 #334155），严禁纯黑 #000000 和刺眼荧光色。
-2. 强辨识度细节：在标题（h1/h2）、重点加粗（strong，如利落细下划线或轻底光）、引用块（blockquote 轻卡片）、表格表头做出统一且有记忆点的杂志级排版层次，避免千篇一律的厚重花哨边框。
-3. 呼吸感排版：正文字号 15px，行高 1.85~1.92，字间距 0.04em~0.05em，段间距与标题上下留白充足。
+【高级审美设计原则（告别廉价模板感与对比度灾难）】
+1. 配色克制与高对比度：主色不超过 1 种，辅色用极低饱和度浅底（如暖白/浅灰/极淡主题色），正文一律用舒适深灰（如 #27272a 或 #334155），严禁纯黑 #000000 和刺眼荧光色；所有文字与背景色必须保持高对比度（禁止深色底配深色字或浅色字配浅底）。
+2. 标题（h2）克制规范：#dazhao h2 优先采用底部分割线、左侧细竖线或极浅底色卡片，**严禁给 #dazhao h2 使用深色实底、渐变背景（linear-gradient）、box-shadow 或 display: table 胶囊**，避免在微信内联后出现怪异色块或折行错位。
+3. 强辨识度细节：在重点加粗（strong，如利落细下划线或轻底光）、引用块（blockquote 轻卡片）、表格表头做出统一且有记忆点的杂志级排版层次，避免千篇一律的厚重花哨边框。
+4. 呼吸感排版：正文字号 15px，行高 1.85~1.92，字间距 0.04em~0.05em，段间距与标题上下留白充足。
 
 【必须完整覆盖的 16 项选择器（不得遗漏任何一项，全部以 #dazhao 开头）】
 1. 容器与正文：#dazhao、#dazhao p
 2. 四级标题：#dazhao h1、#dazhao h2、#dazhao h3、#dazhao h4
 3. 强调与链接：#dazhao strong、#dazhao em、#dazhao a
 4. 引用块：#dazhao blockquote、#dazhao blockquote p
-5. 列表与分割线：#dazhao ul、#dazhao ol、#dazhao li、#dazhao hr
+5. 列表与分割线：#dazhao ul、#dazhao ol、#dazhao li、#dazhao hr（列表须使用标准 list-style-type 与 padding-left: 1.4em，禁止用 ::before 伪元素绘制圆点以免发布后出现双符号）
 6. 图片自适应：必须包含 #dazhao img { display: block; max-width: 100%; height: auto; margin: 18px auto; border-radius: 8px; }
 7. 表格：#dazhao table、#dazhao th、#dazhao td
 8. 代码/术语标签：#dazhao code、#dazhao pre、#dazhao pre code
 9. 外链脚注：#dazhao .footnote、#dazhao #footnotes p、#dazhao .footnote-num、#dazhao .footnote-txt
 
 【微信公众号兼容性铁律】
-1. 严禁使用 @import、@font-face、position: fixed/sticky、animation、:hover 伪类、::before/::after 伪元素文字或复杂 CSS 变量嵌套（微信后台粘贴时会过滤）。
+1. 严禁使用 @import、@font-face、position: fixed/sticky、animation、:hover 伪类、::before/::after 伪元素文字、linear-gradient 渐变文字/标题块或复杂 CSS 变量嵌套（微信后台粘贴或内联时极易错乱或被过滤）。
 2. 只输出纯 CSS 代码本身，不要任何解释文字或 Markdown 代码块之外的说明，方便我直接复制粘贴进主题编辑器。`;
 
     async function copyAiThemePrompt() {
@@ -2921,7 +2932,7 @@ ${md}`;
     function stripCanvasEmojis(str) {
         return String(str || '')
             .replace(/[0-9#*]\uFE0F?\u20E3/g, '')
-            .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+            .replace(/[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
             .replace(/\s{2,}/g, ' ')
             .trim();
     }
@@ -2939,7 +2950,7 @@ ${md}`;
         ctx.scale(DPR, DPR);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const fontFamily = '"PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+        const fontFamily = '"HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
 
         const org = getEditableCardOrg();
         const customBadge = getEditableCardBadge(platformLabel);
@@ -3167,11 +3178,11 @@ ${md}`;
                 ctx.fillText('“', 74, heroY - 94);
             }
 
-            ctx.font = `900 ${heroFs}px ${fontFamily}`;
+            ctx.font = `800 ${heroFs}px ${fontFamily}`;
             heroLines.forEach((line, i) => {
                 const lw = ctx.measureText(line).width;
                 if (skinId === 'apple-memo' || skinId === 'brutal' || (skinId === 'paper' && i === heroLines.length - 1)) {
-                    drawRoundedRect(ctx, 86, heroY + Math.round(heroFs * 0.6), Math.min(lw + 22, W - 172), Math.round(heroFs * 0.44), 10);
+                    drawRoundedRect(ctx, 86, heroY + Math.round(heroFs * 0.68), Math.min(lw + 22, W - 172), Math.round(heroFs * 0.30), 8);
                     ctx.fillStyle = skin.highlightBg;
                     ctx.fill();
                 }
@@ -3455,7 +3466,7 @@ ${md}`;
         ctx.scale(DPR, DPR);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        const fontFamily = '"PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+        const fontFamily = '"HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
 
         const numStr = String(idx).padStart(2, '0');
         const pageText = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
@@ -3633,8 +3644,16 @@ ${md}`;
             }
             cursorY += 46;
 
-            // 自适应黄金字号引擎：从 34px 向下自动适配，确保本页所有段落 100% 完整展示、绝不截断半句
-            const paras = String(slide.body || '').split(/\r?\n/).filter(Boolean);
+            // 自适应黄金字号引擎：正文采用 400 清爽字重，合并为单张整洁卡片容器，自动识别列表项并做垂直重心微调
+            const rawParas = String(slide.body || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            const parsedParas = rawParas.map((line) => {
+                const numMatch = line.match(/^(\d+[.、])\s*(.+)$/);
+                if (numMatch) return { kind: 'num', marker: numMatch[1], text: numMatch[2] };
+                const bulletMatch = line.match(/^[-*•·▸✅❌⚠️💡]\s*(.+)$/);
+                if (bulletMatch) return { kind: 'bullet', marker: line[0] === '❌' || line[0] === '✅' || line[0] === '⚠️' ? line[0] : '•', text: bulletMatch[1] };
+                return { kind: 'text', marker: '', text: line };
+            });
+
             const reserveInteract = skinId === 'custom' && customCfg?.elements?.interact !== false;
             const maxY = reserveInteract ? H - 202 : H - 134;
             const availableH = Math.max(180, maxY - cursorY);
@@ -3643,7 +3662,7 @@ ${md}`;
                 skinId === 'dark'
                     ? 'rgba(230,198,124,0.06)'
                     : hasArtBackdrop
-                      ? 'rgba(255,255,255,0.74)'
+                      ? 'rgba(255,255,255,0.78)'
                       : skinId === 'paper'
                         ? '#fffaf2'
                         : skinId === 'medical'
@@ -3653,37 +3672,44 @@ ${md}`;
                             : '#fafaf9';
 
             const presets = [
-                { fs: 34, lh: 54, padY: 20, gap: 20 },
-                { fs: 31, lh: 49, padY: 18, gap: 16 },
-                { fs: 28, lh: 44, padY: 16, gap: 14 },
-                { fs: 26, lh: 40, padY: 14, gap: 12 },
-                { fs: 24, lh: 36, padY: 12, gap: 10 },
-                { fs: 22, lh: 33, padY: 10, gap: 8 }
+                { fs: 36, lh: 58, padY: 28, gap: 22 },
+                { fs: 33, lh: 52, padY: 24, gap: 18 },
+                { fs: 30, lh: 47, padY: 20, gap: 16 },
+                { fs: 27, lh: 42, padY: 18, gap: 14 },
+                { fs: 24, lh: 37, padY: 14, gap: 11 },
+                { fs: 22, lh: 34, padY: 12, gap: 9 }
             ];
 
             let chosen = presets[presets.length - 1];
-            let chosenBlocks = [];
+            let chosenLines = [];
+            let chosenBoxH = 0;
             for (const preset of presets) {
-                ctx.font = `500 ${preset.fs}px ${fontFamily}`;
-                const blocks = [];
-                let totalH = 0;
-                for (let pi = 0; pi < paras.length; pi++) {
-                    const wrapped = wrapCanvasText(ctx, paras[pi], W - 224, 16);
+                ctx.font = `400 ${preset.fs}px ${fontFamily}`;
+                const items = [];
+                let innerH = 0;
+                for (let pi = 0; pi < parsedParas.length; pi++) {
+                    const p = parsedParas[pi];
+                    const indent = p.kind === 'text' ? 0 : 40;
+                    const wrapped = wrapCanvasText(ctx, p.text, W - 228 - indent, 14);
                     if (!wrapped.length) continue;
-                    const boxH = wrapped.length * preset.lh + preset.padY * 2 - (preset.lh - preset.fs);
-                    blocks.push({ wrapped, boxH });
-                    totalH += boxH + (pi > 0 ? preset.gap : 0);
+                    const itemH = wrapped.length * preset.lh - (preset.lh - preset.fs);
+                    items.push({ ...p, indent, wrapped, itemH });
+                    innerH += itemH + (items.length > 1 ? preset.gap : 0);
                 }
+                const boxH = innerH + preset.padY * 2;
                 chosen = preset;
-                chosenBlocks = blocks;
-                if (totalH <= availableH) break;
+                chosenLines = items;
+                chosenBoxH = boxH;
+                if (boxH <= availableH) break;
             }
 
-            ctx.font = `500 ${chosen.fs}px ${fontFamily}`;
-            for (const blk of chosenBlocks) {
-                if (cursorY + 36 > maxY) break;
-                const actualH = Math.min(blk.boxH, maxY - cursorY);
-                drawRoundedRect(ctx, 84, cursorY, W - 168, actualH, 16);
+            if (chosenLines.length > 0) {
+                const actualH = Math.min(chosenBoxH, availableH);
+                // 视觉重心微调：若留白充足，整体略微下沉居中（偏上 26% 处），告别“头重脚轻”
+                const verticalNudge = actualH < availableH ? Math.min(54, Math.floor((availableH - actualH) * 0.26)) : 0;
+                const cardTop = cursorY + verticalNudge;
+
+                drawRoundedRect(ctx, 84, cardTop, W - 168, actualH, 16);
                 ctx.fillStyle = contentCardBg;
                 ctx.fill();
                 if (skinId === 'brutal') {
@@ -3691,19 +3717,42 @@ ${md}`;
                     ctx.lineWidth = 3;
                     ctx.stroke();
                 } else {
-                    drawRoundedRect(ctx, 84, cursorY + 14, 7, Math.max(20, actualH - 28), 3.5);
+                    drawRoundedRect(ctx, 84, cardTop + 16, 6, Math.max(24, actualH - 32), 3);
                     ctx.fillStyle = skin.accent;
                     ctx.fill();
                 }
 
-                ctx.fillStyle = skin.bodyColor;
-                let lineY = cursorY + chosen.padY;
-                for (const wl of blk.wrapped) {
-                    if (lineY + chosen.fs * 0.85 > cursorY + actualH) break;
-                    ctx.fillText(wl, 114, lineY);
-                    lineY += chosen.lh;
+                let lineY = cardTop + chosen.padY;
+                for (const item of chosenLines) {
+                    if (lineY + chosen.fs * 0.85 > cardTop + actualH) break;
+
+                    // 列表项绘制主题色圆点或序号标记
+                    if (item.kind === 'bullet') {
+                        if (item.marker === '•') {
+                            ctx.fillStyle = skin.accent;
+                            ctx.beginPath();
+                            ctx.arc(124, lineY + Math.round(chosen.fs * 0.48), 5.5, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            ctx.font = `700 ${Math.max(20, chosen.fs - 4)}px ${fontFamily}`;
+                            ctx.fillStyle = skin.accent;
+                            ctx.fillText(item.marker, 114, lineY + 2);
+                        }
+                    } else if (item.kind === 'num') {
+                        ctx.font = `700 ${chosen.fs}px ${fontFamily}`;
+                        ctx.fillStyle = skin.accent;
+                        ctx.fillText(item.marker, 114, lineY);
+                    }
+
+                    ctx.font = `400 ${chosen.fs}px ${fontFamily}`;
+                    ctx.fillStyle = skin.bodyColor;
+                    for (const wl of item.wrapped) {
+                        if (lineY + chosen.fs * 0.85 > cardTop + actualH) break;
+                        ctx.fillText(wl, 114 + item.indent, lineY);
+                        lineY += chosen.lh;
+                    }
+                    lineY += chosen.gap - (chosen.lh - chosen.fs);
                 }
-                cursorY += actualH + chosen.gap;
             }
         }
 
@@ -3958,6 +4007,16 @@ ${md}`;
                 updateTopbarDraftIndicators();
             }
         }
+    };
+    window.resetEditorialPlatformDrafts = function () {
+        Object.keys(platformDrafts).forEach((k) => {
+            platformDrafts[k] = null;
+        });
+        Object.keys(platformDraftDerivedFromGzh).forEach((k) => {
+            platformDraftDerivedFromGzh[k] = false;
+        });
+        _preAdaptBackup = '';
+        updateTopbarDraftIndicators();
     };
     let _isSwitchingPlatformDraft = false;
     let _cardFeedRenderTimer = null;

@@ -1280,15 +1280,18 @@ var DazhaoStyles = (function (e) {
     margin: 22px 0 18px;
 }
 #dazhao h2 {
-    font-size: 16.5px;
+    font-size: 17px;
     font-weight: 700;
-    color: #ffffff;
-    background: #d97706;
-    display: inline-block;
-    padding: 4px 14px;
-    border-radius: 99px;
-    margin: 26px 0 14px;
-    line-height: 1.5;
+    color: #9a3412;
+    background: #fffbf5;
+    background-image: none;
+    display: block;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid #fde6c8;
+    margin: 30px 0 16px;
+    line-height: 1.45;
+    box-shadow: none;
 }
 #dazhao h3 {
     font-size: 15.5px;
@@ -1778,18 +1781,19 @@ var DazhaoStyles = (function (e) {
     border-radius: 2px;
 }
 
-/* H2 - 左侧竖线 + 背景 */
+/* H2 - 清透科技下划线标题（与章节结构增强保持一致，避免深蓝渐变底与黑字冲突） */
 #dazhao h2 {
-    font-size: 18px;
-    font-weight: bold;
-    color: #fff;
-    background: linear-gradient(90deg, var(--dazhao-primary) 0%, var(--dazhao-secondary) 100%);
-    padding: 8px 16px;
-    margin: 32px 0 16px;
-    border-radius: var(--dazhao-radius);
-    display: table;
-    /* 随文字长度自适应 */
-    box-shadow: 0 4px 6px -1px rgba(8, 145, 178, 0.2);
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+    background: transparent;
+    background-image: none;
+    padding: 0 0 10px 0;
+    margin: 30px 0 14px;
+    border-radius: 0;
+    border-bottom: 1.5px solid #cffafe;
+    display: block;
+    box-shadow: none;
 }
 
 /* H3 - 底部线条 */

@@ -1868,7 +1868,8 @@
                         k &&
                         (k.startsWith('hospital_knowledge_documents_') ||
                             k.startsWith('hospital_template_') ||
-                            k.startsWith('image_library_metadata_'))
+                            k.startsWith('image_library_metadata_') ||
+                            k.startsWith('ai_topic_plans_'))
                     ) {
                         keysToExport[k] = localStorage.getItem(k);
                     }

@@ -24,6 +24,9 @@ class HospitalKnowledgeBase {
         return {
             hospitalInfo: {
                 name: '',
+                industryType: '',
+                coreBusiness: '',
+                targetAudience: '',
                 slogan: '',
                 address: '',
                 phone: '',

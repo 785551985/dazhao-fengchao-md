@@ -789,6 +789,26 @@
                 opacity: 1;
             }
         }
+        .ai-fill-btn {
+            margin-left: auto;
+            border: 1px solid #18181b;
+            background: #ffffff;
+            color: #18181b;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 4px 11px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .ai-fill-btn:hover {
+            background: #18181b;
+            color: #ffffff;
+        }
+        .ai-fill-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 
@@ -824,61 +844,85 @@
         <!-- Template Configuration Tab -->
         <div id="template-tab" class="tab-content active">
             <div class="section-card">
-                <div class="section-title">
-                    基本信息
-                    <small style="color: var(--text-secondary); font-weight: normal">用于生成模板的基础信息</small>
-                </div>
-
-                <!-- Enterprise Mode Tip -->
-                <div style="
-                            background: #fafaf9;
-                            border: 1px solid rgba(24, 24, 27, 0.08);
-                            color: #52525b;
-                            padding: 11px 14px;
-                            border-radius: 9px;
-                            margin-bottom: 22px;
-                            font-size: 12.5px;
-                            line-height: 1.55;
-                        ">
-                    <strong style="color: #18181b;">提示：</strong> 使用
-                    <strong style="color: #18181b;">企业通用模式</strong> 时，系统会自动将以下信息映射为对应企业字段（如医院名称 → 企业名称，门诊时间 → 营业时间）。
+                <div class="section-title" style="display: flex; align-items: center; gap: 10px;">
+                    <span>核心业务画像</span>
+                    <small style="color: var(--text-secondary); font-weight: normal">决定 AI 选题与创作方向</small>
+                    <button type="button" id="aiFillProfileBtn" class="ai-fill-btn" onclick="aiSuggestOrgProfile()" title="根据机构名称与知识库自动生成参考信息">
+                        AI 帮我填写
+                    </button>
                 </div>
 
                 <div class="grid">
                     <div>
                         <div class="form-group">
-                            <label for="hospitalName">名称 (企业/品牌)</label>
-                            <input type="text" id="hospitalName" placeholder="例如：大招科技 / 示例品牌" />
+                            <label for="hospitalName">名称 (企业/品牌) <span style="color:#ef4444;">*</span></label>
+                            <input type="text" id="hospitalName" required placeholder="输入机构或品牌名称" />
                         </div>
                         <div class="form-group">
+                            <label for="coreBusiness">核心业务 / 主营项目 <span style="color:#ef4444;">*</span></label>
+                            <input type="text" id="coreBusiness" required placeholder="输入主营项目，用顿号分隔" />
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label for="industryType">所属行业 / 机构类型 <span style="color:#ef4444;">*</span></label>
+                            <input type="text" id="industryType" list="industryTypePresets" required placeholder="选择或输入行业" />
+                            <datalist id="industryTypePresets">
+                                <option value="口腔门诊"></option>
+                                <option value="医美皮肤"></option>
+                                <option value="妇产专科"></option>
+                                <option value="眼科专科"></option>
+                                <option value="综合医院"></option>
+                                <option value="中医理疗"></option>
+                                <option value="企业/SaaS科技"></option>
+                                <option value="教育培训"></option>
+                                <option value="消费零售品牌"></option>
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="targetAudience">目标客群与核心优势 <small style="color:#94a3b8;font-weight:normal;">(选填)</small></label>
+                            <input type="text" id="targetAudience" placeholder="输入客群与差异化优势" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-title">
+                    基础名片与联系方式
+                    <small style="color: var(--text-secondary); font-weight: normal">选填 · 用于模板名片展示</small>
+                </div>
+                <div class="grid">
+                    <div>
+                        <div class="form-group">
                             <label for="hospitalSlogan">宣传口号 (Slogan)</label>
-                            <input type="text" id="hospitalSlogan" placeholder="例如：专业医疗，关爱健康 / 科技改变生活" />
+                            <input type="text" id="hospitalSlogan" placeholder="输入品牌口号" />
                         </div>
                         <div class="form-group">
                             <label for="hospitalAddress">地址</label>
-                            <input type="text" id="hospitalAddress" placeholder="具体运营地址" />
+                            <input type="text" id="hospitalAddress" placeholder="输入运营地址" />
                         </div>
                         <div class="form-group">
                             <label for="hospitalPhone">联系电话</label>
-                            <input type="text" id="hospitalPhone" placeholder="咨询/预约/客服电话" />
+                            <input type="text" id="hospitalPhone" placeholder="输入咨询/预约电话" />
+                        </div>
+                        <div class="form-group">
+                            <label for="transportation">交通/位置指南</label>
+                            <input type="text" id="transportation" placeholder="公交/地铁/停车指引" />
                         </div>
                     </div>
                     <div>
                         <div class="form-group">
                             <label for="hospitalWebsite">官方网站</label>
-                            <input type="text" id="hospitalWebsite" placeholder="https://..." />
+                            <input type="text" id="hospitalWebsite" placeholder="https://" />
                         </div>
                         <div class="form-group">
                             <label for="workingHours">工作/营业时间</label>
-                            <input type="text" id="workingHours" placeholder="例如：门诊 8:00-17:00 / 周一至周五 9:00-18:00" />
+                            <input type="text" id="workingHours" placeholder="如 8:00-17:30" />
                         </div>
                         <div class="form-group">
                             <label for="emergencyHours">拓展/其他时间</label>
-                            <input type="text" id="emergencyHours" placeholder="例如：周末双休 / 24小时服务" />
-                        </div>
-                        <div class="form-group">
-                            <label for="transportation">交通/位置指南</label>
-                            <input type="text" id="transportation" placeholder="公交/地铁路线/停车指引" />
+                            <input type="text" id="emergencyHours" placeholder="如 周末正常接诊" />
                         </div>
                     </div>
                 </div>
@@ -1570,6 +1614,9 @@
             if (window.hospitalTemplate) {
                 const fields = [
                     'hospitalName',
+                    'industryType',
+                    'coreBusiness',
+                    'targetAudience',
                     'hospitalSlogan',
                     'hospitalAddress',
                     'hospitalPhone',
@@ -1587,9 +1634,130 @@
             }
         }
 
+        async function aiSuggestOrgProfile() {
+            const nameVal = (document.getElementById('hospitalName')?.value || '').trim();
+            const industryVal = (document.getElementById('industryType')?.value || '').trim();
+            const coreBizVal = (document.getElementById('coreBusiness')?.value || '').trim();
+            const audienceVal = (document.getElementById('targetAudience')?.value || '').trim();
+            const sloganVal = (document.getElementById('hospitalSlogan')?.value || '').trim();
+
+            if (!nameVal) {
+                showNotification('请先填写「名称 (企业/品牌)」', 'error');
+                document.getElementById('hospitalName')?.focus();
+                return;
+            }
+
+            if (industryVal && coreBizVal && audienceVal && sloganVal) {
+                showNotification('核心画像字段均已填写，如需重新生成可先清空对应输入框', 'info');
+                return;
+            }
+
+            const callAi = (window.parent && typeof window.parent.callAiTextProvider === 'function')
+                ? window.parent.callAiTextProvider
+                : (typeof window.callAiTextProvider === 'function' ? window.callAiTextProvider : null);
+            if (!callAi) {
+                showNotification('AI 调用通道未就绪，请在主界面设置中检查 AI 配置', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('aiFillProfileBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '补全中...';
+            }
+
+            try {
+                const docHints = Array.isArray(knowledgeDocuments) && knowledgeDocuments.length > 0
+                    ? knowledgeDocuments.slice(0, 6).map((d) => `《${d.title}》：${String(d.content || '').slice(0, 120)}`).join('\n')
+                    : '暂无额外知识库文档';
+
+                const existingLines = [
+                    `机构名称：${nameVal}`,
+                    industryVal ? `已填行业：${industryVal}` : '',
+                    coreBizVal ? `已填核心业务：${coreBizVal}` : '',
+                    audienceVal ? `已填客群与优势：${audienceVal}` : '',
+                    sloganVal ? `已填口号：${sloganVal}` : ''
+                ].filter(Boolean).join('\n');
+
+                const prompt = `请根据以下机构已有信息与知识库片段，为该机构补全尚未填写的业务画像字段（不要编造具体地址和电话，风格要简洁务实）。
+
+${existingLines}
+已有知识库参考：
+${docHints}
+
+只输出一个合法 JSON 对象（不要任何 Markdown 解释），请严格贴合已填信息来补全其余字段：
+{
+  "industryType": "最匹配的行业/机构类型（如：综合医院、妇产专科、口腔门诊、医美皮肤、企业服务等，8字以内）",
+  "coreBusiness": "3-5个核心业务或主营项目，用顿号分隔（如：妇科诊疗、微创手术、产后康复、健康体检）",
+  "targetAudience": "目标客群与核心优势，25字以内（如：本地女性及家庭客群，专业医师团队，隐私保护与贴心服务）",
+  "hospitalSlogan": "一句温和可信的品牌口号，16字以内"
+}`;
+
+                const raw = await callAi(prompt, null);
+                const cleaned = String(raw || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json/gi, '').replace(/```/g, '').trim();
+                const start = cleaned.indexOf('{');
+                const end = cleaned.lastIndexOf('}');
+                if (start === -1 || end <= start) throw new Error('AI 返回格式异常');
+                const parsed = JSON.parse(cleaned.slice(start, end + 1));
+
+                let filledCount = 0;
+                if (parsed.industryType && !industryVal) {
+                    document.getElementById('industryType').value = parsed.industryType;
+                    filledCount++;
+                }
+                if (parsed.coreBusiness && !coreBizVal) {
+                    document.getElementById('coreBusiness').value = parsed.coreBusiness;
+                    filledCount++;
+                }
+                if (parsed.targetAudience && !audienceVal) {
+                    document.getElementById('targetAudience').value = parsed.targetAudience;
+                    filledCount++;
+                }
+                if (parsed.hospitalSlogan && !sloganVal) {
+                    document.getElementById('hospitalSlogan').value = parsed.hospitalSlogan;
+                    filledCount++;
+                }
+                showNotification(
+                    filledCount > 0 ? `已保留你已填内容，并自动补全 ${filledCount} 项参考信息` : '已保留当前全部已填内容',
+                    'success'
+                );
+            } catch (err) {
+                console.error('AI 生成机构画像失败:', err);
+                showNotification('AI 生成失败: ' + err.message, 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'AI 帮我填写';
+                }
+            }
+        }
+
         function saveTemplateConfig() {
+            const nameVal = (document.getElementById('hospitalName')?.value || '').trim();
+            const industryVal = (document.getElementById('industryType')?.value || '').trim();
+            const coreBizVal = (document.getElementById('coreBusiness')?.value || '').trim();
+
+            if (!nameVal) {
+                showNotification('请填写「名称 (企业/品牌)」', 'error');
+                document.getElementById('hospitalName')?.focus();
+                return;
+            }
+            if (!industryVal) {
+                showNotification('请填写「所属行业 / 机构类型」', 'error');
+                document.getElementById('industryType')?.focus();
+                return;
+            }
+            if (!coreBizVal) {
+                showNotification('请填写「核心业务 / 主营项目」，否则 AI 无法生成精准选题', 'error');
+                document.getElementById('coreBusiness')?.focus();
+                return;
+            }
+
             const config = {
-                hospitalName: document.getElementById('hospitalName').value,
+                hospitalName: nameVal,
+                industryType: industryVal,
+                coreBusiness: coreBizVal,
+                targetAudience: (document.getElementById('targetAudience')?.value || '').trim(),
                 hospitalSlogan: document.getElementById('hospitalSlogan').value,
                 hospitalAddress: document.getElementById('hospitalAddress').value,
                 hospitalPhone: document.getElementById('hospitalPhone').value,
@@ -1602,12 +1770,20 @@
                 enabled: true
             };
 
-            window.hospitalTemplate = { ...window.hospitalTemplate, ...config };
-            localStorage.setItem('hospital_template', JSON.stringify(window.hospitalTemplate));
+            const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
+            const profileKey = `hospital_template_${activeId}`;
+            window.hospitalTemplate = { ...config };
+            localStorage.setItem(profileKey, JSON.stringify(window.hospitalTemplate));
+            if (activeId === 'default') {
+                localStorage.setItem('hospital_template', JSON.stringify(window.hospitalTemplate));
+            }
 
             // Sync to KnowledgeBase if available
             if (window.hospitalKnowledgeBase) {
-                window.hospitalKnowledgeBase.updateKnowledgeBase('hospitalInfo', config);
+                window.hospitalKnowledgeBase.updateKnowledgeBase('hospitalInfo', {
+                    ...config,
+                    name: nameVal
+                });
             }
 
             showNotification('配置已保存', 'success');
@@ -1645,22 +1821,27 @@
             }
 
             const statusEl = document.getElementById('uploadStatus');
-            statusEl.textContent = '压缩中...';
+            const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
 
             try {
-                // 1. Client-side Compression
-                // We compress regardless of destination to save bandwidth/storage and speed up upload
-                const compressedFile = await new Promise((resolve, reject) => {
-                    compressImage(file, (blob) => {
-                        if (blob) {
-                            const newFile = new File([blob], file.name, { type: blob.type });
-                            resolve(newFile);
-                        } else {
-                            // Fallback to original if compression fails
-                            resolve(file);
-                        }
+                // 1. Client-side Compression (GIF 跳过 Canvas 压缩，保留动态帧)
+                let compressedFile = file;
+                if (isGif) {
+                    statusEl.textContent = '准备上传 GIF 动图...';
+                } else {
+                    statusEl.textContent = '压缩中...';
+                    compressedFile = await new Promise((resolve) => {
+                        compressImage(file, (blob) => {
+                            if (blob) {
+                                const newFile = new File([blob], file.name, { type: blob.type });
+                                resolve(newFile);
+                            } else {
+                                // Fallback to original if compression fails
+                                resolve(file);
+                            }
+                        });
                     });
-                });
+                }
 
                 statusEl.textContent = '准备上传...';
 
@@ -2292,11 +2473,21 @@
         }
 
         function syncProfileDataToUI() {
+            // 先按新切换的机构加载其专属模板，防止上一个机构的模板字段串台
+            if (typeof window.loadHospitalTemplate === 'function') {
+                window.loadHospitalTemplate();
+            }
             if (window.hospitalKnowledgeBase) {
                 const info = window.hospitalKnowledgeBase.getHospitalInfo();
                 if (info) {
                     const nameInput = document.getElementById('hospitalName');
                     if (nameInput) nameInput.value = info.name || '';
+                    const industryInput = document.getElementById('industryType');
+                    if (industryInput) industryInput.value = info.industryType || '';
+                    const coreBizInput = document.getElementById('coreBusiness');
+                    if (coreBizInput) coreBizInput.value = info.coreBusiness || '';
+                    const audienceInput = document.getElementById('targetAudience');
+                    if (audienceInput) audienceInput.value = info.targetAudience || '';
                     const sloganInput = document.getElementById('hospitalSlogan');
                     if (sloganInput) sloganInput.value = info.slogan || '';
                     const addrInput = document.getElementById('hospitalAddress');
@@ -2324,7 +2515,10 @@
 
         // Init
         document.addEventListener('DOMContentLoaded', () => {
-            if (localStorage.getItem('hospital_template')) {
+            if (typeof window.loadHospitalTemplate === 'function') {
+                window.loadHospitalTemplate();
+                loadTemplateConfig();
+            } else if (localStorage.getItem('hospital_template')) {
                 try {
                     window.hospitalTemplate = JSON.parse(localStorage.getItem('hospital_template'));
                     loadTemplateConfig();

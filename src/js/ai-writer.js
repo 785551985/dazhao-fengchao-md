@@ -55,13 +55,30 @@ const defaultPromptTemplate = `你是一位精通{{topic}}的专业创作助手�
 ## 🎨 视觉排版与章节结构规范 (必须严格遵守)
 为了触发编辑器的杂志级高定排版效果，**必须严格按以下 Markdown 结构输出**：
 1. **唯一主标题**：第一行输出 1 个有洞察力、不标题党的 \`# 主标题\`。
-2. **短导语引入**：标题下先写 2–3 句痛点/场景引入（总计不超过 120 字，拆成 2 个短段），快速抓住读者注意力。
+2. **反常识/冲突短导语引入**：标题下前 2–3 句（不超过 120 字，拆成 2 个短段）必须直接从**大众日常反常识误区**或**真实两难纠结场景**切入，直击共鸣；**严禁**使用“随着生活节奏加快…”、“很多人觉得…”、“在日常生活中…”等平淡教科书开头。
 3. **强制 3–4 个二级章节小标题（必选）**：全文**必须划分为 3–4 个清晰章节**，每个章节用标准 \`## 章节小标题\` 开头（8–16 字，有观点、有温度、不空洞，例如 \`## 为什么越吃药，鼻炎反而年年准时报道？\`），**严禁全文不写 \`##\` 小标题直接平铺长段**！
 4. **段落呼吸感与重点加粗**：手机端友好，单段不超过 80–130 字（2–4 行即换行）；每章提炼 1–2 句核心观点或关键结论使用 \`**加粗**\`（避免整段加粗）。
 5. **结构化清单**：并列要点用 \`- **关键词**：精炼说明\`，步骤流程用 \`1. **步骤名**：精炼说明\`；严禁在列表项里手写 \`◆\`、\`01\`、\`①\` 等重复符号。
-6. **核心金句引用块（必选）**：全文至少安排 **1–2 处** \`> 金句或医生温和提醒\` 块引用（例如放在核心原理总结或文末暖心寄语处），拉开视觉层次。
-7. **文末机构落款规范**：如背景资料包含机构名称、地址或电话，正文结束后先加一条 \`---\` 分割线，再用简洁的 \`> **机构名**\` 引用块自然呈现地址与咨询方式，不要生硬混在正文最后一段。
-8. **篇幅控制**：目标字数控制在 **{{length}}**，节奏紧凑不注水。
+6. **核心金句引用块**：全文在**正文核心原理或关键提醒处**安排 1 处 \`> 金句或医生温和提醒\` 块引用即可，**不要连续堆叠两个引用块**。
+7. **高阶视觉卡片与表格（按场景自然选用，拒绝硬凑）**：为避免科普/干货文章只有“段落+列表”过于单调，可根据内容自然选用以下 1–2 种组件（若整篇为纯情感故事或随笔文则无需强行套用；贴图号勿用）：
+   - **误区 vs 真相双栏对比卡**（遇到常见错误认知对比时极力推荐）：
+     :::compare
+     误区：一句话描述常见错误认知
+     真相：一句话给出科学结论
+     :::
+   - **关键提醒/专家寄语卡**（替代千篇一律的普通段落提醒）：
+     :::tip 医生提醒
+     写 1–2 句核心叮嘱或就医指征
+     :::
+   - **核心数据大字卡**（仅当材料中有真实明确数字/时间窗时使用，绝不编造数字）：
+     :::stat
+     数字：如 35–50天
+     标题：简短核心结论
+     说明：1句补充解释
+     :::
+   - **对照自查表格**：涉及症状分级、方案对比时，优先用简洁的 Markdown 表格（2–3 列，3–4 行）替代冗长文字。
+8. **文末严禁重复输出地址/电话落款**：如果背景资料中已包含 \`[落款格式规范]\`（底部模板），正文写到暖心收尾即可自然结束，**严禁在文末再额外生成 \`---\` 分割线或 \`> **机构名** 地址：... 电话：...\` 引用块**，避免与底部模板重复且出现两个相同样式的引用块；仅当未配置底部模板且正文需要引导就诊时，才可用一句极简平实的话顺带提及机构名。
+9. **篇幅控制与错别字自检**：目标字数控制在 **{{length}}**，节奏紧凑不注水；文章收尾时自然留 1 句**具体、可站队或对号入座的评论区互动提问**（例如“遇到这种情况，你会先观察还是马上去查？”），激发读者转发或留言讨论（不制造恶意对立）。注意严格检查常见词拼写（如“大姨妈”勿误写为“大姨房”）。
 
 ## 📝 你的任务
 1. **精选标题**：输出 1 个 \`# 主标题\`（Markdown H1）。
@@ -100,13 +117,24 @@ const defaultEnterprisePromptTemplate = `你是一位精通{{topic}}领域的资
 ## 🎨 视觉排版与章节结构规范 (必须严格遵守)
 为了触发编辑器的商业杂志级高定排版效果，**必须严格按以下 Markdown 结构输出**：
 1. **唯一主标题**：第一行输出 1 个克制高级、有洞察力的 \`# 主标题\`。
-2. **短导语引入**：标题下先写 2–3 句行业痛点或核心数据切入（不超过 120 字，拆成 2 个短段）。
+2. **冲突/痛点短导语引入**：标题下先写 2–3 句行业常见误区反转或真实决策痛点（不超过 120 字，拆成 2 个短段），快速抓住注意力，**严禁**使用平淡套话开头。
 3. **强制 3–4 个二级章节小标题（必选）**：全文**必须划分为 3–4 个清晰章节**，每章用标准 \`## 章节小标题\` 开头（8–16 字，观点鲜明），**严禁全文无 \`##\` 小标题直接平铺**！
 4. **段落呼吸感与重点加粗**：单段不超过 80–130 字；核心论点、关键数据或可执行结论使用 \`**加粗**\`。
 5. **结构化清单**：步骤流程用 \`1. **步骤名**：说明\`，并列要点用 \`- **关键词**：说明\`；严禁在列表项内手写 \`◆\`、\`01\` 等多余符号。
-6. **核心洞察引用块（必选）**：全文至少安排 **1–2 处** \`> 核心观点或总结金句\` 块引用，形成视觉停顿与层次感。
-7. **文末品牌落款**：如资料包含品牌地址或联系方式，正文结束后加 \`---\` 分割线再用 \`> \` 引用块自然呈现。
-8. **篇幅控制**：目标字数控制在 **{{length}}**，言之有物不凑字数。
+6. **核心洞察引用块**：在**正文中段核心观点处**安排 1 处 \`> 核心观点或总结金句\` 块引用即可，**不要在文末连续堆叠两个引用块**。
+7. **高阶视觉卡片与表格（按场景自然选用，拒绝硬凑）**：结合商业内容自然选用 1–2 种以下组件（若为纯观点随笔则无需硬凑；贴图号勿用）：
+   - **传统做法 vs 优化方案对比卡**：
+     :::compare
+     误区：一句话概括常见错误做法
+     真相：一句话给出高阶解决方案
+     :::
+   - **核心结论/专家提示卡**：
+     :::tip 核心建议
+     写 1–2 句关键实操建议
+     :::
+   - **Markdown 对比表格**：涉及方案/参数/成本对比时，优先用简洁 Markdown 表格呈现。
+8. **文末严禁重复输出地址/联系方式落款**：如果背景资料已包含 \`[落款格式规范]\`（底部模板），正文自然收尾即可，**严禁在文末再额外生成 \`---\` 或 \`> 品牌名/地址/电话\` 引用块**，避免与底部模板信息及样式重复。
+9. **文末互动与篇幅控制**：目标字数控制在 **{{length}}**，言之有物不凑字数；收尾处自然抛 1 句具体可参与的行业/实操讨论问题，引导评论区交流。
 
 ## ⚠️ 禁止事项 (Crucial Rules)
 - **拒绝幻觉**：如果资料中没提具体地址、案例数字或物理空间，绝不编造虚构细节。
@@ -135,25 +163,25 @@ const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深�
 - **拒绝虚假情节**: 如果你提供的素材里没有提及“实地探店”、“接受采访”、“走进公司”，**绝对禁止**脑补这些场景。
 
 ## � 视觉排版 (Visual Aesthetics Guide)
-- 多级标题配合 Emoji，提升视觉错落感。
-- **强制有序列表**: 凡是流程、攻略、Step，使用 **1. 2. 3. 格式**。
-- **强制无序列表**: 凡是并列要点，使用 **- 格式**。
-- 关键点使用 \`行内代码\` 营造胶囊效果。
-- 文本短小精炼，多用换行，符合手机阅读习惯。
-- **末尾引用**: 在文末使用 ">" 块引用进行精辟总结。
+- 标题与小节短标题保持干净利落，**不堆砌 Emoji**。
+- **强制短句清单**：每节正文优先使用 **2~3 条精炼短句或对比要点（- 或 1. 2. 3. 列表）**，单条不超过 20 字，方便手机 3:4 图卡一眼扫完。
+- 关键数字或结论可用 \`行内代码\` 突出重点。
+- **末尾收尾**：最后单独用 1 句温和自然的评论区互动提问收尾（不要把大段总结硬塞进最后一节）。
 
 ## ⚠️ 禁令 (Strict Rules)
+- **禁止说教腔与长段落**：严禁写“很多姑娘…简直是雪上加霜”“对自己一点好处都没有”这类长辈说教小作文；必须像闺蜜或专业朋友掏心窝子划重点。
+- **禁止生硬植入机构硬广**：仅当选题与【背景资料】中的机构业务高度匹配时，才允许在最后互动区顺带提及；若机构属性与当前话题不匹配（例如中医馆与西医急症/人流手术），**绝对禁止强行硬插机构名称**。
 - **禁止脑补探店**: 严禁在标题或正文中虚构“走进...”、“我去了...”、“体验了...”等情节，除非素材中明确包含这些信息。
 - **禁止逻辑标签**: 严禁输出“哲学”、“心理学”、“4D”等任何内部逻辑指令名称。
-- **字数上限**: 正文严格控制在 300-500 字内。
+- **字数上限**: 正文严格控制在 240-380 字内（短平快、留白感强）。
 - **日期校准**: 当前必须是2026年。
 
 ## 🖼️ 配图建议
-请在正文适当位置插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
+请根据需要插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
 
 ## 📝 你的任务
-1. **封面标题**: 创作唯一一个爆款标题（Markdown H1格式，内含2-3个emoji）。
-2. **撰写正文**: 紧接标题输出完整的笔记内容。
+1. **封面标题**: 创作唯一一个 10~16 字的强共鸣主标题（Markdown H1格式，不加 Emoji）。
+2. **撰写正文**: 紧接标题输出 4 个短小精悍的 \`##\` 卡片分节 + 文末 1 句互动提问 + 5 个 #话题标签。
 `;
 
 const defaultXiaohongshuEnterprisePromptTemplate = `你是一位研究{{topic}}方向的行业观察者/资深顾问。{{roleIdentity}}深度解构关于【{{topic}}】的相关方案与核心洞察。
@@ -235,6 +263,10 @@ function openAiWriter() {
         // 确保进度条在重新打开时是显示的（如果它正在运行）
         const progressContainer = document.getElementById('ai-progress-container');
         if (progressContainer) progressContainer.style.display = 'block';
+    }
+
+    if (typeof window.refreshTopicPlannerUI === 'function') {
+        window.refreshTopicPlannerUI();
     }
 }
 
@@ -708,12 +740,17 @@ function getHospitalContext(topic = '', mode = 'medical') {
     }
 
     // 2. 构造 AI 基础背景信息
+    const activeId = localStorage.getItem('active_hospital_profile_id') || 'default';
     const t = window.hospitalTemplate || {};
     const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
+    const activeProfileName = window.hospitalKnowledgeBase?.profiles?.[activeId]?.name || '';
 
-    const name = t.hospitalName || kb.name;
-    const phone = t.hospitalPhone || kb.phone;
-    const addr = t.hospitalAddress || kb.address;
+    const name = kb.name || t.hospitalName || (activeProfileName !== '默认主体' ? activeProfileName : '');
+    const industryType = kb.industryType || t.industryType;
+    const coreBusiness = kb.coreBusiness || t.coreBusiness;
+    const targetAudience = kb.targetAudience || t.targetAudience;
+    const phone = kb.phone || t.hospitalPhone;
+    const addr = kb.address || t.hospitalAddress;
 
     const isEnterprise = mode === 'enterprise';
     const labelEntity = isEnterprise ? '企业/品牌名' : '医院名';
@@ -721,6 +758,14 @@ function getHospitalContext(topic = '', mode = 'medical') {
 
     if (name) {
         context += `[基础资料] ${labelEntity}: ${name} | 电话: ${phone} | 地址: ${addr}\n`;
+    }
+    if (industryType || coreBusiness || targetAudience) {
+        const bizLines = [
+            industryType ? `行业类型: ${industryType}` : '',
+            coreBusiness ? `核心业务/主营项目: ${coreBusiness}` : '',
+            targetAudience ? `目标客群与核心优势: ${targetAudience}` : ''
+        ].filter(Boolean);
+        context += `[核心业务画像] ${bizLines.join(' | ')}\n`;
     }
 
     // 3. 动态检索知识库（简介、服务、产品等）
@@ -736,7 +781,7 @@ function getHospitalContext(topic = '', mode = 'medical') {
         context += `\n[头部格式规范] \n"""\n${t.headerContent}\n"""\n`;
     }
     if (t.footerContent) {
-        context += `\n[落款格式规范] \n"""\n${t.footerContent}\n"""\n`;
+        context += `\n[落款格式规范] (系统已配置专属底部模板，正文末尾切勿再重复输出机构地址、电话引用块)\n"""\n${t.footerContent}\n"""\n`;
     }
 
     // 5. 时间背景
@@ -883,11 +928,13 @@ function generatePrompt(isRefinement = false) {
 
         xiaohongshu: `
 1. **核心体裁**: ${activeAngleGuide}
-2. **彻底去 AI 科普腔（铁律）**: **严禁出现**“作为深耕xx领域的博主”“常态化考验”“构筑健康屏障”“底层逻辑”“科学认知”“精准应对”“总而言之”等生硬 AI 官话和教科书说教！必须像真人在手机上打字聊天一样说大白话、给具体生活细节。
-3. **排版与拆卡结构（必须严格遵守）**:
-   - 1 个 12~16 字（严禁超过 20 字）强痛点/高共鸣主标题（\`# 标题\`，不堆砌 Emoji）；
-   - 4 个精炼分节，**每节必须「短标题单独成行 + 换行写正文」**：先写 \`## 6~12字口语化短标题\`（**绝对禁止把整段正文写进 \`##\` 同一行！**），然后换行写 55~95 字完整通顺的大白话正文（可拆成 2 个短段或要点），确保拆出的 5 张 3:4 贴图卡片标题利落、正文饱满不留白；
-   - **Emoji 极简克制法则**：全文最多使用 **3~4 个**温和自然的功能性图标（仅点缀在小节开头或文末提问处，如 🌿、💡、✅、💬），**严禁连续堆砌多个 Emoji**（禁止 🔥💡👉 组合），**严禁夸张卡通表情**（😜🤯🎉🚀💥），正文句子中间不插 Emoji；文末加 1 句自然评论区提问和 5 个精准 #话题标签。`,
+2. **彻底去 AI 说教腔（铁律）**: **严禁出现**“很多姑娘…”“简直是雪上加霜”“对自己一点好处都没有”“保护好自己的身体永远是第一位的”等居高临下的说教长句和 AI 官话！要用**朋友/专业过来人划重点**的口吻，给具体数字、时间窗、可执行的避坑动作。
+3. **平台敏感词温和规避（防限流）**: 在标题、正文和 #话题标签 中，**严禁直白出现容易触发审核限流的敏感生理或医疗违禁词**（如“阴道”“阴部”“流产”“人流”等，应温和替换为“私处”“内部”“菌群微生态”“意外情况”“科学应对”等合规表达）。
+4. **禁止违和硬广与空洞口号**: 只有在当前机构业务与本话题真正契合时才可自然提及；且第 4 节**严禁只写“某医院专家提醒/出现不适尽早就医”这类空洞口号**，必须至少包含 1 条具体可自查的身体信号或可执行动作。
+5. **贴图卡结构与字数（核心规范）**:
+   - 1 个 10~16 字强痛点/高共鸣主标题（\`# 标题\`，不加 Emoji）；
+   - 4 个精炼分节，**每节必须「\`## 6~10字短标题\` 单独成行 + 换行写 2~3 条极简短句/清单」**（总字数严格控制在 **35~60 字**，每条不超过 20 字，用 \`- \` 列表或短句换行，**禁止写一整坨 80~100 字长段落**，留白透气才像贴图号）；
+   - 小节标题不要加任何 Emoji；文末用 1 句自然评论区提问收尾（加在 #话题标签 前，不要写成大段说教总结），附 5 个精准合规的 #话题标签。`,
 
         xiaolvshu: `
 1. **角色设定**: ${mode === 'medical' ? '克制、可信赖的医生/健康顾问随手笔记' : '专业务实的行业顾问干货笔记'}（适配微信小绿书熟人/公众号生态）。
@@ -1048,6 +1095,35 @@ function extractSuggestedModel(errorMessage, currentModel = 'deepseek-chat') {
 
     return null;
 }
+
+// 通用 AI 文本调用通道（供选题日历等模块复用全局 AI 配置）
+window.callAiTextProvider = async function (prompt, signal = null) {
+    const savedAiSettings = localStorage.getItem('ai_writer_settings');
+    const aiSettings = savedAiSettings ? JSON.parse(savedAiSettings) : {};
+
+    const provider = aiSettings.provider || 'deepseek';
+    const apiKey = aiSettings.apiKey || '';
+    const baseUrl = aiSettings.baseUrl || '';
+    const configuredModel = aiSettings.model || '';
+
+    if (provider !== 'local' && !apiKey.trim()) {
+        throw new Error('请先在“设置”中配置 AI API 密钥');
+    }
+    if (provider === 'custom' && !baseUrl.trim()) {
+        throw new Error('请先在“设置”中配置自定义 API 接口地址');
+    }
+
+    switch (provider) {
+        case 'deepseek': return await callDeepSeek(prompt, apiKey, signal);
+        case 'custom': return await callCustomOpenAI(prompt, apiKey, baseUrl, configuredModel, signal, null);
+        case 'openai': return await callOpenAI(prompt, apiKey, signal);
+        case 'claude': return await callClaude(prompt, apiKey, signal);
+        case 'tongyi': return await callTongyi(prompt, apiKey, signal, configuredModel);
+        case 'zhipu': return await callZhipu(prompt, apiKey, signal, configuredModel);
+        case 'local': return await callOllama(prompt, signal);
+        default: throw new Error(`不支持的服务商: ${provider}`);
+    }
+};
 
 // 调用DeepSeek API
 async function callDeepSeek(prompt, apiKey, signal, overrideModel = null) {
@@ -1825,6 +1901,8 @@ async function generateAiContentCore(loadingMessage = '🚀 正在启动思维�
             .replace(/^(?:#{1,6}\s+)?(?:4D思维|4D选题|逻辑维度|哲学维度|心理学维度|传播学维度|社会学维度|战略核心|文章骨架)[:：\s]*/gim, '')
             // 规范化中文标点紧贴 **加粗** 的写法（避免 CommonMark 解析漏掉 **）
             .replace(/\*\*([^*\n]+?)([。！？；：，、】）》」』”’])\*\*(?=[\u4e00-\u9fa5A-Za-z0-9])/g, '**$1**$2')
+            // 清洗 AI 偶尔多打的冗余列表符号（如 "- - 内容"），防止被解析为两层嵌套圆点 "• ◦"
+            .replace(/^([ \t]*)[-*•]\s+(?:[-*•]\s+)+/gm, '$1- ')
             .replace(/\n{3,}/g, '\n\n'); // 顺便清理可能产生的多余换行
 
         let finalArticle = cleanedContent;
@@ -1837,6 +1915,12 @@ async function generateAiContentCore(loadingMessage = '🚀 正在启动思维�
 
         // 保存原始 Markdown 供后续“应用”
         window._currentGeneratedRawContent = finalArticle;
+
+        // 若本次创作源自选题日历，自动标记该选题为“已创作”
+        if (window._activePlannedTopicId && typeof window.markPlannedTopicDone === 'function') {
+            window.markPlannedTopicDone(window._activePlannedTopicId);
+            window._activePlannedTopicId = null;
+        }
 
         return finalArticle;
     } catch (error) {
@@ -2030,6 +2114,15 @@ function updateProgress(percent, message) {
 // 生成文章主函数 (点击"开始灵感创作")
 async function generateArticle() {
     console.log('👆 点击了生成文章按钮 (Hive 2.0 Single Column)');
+    const topicVal = (document.getElementById('ai-topic')?.value || '').trim();
+    if (!topicVal) {
+        if (typeof showNotification === 'function') {
+            showNotification('请先输入核心选题，或点击「抽一题 / 选题池」选择话题', 'error');
+        }
+        document.getElementById('ai-topic')?.focus();
+        return;
+    }
+
     const modalContainer = document.querySelector('#modal-ai-writer .modal__container');
 
     try {
@@ -2038,6 +2131,12 @@ async function generateArticle() {
 
         // 核心生成逻辑
         const content = await generateAiContentCore();
+
+        if (!content) {
+            const container = document.getElementById('ai-progress-container');
+            if (container) container.style.display = 'none';
+            return;
+        }
 
         if (content) {
             updateProgress(100, '创作完成，正在应用...');
