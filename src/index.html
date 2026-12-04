@@ -162,12 +162,13 @@
                             <span class="cf-badge-sub" id="cf-draft-status">通用展示主稿 · 不影响公众号原稿</span>
                         </div>
                         <div class="cf-topbar-actions">
-                            <select id="cf-adapt-angle" class="cf-angle-select" title="选择贴图号爆款体裁">
-                                <option value="avoid" selected>避坑清单（高收藏）</option>
-                                <option value="empathy">情绪共鸣（高转发）</option>
-                                <option value="checklist">自测对照（高互动）</option>
-                                <option value="story">诊室见闻（高信任）</option>
-                                <option value="guide">实用攻略（高搜索）</option>
+                            <select id="cf-adapt-angle" class="cf-angle-select" title="选择贴图号内容体裁">
+                                <option value="auto" selected>智能匹配（随内容展开）</option>
+                                <option value="empathy">深度共情（情绪切片）</option>
+                                <option value="story">一线见闻（真实观察）</option>
+                                <option value="avoid">误区辨析（认知纠偏）</option>
+                                <option value="checklist">自测对照（细节参考）</option>
+                                <option value="guide">实用攻略（一图看懂）</option>
                             </select>
                             <button type="button" class="cf-btn cf-btn-ghost" id="cf-sync-base-btn" style="display:none;" onclick="syncCurrentPlatformFromBase()" title="用公众号主稿重新覆盖当前平台">同步主稿</button>
                             <button type="button" class="cf-btn cf-btn-primary" onclick="adaptArticleToCurrentPlatform()">AI 适配此平台</button>
@@ -639,13 +640,14 @@
                                     </div>
 
                                     <div class="config-section" id="ai-card-angle-section" style="display: none; margin-top: 10px;">
-                                        <label class="section-label" style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: block;">贴图爆款体裁</label>
+                                        <label class="section-label" style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: block;">贴图内容体裁</label>
                                         <select id="ai-card-angle" style="width: 100%; height: 34px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0 10px; font-size: 12.5px; color: #18181b; background: #ffffff; outline: none;">
-                                            <option value="avoid" selected>避坑清单 · 反常识红黑榜（高收藏）</option>
-                                            <option value="empathy">情绪共鸣 · 扎心大实话（高转发）</option>
-                                            <option value="checklist">自测对照 · 对号入座表（高互动）</option>
-                                            <option value="story">诊室见闻 · 真实故事感（高信任）</option>
-                                            <option value="guide">实用攻略 · 挂号/步骤一图看懂</option>
+                                            <option value="auto" selected>智能匹配 · 随选题自然展开</option>
+                                            <option value="empathy">深度共情 · 情绪与心理切片</option>
+                                            <option value="story">一线见闻 · 真实故事与观察</option>
+                                            <option value="avoid">误区辨析 · 认知纠偏与对比</option>
+                                            <option value="checklist">自测对照 · 症状与细节参考</option>
+                                            <option value="guide">实用攻略 · 实操步骤一图看懂</option>
                                         </select>
                                     </div>
 
@@ -808,6 +810,7 @@
                                         </div>
                                         <div class="planner-actions-group">
                                             <select id="planner-count" class="planner-select" title="选择每次生成选题数量">
+                                                <option value="1">生成 1 条</option>
                                                 <option value="5" selected>生成 5 条</option>
                                                 <option value="10">生成 10 条</option>
                                             </select>

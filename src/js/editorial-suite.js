@@ -1686,7 +1686,7 @@ ${md}`;
 
 【高级审美设计原则（告别廉价模板感与对比度灾难）】
 1. 配色克制与高对比度：主色不超过 1 种，辅色用极低饱和度浅底（如暖白/浅灰/极淡主题色），正文一律用舒适深灰（如 #27272a 或 #334155），严禁纯黑 #000000 和刺眼荧光色；所有文字与背景色必须保持高对比度（禁止深色底配深色字或浅色字配浅底）。
-2. 标题（h2）克制规范：#dazhao h2 优先采用底部分割线、左侧细竖线或极浅底色卡片，**严禁给 #dazhao h2 使用深色实底、渐变背景（linear-gradient）、box-shadow 或 display: table 胶囊**，避免在微信内联后出现怪异色块或折行错位。
+2. 标题（h2）克制规范：#dazhao h2 字号建议控制在 16px~17px（避免过大字号在手机屏折行掉孤字），优先采用底部分割线、左侧细竖线或极浅底色卡片，**严禁给 #dazhao h2 使用深色实底、渐变背景（linear-gradient）、box-shadow 或 display: table 胶囊**，避免在微信内联后出现怪异色块或折行错位。
 3. 强辨识度细节：在重点加粗（strong，如利落细下划线或轻底光）、引用块（blockquote 轻卡片）、表格表头做出统一且有记忆点的杂志级排版层次，避免千篇一律的厚重花哨边框。
 4. 呼吸感排版：正文字号 15px，行高 1.85~1.92，字间距 0.04em~0.05em，段间距与标题上下留白充足。
 
@@ -2058,6 +2058,18 @@ ${md}`;
         const skinId = CAROUSEL_SKINS[currentCarouselSkin] ? currentCarouselSkin : 'apple-memo';
         return { skinId, skin: CAROUSEL_SKINS[skinId], customCfg: null };
     }
+
+    function getCurrentCardFeedSkinLabel() {
+        if (currentCarouselSkin === 'custom') {
+            const cfg = getCustomCardThemeConfig();
+            return cfg?.name ? `自定义(${cfg.name})` : '自定义';
+        }
+        const activePill = document.querySelector('#cf-skin-pills .cf-pill.active');
+        if (activePill) return activePill.textContent.trim();
+        const skinId = CAROUSEL_SKINS[currentCarouselSkin] ? currentCarouselSkin : 'apple-memo';
+        return CAROUSEL_SKINS[skinId]?.name || '备忘录';
+    }
+    window.getCurrentCardFeedSkinLabel = getCurrentCardFeedSkinLabel;
 
     async function ensureCustomCardBgLoaded() {
         const cfg = getCustomCardThemeConfig();
@@ -3148,7 +3160,7 @@ ${md}`;
                 ctx.stroke();
             }
         } else {
-            // 无配图：纯粹大字主题封面海报（居中留白 + 超大主标题 + 极简导读胶囊，不剧透后续每一列）
+            // 无配图：纯粹大字主题封面海报（居中留白 + 超大主标题 + 极简短线，拒绝多余营销胶囊）
             let heroFs = 82;
             let heroLines = [];
             for (const fs of [82, 74, 66, 58]) {
@@ -3160,15 +3172,11 @@ ${md}`;
             }
             const heroLh = Math.round(heroFs * 1.38);
             const titleBlockH = heroLines.length * heroLh;
-            const pillCount = (subtitleLines || []).filter(Boolean).length;
-            const subHint = pillCount > 0
-                ? `内含 ${pillCount} 个核心要点 · 建议先赞后看`
-                : '精选干货指南 · 建议先赞后看';
 
             // 整体块在可用空间中黄金居中（略偏上 44% 更符合海报视觉重心）
             const safeTop = cursorY + 24;
             const safeBottom = H - 154;
-            const totalHeroH = titleBlockH + 46 + 56;
+            const totalHeroH = titleBlockH + 28;
             let heroY = safeTop + Math.max(20, Math.round((safeBottom - safeTop - totalHeroH) * 0.44));
 
             // 大号装饰引号（极低透明度增加杂志氛围感）
@@ -3206,30 +3214,6 @@ ${md}`;
                 drawRoundedRect(ctx, 90, heroY + 14, skinId === 'editorial' ? 140 : 88, 9, 4.5);
                 ctx.fill();
             }
-            heroY += 54;
-
-            // 极简导读胶囊（点到为止，干净大气）
-            ctx.font = `600 26px ${fontFamily}`;
-            const hintW = ctx.measureText(subHint).width;
-            const pillW = Math.min(W - 180, hintW + 52);
-            const pillH = 54;
-            drawRoundedRect(ctx, 90, heroY, pillW, pillH, 99);
-            ctx.fillStyle =
-                skinId === 'dark'
-                    ? 'rgba(230,198,124,0.12)'
-                    : skinId === 'brutal'
-                      ? '#bef264'
-                      : skinId === 'apple-memo'
-                        ? '#fef3c7'
-                        : skin.highlightBg;
-            ctx.fill();
-            if (skinId === 'brutal') {
-                ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 3;
-                ctx.stroke();
-            }
-            ctx.fillStyle = skinId === 'dark' ? '#e6c67c' : skinId === 'brutal' ? '#111111' : skin.titleColor;
-            ctx.fillText(subHint, 116, heroY + 13);
         }
 
         // 底部统一品牌与左滑引导
@@ -3658,26 +3642,25 @@ ${md}`;
             const maxY = reserveInteract ? H - 202 : H - 134;
             const availableH = Math.max(180, maxY - cursorY);
             const hasArtBackdrop = skinId === 'custom' && Boolean(_customCardBgImageObj);
-            const contentCardBg =
-                skinId === 'dark'
-                    ? 'rgba(230,198,124,0.06)'
-                    : hasArtBackdrop
-                      ? 'rgba(255,255,255,0.78)'
-                      : skinId === 'paper'
-                        ? '#fffaf2'
-                        : skinId === 'medical'
-                          ? '#f8fbff'
-                          : skinId === 'brutal'
-                            ? '#f4f4f5'
-                            : '#fafaf9';
+            const useBoxedCard = skinId === 'brutal' || hasArtBackdrop;
+            const textStartX = useBoxedCard ? 114 : 84;
+            const maxTextW = useBoxedCard ? W - 228 : W - 168;
+            const totalChars = rawParas.reduce((sum, l) => sum + l.length, 0);
+            const isShortCard = rawParas.length <= 4 && totalChars <= 120;
 
             const presets = [
-                { fs: 36, lh: 58, padY: 28, gap: 22 },
-                { fs: 33, lh: 52, padY: 24, gap: 18 },
-                { fs: 30, lh: 47, padY: 20, gap: 16 },
-                { fs: 27, lh: 42, padY: 18, gap: 14 },
-                { fs: 24, lh: 37, padY: 14, gap: 11 },
-                { fs: 22, lh: 34, padY: 12, gap: 9 }
+                ...(isShortCard
+                    ? [
+                          { fs: 42, lh: 68, padY: useBoxedCard ? 30 : 12, gap: 30 },
+                          { fs: 39, lh: 63, padY: useBoxedCard ? 28 : 10, gap: 26 }
+                      ]
+                    : []),
+                { fs: 36, lh: 58, padY: useBoxedCard ? 28 : 8, gap: 24 },
+                { fs: 33, lh: 53, padY: useBoxedCard ? 24 : 6, gap: 20 },
+                { fs: 30, lh: 48, padY: useBoxedCard ? 20 : 4, gap: 18 },
+                { fs: 27, lh: 43, padY: useBoxedCard ? 18 : 4, gap: 15 },
+                { fs: 24, lh: 38, padY: useBoxedCard ? 14 : 2, gap: 12 },
+                { fs: 22, lh: 34, padY: useBoxedCard ? 12 : 2, gap: 10 }
             ];
 
             let chosen = presets[presets.length - 1];
@@ -3689,8 +3672,8 @@ ${md}`;
                 let innerH = 0;
                 for (let pi = 0; pi < parsedParas.length; pi++) {
                     const p = parsedParas[pi];
-                    const indent = p.kind === 'text' ? 0 : 40;
-                    const wrapped = wrapCanvasText(ctx, p.text, W - 228 - indent, 14);
+                    const indent = p.kind === 'text' ? 0 : 42;
+                    const wrapped = wrapCanvasText(ctx, p.text, maxTextW - indent, 14);
                     if (!wrapped.length) continue;
                     const itemH = wrapped.length * preset.lh - (preset.lh - preset.fs);
                     items.push({ ...p, indent, wrapped, itemH });
@@ -3705,21 +3688,19 @@ ${md}`;
 
             if (chosenLines.length > 0) {
                 const actualH = Math.min(chosenBoxH, availableH);
-                // 视觉重心微调：若留白充足，整体略微下沉居中（偏上 26% 处），告别“头重脚轻”
-                const verticalNudge = actualH < availableH ? Math.min(54, Math.floor((availableH - actualH) * 0.26)) : 0;
+                // 视觉重心微调：短卡片适度下沉至约 1/3 处，避免上面挤一团、下面大面积留白
+                const verticalNudge = actualH < availableH ? Math.min(140, Math.floor((availableH - actualH) * 0.34)) : 0;
                 const cardTop = cursorY + verticalNudge;
 
-                drawRoundedRect(ctx, 84, cardTop, W - 168, actualH, 16);
-                ctx.fillStyle = contentCardBg;
-                ctx.fill();
-                if (skinId === 'brutal') {
-                    ctx.strokeStyle = '#18181b';
-                    ctx.lineWidth = 3;
-                    ctx.stroke();
-                } else {
-                    drawRoundedRect(ctx, 84, cardTop + 16, 6, Math.max(24, actualH - 32), 3);
-                    ctx.fillStyle = skin.accent;
+                if (useBoxedCard) {
+                    drawRoundedRect(ctx, 84, cardTop, W - 168, actualH, 16);
+                    ctx.fillStyle = hasArtBackdrop ? 'rgba(255,255,255,0.82)' : '#f4f4f5';
                     ctx.fill();
+                    if (skinId === 'brutal') {
+                        ctx.strokeStyle = '#18181b';
+                        ctx.lineWidth = 3;
+                        ctx.stroke();
+                    }
                 }
 
                 let lineY = cardTop + chosen.padY;
@@ -3731,24 +3712,24 @@ ${md}`;
                         if (item.marker === '•') {
                             ctx.fillStyle = skin.accent;
                             ctx.beginPath();
-                            ctx.arc(124, lineY + Math.round(chosen.fs * 0.48), 5.5, 0, Math.PI * 2);
+                            ctx.arc(textStartX + 10, lineY + Math.round(chosen.fs * 0.48), 5.5, 0, Math.PI * 2);
                             ctx.fill();
                         } else {
                             ctx.font = `700 ${Math.max(20, chosen.fs - 4)}px ${fontFamily}`;
                             ctx.fillStyle = skin.accent;
-                            ctx.fillText(item.marker, 114, lineY + 2);
+                            ctx.fillText(item.marker, textStartX, lineY + 2);
                         }
                     } else if (item.kind === 'num') {
                         ctx.font = `700 ${chosen.fs}px ${fontFamily}`;
                         ctx.fillStyle = skin.accent;
-                        ctx.fillText(item.marker, 114, lineY);
+                        ctx.fillText(item.marker, textStartX, lineY);
                     }
 
                     ctx.font = `400 ${chosen.fs}px ${fontFamily}`;
                     ctx.fillStyle = skin.bodyColor;
                     for (const wl of item.wrapped) {
                         if (lineY + chosen.fs * 0.85 > cardTop + actualH) break;
-                        ctx.fillText(wl, 114 + item.indent, lineY);
+                        ctx.fillText(wl, textStartX + item.indent, lineY);
                         lineY += chosen.lh;
                     }
                     lineY += chosen.gap - (chosen.lh - chosen.fs);
@@ -4192,6 +4173,9 @@ ${md}`;
             cardPane.style.display = 'none';
             rightFrame.style.display = '';
         }
+        if (typeof updateEditorStatusBar === 'function') {
+            updateEditorStatusBar();
+        }
     }
     window.syncRightPaneForPlatform = syncRightPaneForPlatform;
 
@@ -4208,6 +4192,9 @@ ${md}`;
         if (btn) btn.classList.add('active');
         syncCustomCardThemePanelUI();
         renderCardFeedWorkspace();
+        if (typeof updateEditorStatusBar === 'function') {
+            updateEditorStatusBar();
+        }
     }
     window.setCardFeedSkin = setCardFeedSkin;
 
@@ -4436,16 +4423,17 @@ ${md}`;
                 _preAdaptBackup = sourceMd;
             }
             const isCard = CARD_FEED_PLATFORMS.includes(pid);
-            const selectedAngle = document.getElementById('cf-adapt-angle')?.value || 'avoid';
+            const selectedAngle = document.getElementById('cf-adapt-angle')?.value || 'auto';
             const angleRuleMap = {
-                avoid: '采用「反常识避坑/红黑榜」体裁：直击最容易踩的误区，给出明确的“别做/该做”生活建议，高收藏价值。',
-                empathy: '采用「情绪共鸣/扎心大实话」体裁：用温柔清醒的过来人/闺蜜口吻说人话、安抚焦虑，短句戳心，让人想转发给闺蜜/家人。',
-                checklist: '采用「自测对照清单」体裁：列出 4~5 条非常具体的日常信号让读者对号入座，结尾引导评论区报数互动。',
-                story: '采用「真实生活/诊室见闻」体裁：从贴近日常的真实困惑与场景切入，真诚平实带出关键提醒，绝不硬广。',
-                guide: '采用「极简实用攻略」体裁：直接帮读者抄作业（怎么做/注意事项/避坑步骤），干脆利落方便收藏。'
+                auto: '采用「随原稿语境自然展开」体裁：尊重原稿本身的叙事气质（观察、共情、认知或实用指南），用“共鸣定调 → 核心判断 → 温和落脚”的起承转合改写，绝不硬套红黑榜或清单。',
+                avoid: '采用「误区辨析/认知纠偏」体裁：温和拆解大众最容易产生的认知偏差，说清原因与科学替代思路，克制客观、不喊口号。',
+                empathy: '采用「深度共情/情绪切片」体裁：捕捉读者面对特定处境时不好意思说出口的焦虑与纠结，用温柔清醒的语言安抚情绪并给出支撑。',
+                checklist: '采用「自测对照/细节参考」体裁：提炼 3~4 个具体的日常观察维度供对照参考，分清正常波动与需要留意的信号，不制造恐慌。',
+                story: '采用「一线见闻/真实场景观察」体裁：从贴近日常的普遍困惑与细节场景切入，真诚平实带出专业分寸感，绝不硬广。',
+                guide: '采用「极简实用攻略」体裁：理清实际操作顺序与关键时间窗，干脆利落方便收藏备用。'
             };
             const targetRule = isCard
-                ? `${angleRuleMap[selectedAngle] || angleRuleMap.avoid}\n结构要求（必须严格遵守）：\n- 1个 12~16 字（严禁超过 20 字）高共鸣主标题（\`# 标题\`，不堆砌 Emoji）；\n- 4个精炼分节，每节必须严格分成两层：\n  \`## 6~12字短标题\`（**单独成行，绝对禁止把正文写进 \`##\` 同一行！**）\n  换行后写 55~95 字完整通顺的大白话正文（拆成 2 个短段或 2~3 条 \`- \` 要点，方便渲染成饱满的 3:4 卡片）；\n- Emoji 极简克制规范：全文最多克制使用 **3~4 个**温和自然的功能性图标（仅放在小节开头或文末提问处，如 🌿、💡、✅、💬），**严禁连续堆砌多个 Emoji**，**严禁使用 🔥💥😜🤯🎉🚀 等夸张表情**，正文句子中间不插 Emoji；\n- 结尾 1 句自然评论区提问 + 5 个 #话题标签。\n铁律：严禁出现“作为深耕xx领域的博主”“常态化考验”“底层逻辑”“构筑健康屏障”“科学认知”“总而言之”等生硬AI科普官话！`
+                ? `${angleRuleMap[selectedAngle] || angleRuleMap.auto}\n结构要求（必须严格遵守）：\n- 1个 10~16 字克制有洞察的主标题（\`# 标题\`，**不加 Emoji**，禁止“必须……吗”“听专家怎么说”等营销问句）；\n- 4个递进式分节，每节分成两层：\n  \`## 6~12字短标题\`（**单独成行，禁止把正文写进 \`##\` 同一行，禁止顺口溜**）\n  换行后写 **55~75 字**自然短段落（第 1 节先接住情绪/场景，第 3 节给出具体认知或事实锚点，不强迫每节都套 3 条圆点）；\n- 全文保持干净克制，小节标题不堆砌 Emoji；\n- 结尾 1 句自然评论区互动提问 + 5 个 2~6 字大众真实搜索短 #话题标签（严禁硬拼机构广告长词）。\n铁律：严禁出现“作为深耕xx领域的博主”“常态化考验”“底层逻辑”“构筑健康屏障”“科学认知”“总而言之”等生硬AI官话！`
                 : cfg.rule;
             const imgRule = isCard
                 ? '2. 该平台为图文分离模式，**不要在正文段落中间保留图片语法**，专注于像真人手机打字一样鲜活的大白话与 #话题标签。'

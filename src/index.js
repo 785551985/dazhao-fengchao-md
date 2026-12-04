@@ -506,9 +506,49 @@ function updateEditorStatusBar() {
         if (rtEl) rtEl.textContent = `约 ${readMins} 分钟阅读`;
 
         if (tnEl) {
-            const selectedLi = document.querySelector('#gzhThemeSelector li.selected');
-            const label = selectedLi ? selectedLi.textContent.replace(/✕/g, '').trim() : '';
-            if (label) tnEl.textContent = `主题：${label}`;
+            const curPlatform = typeof window.getCurrentPlatform === 'function'
+                ? window.getCurrentPlatform()
+                : (typeof platform === 'string' ? platform : 'gzh');
+            if (['xhs', 'xiaolvshu', 'douyin'].includes(curPlatform)) {
+                let skinLabel = typeof window.getCurrentCardFeedSkinLabel === 'function'
+                    ? window.getCurrentCardFeedSkinLabel()
+                    : '';
+                if (!skinLabel) {
+                    const activePill = document.querySelector('#cf-skin-pills .cf-pill.active');
+                    skinLabel = activePill ? activePill.textContent.trim() : '备忘录';
+                }
+                tnEl.textContent = `贴图风格：${skinLabel}`;
+            } else {
+                let label = '';
+                const curTheme = typeof selectedTheme === 'string' ? selectedTheme : '';
+                if (curTheme) {
+                    if (curTheme.startsWith('customTheme')) {
+                        const selectedLi = document.querySelector('#gzhThemeSelector li.selected');
+                        if (selectedLi) {
+                            label = selectedLi.textContent.replace(/✕/g, '').trim();
+                        } else {
+                            try {
+                                const cid = curTheme.replace('customTheme', '');
+                                const list = JSON.parse(localStorage.getItem('customThemes') || '[]');
+                                const hit = Array.isArray(list) ? list.find((t) => String(t.id) === String(cid)) : null;
+                                if (hit && hit.name) label = hit.name;
+                            } catch (e) { /* ignore */ }
+                        }
+                    } else if (typeof DazhaoStyles !== 'undefined') {
+                        const prefix = (typeof platform === 'string' ? platform : 'gzh') + '_';
+                        const baseId = curTheme.startsWith(prefix) ? curTheme.slice(prefix.length) : curTheme.replace(/^(?:gzh|zhihu|toutiao|xhs|medium|juejin)_/, '');
+                        const themeObj = DazhaoStyles.themes?.[baseId] || DazhaoStyles.otherThemes?.[curTheme];
+                        if (themeObj) {
+                            label = themeObj.appName || themeObj.name || '';
+                        }
+                    }
+                }
+                if (!label) {
+                    const selectedLi = document.querySelector('#gzhThemeSelector li.selected');
+                    label = selectedLi ? selectedLi.textContent.replace(/✕/g, '').trim() : '';
+                }
+                tnEl.textContent = label ? `主题：${label}` : '主题：默认';
+            }
         }
 
         if (aiEl) {
@@ -1204,6 +1244,7 @@ async function changeTheme(theme) {
     if (platform === 'gzh') {
         localStorage.setItem('gzhTheme', selectedTheme);
     }
+    updateEditorStatusBar();
 }
 
 function showMoreMenu(e) {

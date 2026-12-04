@@ -56,12 +56,38 @@ function fixChineseBoldMarkdown(md) {
         .join('');
 }
 
+function getActiveCardThemePalette() {
+    const pal = typeof deriveAccentPalette === 'function' ? deriveAccentPalette(_activeAccentColor) : null;
+    if (pal) {
+        return { sig: _activeThemeSignature, ...pal, badgeText: '#ffffff' };
+    }
+    const presets = {
+        'medical-pro': { main: '#1d4ed8', dark: '#1e3a8a', soft: '#eff6ff', tint: '#dbeafe', border: '#bfdbfe', badgeText: '#ffffff' },
+        'dazhao-tech': { main: '#0891b2', dark: '#0e7490', soft: '#f0fdfa', tint: '#ccfbf1', border: '#a5f3fc', badgeText: '#ffffff' },
+        'gynecology': { main: '#be185d', dark: '#9d174d', soft: '#fdf2f8', tint: '#fce7f3', border: '#fbcfe8', badgeText: '#ffffff' },
+        'tcm': { main: '#8c2420', dark: '#7c2d12', soft: '#faf6f0', tint: '#f3e8d8', border: '#e7dfd5', badgeText: '#faf6f0' },
+        'warm-care': { main: '#d97706', dark: '#9a3412', soft: '#fffbf5', tint: '#fef3c7', border: '#fde6c8', badgeText: '#ffffff' },
+        'bamboo-zen': { main: '#2d6a4f', dark: '#1b4332', soft: '#f4fbf7', tint: '#d8f3dc', border: '#b7e4c7', badgeText: '#ffffff' },
+        'editorial': { main: '#0f766e', dark: '#134e4a', soft: '#f0fdfa', tint: '#ccfbf1', border: '#99f6e4', badgeText: '#ffffff' },
+        'aurora-glass': { main: '#6366f1', dark: '#312e81', soft: '#eef2ff', tint: '#e0e7ff', border: '#c7d2fe', badgeText: '#ffffff' },
+        'luxury-gold': { main: '#b48a48', dark: '#18181b', soft: '#fbf9f5', tint: '#f5ecd9', border: '#e5d4b3', badgeText: '#ffffff' },
+        'neo-brutal': { main: '#18181b', dark: '#18181b', soft: '#ffffff', tint: '#fef08a', border: '#18181b', badgeText: '#18181b' },
+        'gallery-mono': { main: '#18181b', dark: '#18181b', soft: '#fafafa', tint: '#f4f4f5', border: '#e4e4e7', badgeText: '#ffffff' }
+    };
+    const chosen = presets[_activeThemeSignature] || { main: '#0891b2', dark: '#0f172a', soft: '#f8fafc', tint: '#e0f2fe', border: '#bae6fd', badgeText: '#ffffff' };
+    return { sig: _activeThemeSignature, ...chosen };
+}
+
 // 文内高阶排版卡片预处理：将 :::compare / :::stat / :::tip 转为 100% 微信兼容行内 HTML 卡片
 function renderEditorialCards(md) {
     if (!md || typeof md !== 'string') return md;
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const escRich = (s) => esc(s).replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+    const p = getActiveCardThemePalette();
+    const isBrutal = p.sig === 'neo-brutal';
+    const cardShadow = isBrutal ? 'box-shadow:3px 3px 0 #18181b;' : '';
 
-    // 1. 误区 vs 真相 双栏对比卡
+    // 1. 误区 vs 真相 上下双层对照卡（手机竖屏舒展不拥挤，且真相栏跟随当前主题色系）
     let out = md.replace(/:::compare\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, body) => {
         const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
         let leftTitle = '常见误区';
@@ -81,19 +107,20 @@ function renderEditorialCards(md) {
                 rightText = (rightText ? rightText + ' ' : '') + line;
             }
         });
-        return `\n<section style="display:flex;gap:10px;margin:20px 0;">
-<section style="flex:1;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;">
-<span style="display:inline-block;font-size:11.5px;font-weight:700;color:#dc2626;background:#fee2e2;padding:2px 8px;border-radius:99px;margin-bottom:8px;">✕ ${esc(leftTitle)}</span>
-<p style="margin:0;font-size:13.5px;line-height:1.7;color:#7f1d1d;">${esc(leftText)}</p>
+        const outerBorder = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        return `\n<section data-ed-card="compare" style="margin:22px 0;border:${outerBorder};border-radius:10px;overflow:hidden;${cardShadow}">
+<section data-ed-role="compare-wrong" style="background:#fafafa;padding:13px 16px;border-bottom:1px solid #e4e4e7;">
+<span data-ed-role="compare-wrong-badge" style="display:inline-block;font-size:11.5px;font-weight:700;color:#71717a;background:#f4f4f5;padding:2px 9px;border-radius:99px;margin-bottom:7px;">✕ ${esc(leftTitle)}</span>
+<p data-ed-role="compare-wrong-text" style="margin:0;font-size:14px;line-height:1.75;color:#52525b;">${escRich(leftText)}</p>
 </section>
-<section style="flex:1;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:12px 14px;">
-<span style="display:inline-block;font-size:11.5px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:99px;margin-bottom:8px;">✓ ${esc(rightTitle)}</span>
-<p style="margin:0;font-size:13.5px;line-height:1.7;color:#134e4a;">${esc(rightText)}</p>
+<section data-ed-role="compare-right" style="background:${p.soft};padding:13px 16px;">
+<span data-ed-role="compare-right-badge" style="display:inline-block;font-size:11.5px;font-weight:700;color:${p.badgeText};background:${p.main};padding:2px 9px;border-radius:99px;margin-bottom:7px;">✓ ${esc(rightTitle)}</span>
+<p data-ed-role="compare-right-text" style="margin:0;font-size:14px;line-height:1.75;color:${p.dark};font-weight:500;">${escRich(rightText)}</p>
 </section>
 </section>\n`;
     });
 
-    // 2. 核心数据大字卡
+    // 2. 核心数据大字卡（颜色跟随当前主题）
     out = out.replace(/:::stat\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, body) => {
         const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
         let num = '80%';
@@ -106,20 +133,25 @@ function renderEditorialCards(md) {
             else if (!title) title = line;
             else desc = (desc ? desc + ' ' : '') + line;
         });
-        return `\n<section style="margin:22px 0;padding:20px 18px;background:#fafaf9;border:1px solid #e4e4e7;border-radius:12px;text-align:center;">
-<span style="display:block;font-size:36px;font-weight:800;color:#18181b;line-height:1.15;letter-spacing:-0.02em;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;margin-bottom:6px;">${esc(num)}</span>
-${title ? `<span style="display:block;font-size:15px;font-weight:700;color:#27272a;margin-bottom:4px;">${esc(title)}</span>` : ''}
-${desc ? `<span style="display:block;font-size:13px;color:#71717a;line-height:1.65;">${esc(desc)}</span>` : ''}
+        const boxBorder = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        return `\n<section data-ed-card="stat" style="margin:22px 0;padding:20px 18px;background:${p.soft};border:${boxBorder};border-radius:12px;text-align:center;${cardShadow}">
+<span data-ed-role="stat-num" style="display:block;font-size:36px;font-weight:800;color:${p.main};line-height:1.15;letter-spacing:-0.02em;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;margin-bottom:6px;">${esc(num)}</span>
+${title ? `<span data-ed-role="stat-title" style="display:block;font-size:15px;font-weight:700;color:${p.dark};margin-bottom:4px;">${esc(title)}</span>` : ''}
+${desc ? `<span data-ed-role="stat-desc" style="display:block;font-size:13px;color:#64748b;line-height:1.65;">${esc(desc)}</span>` : ''}
 </section>\n`;
     });
 
-    // 3. 专家寄语 / 温馨提示卡
+    // 3. 专家寄语 / 温馨提示卡（徽章、左竖线与底色跟随当前主题）
     out = out.replace(/:::tip(?:[ \t]+([^\r\n]+))?\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, rawTitle, body) => {
         const badge = (rawTitle || '医生提醒').trim();
-        const contentHtml = esc(body.trim()).replace(/\r?\n/g, '<br/>');
-        return `\n<section style="margin:20px 0;padding:14px 16px;background:#fafaf9;border:1px solid #e4e4e7;border-left:3.5px solid #18181b;border-radius:10px;">
-<span style="display:inline-block;font-size:11.5px;font-weight:700;color:#ffffff;background:#18181b;padding:2px 9px;border-radius:5px;margin-bottom:8px;letter-spacing:0.04em;">${esc(badge)}</span>
-<p style="margin:0;font-size:14px;line-height:1.8;color:#3f3f46;">${contentHtml}</p>
+        const contentHtml = escRich(body.trim()).replace(/\r?\n/g, '<br/>');
+        const boxBorder = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        const badgeBg = isBrutal ? p.tint : p.main;
+        const badgeColor = isBrutal ? '#18181b' : p.badgeText;
+        const badgeBorder = isBrutal ? 'border:1px solid #18181b;' : '';
+        return `\n<section data-ed-card="tip" style="margin:20px 0;padding:14px 16px;background:${p.soft};border:${boxBorder};border-left:3.5px solid ${p.main};border-radius:10px;${cardShadow}">
+<span data-ed-role="tip-badge" style="display:inline-block;font-size:11.5px;font-weight:700;color:${badgeColor};background:${badgeBg};${badgeBorder}padding:2px 9px;border-radius:5px;margin-bottom:8px;letter-spacing:0.04em;">${esc(badge)}</span>
+<p data-ed-role="tip-text" style="margin:0;font-size:14px;line-height:1.8;color:${p.dark};">${contentHtml}</p>
 </section>\n`;
     });
 
@@ -222,11 +254,38 @@ function syncThemeSectionHeaders() {
         }
     });
 
-    if (sig === 'default') return;
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (sig === 'default') {
+        decorateEndingQuestion(container, esc);
+        syncEditorialCardThemes(container);
+        return;
+    }
 
     const h2List = container.querySelectorAll('h2');
-    const targetList = h2List.length > 0 ? h2List : container.querySelectorAll('h3');
-    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const rawTargetList = Array.from(h2List.length > 0 ? h2List : container.querySelectorAll('h3'));
+    // 兜底：若最后一个 ##/### 是文末孤立的长互动问句（后面无正文段落，遇到 <hr> 底部模板分隔线即止），自动降级为普通收尾段落
+    if (rawTargetList.length >= 2) {
+        const lastEl = rawTargetList[rawTargetList.length - 1];
+        const lastText = (lastEl.dataset.rawHeading || lastEl.textContent || '').trim();
+        let hasBodyAfter = false;
+        let sib = lastEl.nextElementSibling;
+        while (sib) {
+            if (sib.tagName === 'HR' || sib.classList?.contains('dazhao-footer')) break;
+            if ((sib.textContent || '').trim()) {
+                hasBodyAfter = true;
+                break;
+            }
+            sib = sib.nextElementSibling;
+        }
+        if (!hasBodyAfter && /[？?]\s*$/.test(lastText) && lastText.length >= 12) {
+            const p = document.createElement('p');
+            p.textContent = lastText;
+            p.setAttribute('style', 'margin: 22px 0 8px; line-height: 1.8; color: inherit;');
+            lastEl.replaceWith(p);
+            rawTargetList.pop();
+        }
+    }
+    const targetList = rawTargetList;
     const pal = deriveAccentPalette(_activeAccentColor);
 
     targetList.forEach((el, idx) => {
@@ -240,6 +299,7 @@ function syncThemeSectionHeaders() {
             subTitle = parts.slice(1).join('|').trim();
         }
 
+        const titleFs = mainTitle.length > 16 ? '14px' : mainTitle.length > 12 ? '15px' : '16.5px';
         if (sig === 'gallery-mono') {
             const numColor = pal ? pal.border : '#e4e4e7';
             const titleColor = pal ? pal.dark : '#111111';
@@ -248,19 +308,19 @@ function syncThemeSectionHeaders() {
             const subSpan = subTitle
                 ? `<span style="display:block;font-size:10.5px;font-weight:500;letter-spacing:0.16em;color:${pal ? pal.main : '#a1a1aa'};text-transform:uppercase;line-height:1.4;margin-bottom:6px;">${esc(subTitle)}</span>`
                 : '';
-            const titleSpan = `<span style="display:block;font-size:18px;font-weight:700;color:${titleColor};line-height:1.45;">${esc(mainTitle)}</span>`;
+            const titleSpan = `<span style="display:block;font-size:${titleFs};font-weight:700;color:${titleColor};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.innerHTML = numSpan + subSpan + titleSpan;
             el.setAttribute('style', `margin:34px 0 16px;padding:4px 0 12px;border-bottom:1px solid ${lineColor};text-align:left;background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;display:block;`);
         } else if (sig === 'medical-pro') {
             const cMain = pal ? pal.main : '#1d4ed8';
             const cDark = pal ? pal.dark : '#1e3a8a';
             const cBorder = pal ? pal.border : '#dbeafe';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;background:${cMain};color:#ffffff;font-size:12px;font-weight:700;border-radius:6px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:22px;height:22px;line-height:22px;text-align:center;background:${cMain};color:#ffffff;font-size:11.5px;font-weight:700;border-radius:6px;margin-right:9px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'editorial') {
             const cMain = pal ? pal.main : '#0f766e';
             const eyebrow = subTitle ? `${esc(subTitle)}` : `PART ${numStr}`;
-            el.innerHTML = `<span style="display:block;font-size:10.5px;font-weight:700;letter-spacing:0.18em;color:${cMain};text-transform:uppercase;margin-bottom:5px;font-family:Arial,sans-serif;">${eyebrow}</span><span style="display:block;font-size:18px;font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:28px;height:2.5px;background:${cMain};border-radius:2px;"></span>`;
+            el.innerHTML = `<span style="display:block;font-size:10.5px;font-weight:700;letter-spacing:0.18em;color:${cMain};text-transform:uppercase;margin-bottom:5px;font-family:Arial,sans-serif;">${eyebrow}</span><span style="display:block;font-size:${titleFs};font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:28px;height:2.5px;background:${cMain};border-radius:2px;"></span>`;
             el.setAttribute('style', 'margin:34px 0 16px;padding:0;border:none;background:transparent;background-image:none;box-shadow:none;text-align:left;display:block;');
         } else if (sig === 'warm-care') {
             const cMain = pal ? pal.main : '#d97706';
@@ -268,51 +328,151 @@ function syncThemeSectionHeaders() {
             const cSoft = pal ? pal.soft : '#fffbf5';
             const cTint = pal ? pal.tint : '#fef3c7';
             const cBorder = pal ? pal.border : '#fde6c8';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:12px;font-weight:700;border-radius:99px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
-            el.setAttribute('style', `margin:30px 0 16px;padding:11px 16px;background:${cSoft};background-image:none;box-shadow:none;border-radius:12px;border:1px solid ${cBorder};text-align:left;display:block;`);
+            const warmFs = mainTitle.length > 16 ? '13.5px' : mainTitle.length > 12 ? '14.5px' : '16px';
+            el.innerHTML = `<span style="display:inline-block;flex-shrink:0;margin-top:2px;padding:1.5px 7px;background:${cTint};color:${cMain};font-size:11.5px;font-weight:700;border-radius:99px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="font-size:${warmFs};font-weight:700;color:${cDark};line-height:1.45;flex:1;min-width:0;">${esc(mainTitle)}</span>`;
+            el.setAttribute('style', `margin:28px 0 16px;padding:10px 12px;background:${cSoft};background-image:none;box-shadow:none;border-radius:12px;border:1px solid ${cBorder};text-align:left;display:flex;align-items:flex-start;gap:8px;`);
         } else if (sig === 'bamboo-zen') {
             const cMain = pal ? pal.main : '#2d6a4f';
             const cDark = pal ? pal.dark : '#1b4332';
             const cBorder = pal ? pal.border : '#d8f3dc';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:1px 6px;border:1px solid ${cMain};color:${cMain};font-size:11.5px;font-weight:600;border-radius:3px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:1px 6px;border:1px solid ${cMain};color:${cMain};font-size:11.5px;font-weight:600;border-radius:3px;margin-right:10px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'gynecology') {
             const cMain = pal ? pal.main : '#be185d';
             const cDark = pal ? pal.dark : '#9d174d';
             const cTint = pal ? pal.tint : '#fce7f3';
             const cBorder = pal ? pal.border : '#fbcfe8';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:11.5px;font-weight:700;border-radius:99px;margin-right:9px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 9px;background:${cTint};color:${cMain};font-size:11.5px;font-weight:700;border-radius:99px;margin-right:9px;line-height:1.4;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'tcm') {
             const cMain = pal ? pal.main : '#8c2420';
             const cDark = pal ? pal.dark : '#7c2d12';
             const cBorder = pal ? pal.border : '#e7dfd5';
             const cnNum = CN_CHAPTER_NUMS[idx] || numStr;
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;padding:0 4px;background:${cMain};color:#faf6f0;font-size:12px;font-weight:700;border-radius:3px;margin-right:10px;">${cnNum}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:24px;height:24px;line-height:24px;text-align:center;padding:0 4px;background:${cMain};color:#faf6f0;font-size:12px;font-weight:700;border-radius:3px;margin-right:10px;">${cnNum}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'dazhao-tech') {
             const cMain = pal ? pal.main : '#0891b2';
+            const cTint = pal ? pal.tint : '#ecfeff';
             const cBorder = pal ? pal.border : '#cffafe';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;color:${cMain};font-size:13px;font-weight:700;letter-spacing:0.06em;margin-right:8px;font-family:Consolas,Arial,sans-serif;">// ${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:#0f172a;line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;min-width:22px;height:22px;line-height:22px;text-align:center;padding:0 6px;background:${cTint};color:${cMain};font-size:11.5px;font-weight:700;border-radius:5px;margin-right:9px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:700;color:#0f172a;line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', `margin:30px 0 14px;padding:0 0 10px 0;border-bottom:1.5px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         } else if (sig === 'luxury-gold') {
             const cAccent = pal ? pal.main : '#c9a66b';
             const badge = subTitle ? esc(subTitle) : `CHAPTER ${numStr}`;
-            el.innerHTML = `<span style="display:inline-block;padding:2px 12px;background:#18181b;color:${pal ? pal.tint : '#e6c67c'};font-size:10.5px;font-weight:700;letter-spacing:0.18em;border-radius:99px;margin-bottom:10px;font-family:Arial,sans-serif;">${badge}</span><span style="display:block;font-size:18px;font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:36px;height:2px;background:${cAccent};margin:0 auto;"></span>`;
-            el.setAttribute('style', 'margin:36px 0 18px;padding:0;border:none;background:transparent;text-align:center;display:block;');
+            el.innerHTML = `<span style="display:inline-block;padding:2px 12px;background:#18181b;color:${pal ? pal.tint : '#e6c67c'};font-size:10.5px;font-weight:700;letter-spacing:0.18em;border-radius:99px;margin-bottom:10px;font-family:Arial,sans-serif;">${badge}</span><span style="display:block;font-size:${titleFs};font-weight:700;color:#18181b;line-height:1.45;margin-bottom:10px;">${esc(mainTitle)}</span><span style="display:block;width:36px;height:2px;background:${cAccent};margin:0 auto;"></span>`;
+            el.setAttribute('style', 'margin:36px 0 18px;padding:0;border:none;background:transparent;background-image:none;box-shadow:none;text-align:center;display:block;');
         } else if (sig === 'neo-brutal') {
             const cTint = pal ? pal.tint : '#fef08a';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 8px;background:${cTint};color:#18181b;border:1.5px solid #18181b;border-radius:5px;font-size:12px;font-weight:800;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:16.5px;font-weight:800;color:#18181b;line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 8px;background:${cTint};color:#18181b;border:1.5px solid #18181b;border-radius:5px;font-size:12px;font-weight:800;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:800;color:#18181b;line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', 'margin:30px 0 16px;padding:10px 14px;background:#ffffff;border:1.5px solid #18181b;border-radius:8px;box-shadow:3px 3px 0 #18181b;text-align:left;display:block;');
         } else if (sig === 'aurora-glass') {
             const cBg = pal ? `linear-gradient(135deg,${pal.main},${pal.dark})` : 'linear-gradient(135deg,#6366f1,#a855f7)';
             const cDark = pal ? pal.dark : '#312e81';
             const cBorder = pal ? pal.border : '#e0e7ff';
-            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 10px;background:${cBg};color:#ffffff;font-size:11.5px;font-weight:700;border-radius:99px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:17px;font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
+            el.innerHTML = `<span style="display:inline-block;vertical-align:middle;padding:2px 10px;background:${cBg};color:#ffffff;font-size:11.5px;font-weight:700;border-radius:99px;margin-right:10px;font-family:Arial,sans-serif;">${numStr}</span><span style="vertical-align:middle;font-size:${titleFs};font-weight:700;color:${cDark};line-height:1.45;">${esc(mainTitle)}</span>`;
             el.setAttribute('style', `margin:32px 0 16px;padding:0 0 11px 0;border-bottom:1.5px solid ${cBorder};background:transparent;background-image:none;box-shadow:none;border-left:none;border-radius:0;text-align:left;display:block;`);
         }
 
         el.dataset.themeEnhanced = sig;
+    });
+    decorateEndingQuestion(container, esc);
+    syncEditorialCardThemes(container);
+}
+
+function decorateEndingQuestion(container, esc) {
+    if (!container) return;
+    const children = Array.from(container.children);
+    // 若文末存在底部落款模板（通常以 <hr> 分隔且位于末尾 6 个元素内），仅扫描 <hr> 之前的正文末尾
+    let searchEnd = children.length - 1;
+    for (let i = children.length - 1; i >= Math.max(0, children.length - 7); i--) {
+        if (children[i] && children[i].tagName === 'HR') {
+            searchEnd = i - 1;
+            break;
+        }
+    }
+    let lastContentEl = null;
+    for (let i = searchEnd; i >= 0; i--) {
+        const node = children[i];
+        if (!node || node.tagName === 'HR' || node.classList?.contains('dazhao-footer')) continue;
+        if ((node.textContent || '').trim()) {
+            lastContentEl = node;
+            break;
+        }
+    }
+    if (!lastContentEl || lastContentEl.tagName !== 'P') return;
+    if (lastContentEl.dataset.edCard === 'interact' || lastContentEl.closest('[data-ed-card]')) return;
+
+    const rawText = (lastContentEl.textContent || '').trim();
+    const hasQuestionMark = /[？?]/.test(rawText);
+    const endsWithQuestion = /[？?]["”’'）)\s]*$/.test(rawText);
+    const hasInteractCue = /(?:评论区|留言|聊聊|说说|分享|讨论)/.test(rawText);
+    if (rawText.length < 10 || rawText.length > 130 || !hasQuestionMark || (!endsWithQuestion && !hasInteractCue)) return;
+
+    const safeEsc = typeof esc === 'function'
+        ? esc
+        : (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const box = document.createElement('section');
+    box.setAttribute('data-ed-card', 'interact');
+    box.setAttribute('style', 'margin:28px 0 10px;padding:15px 18px;border-radius:10px;border:1px solid #e4e4e7;background:#fafafa;text-align:left;display:block;');
+    box.innerHTML = `<div data-ed-role="interact-badge" style="font-size:11px;font-weight:700;letter-spacing:0.1em;color:#0f766e;margin-bottom:6px;line-height:1.4;">评论区聊聊</div><p data-ed-role="interact-text" style="margin:0;font-size:14.5px;line-height:1.75;color:#27272a;font-weight:500;">${safeEsc(rawText)}</p>`;
+    lastContentEl.replaceWith(box);
+}
+
+function syncEditorialCardThemes(container) {
+    if (!container) return;
+    const p = getActiveCardThemePalette();
+    const isBrutal = p.sig === 'neo-brutal';
+
+    container.querySelectorAll('[data-ed-card="compare"]').forEach((card) => {
+        card.style.border = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        card.style.boxShadow = isBrutal ? '3px 3px 0 #18181b' : 'none';
+        const rightSec = card.querySelector('[data-ed-role="compare-right"]');
+        const rightBadge = card.querySelector('[data-ed-role="compare-right-badge"]');
+        const rightText = card.querySelector('[data-ed-role="compare-right-text"]');
+        if (rightSec) rightSec.style.background = p.soft;
+        if (rightBadge) {
+            rightBadge.style.background = isBrutal ? p.tint : p.main;
+            rightBadge.style.color = isBrutal ? '#18181b' : p.badgeText;
+            rightBadge.style.border = isBrutal ? '1px solid #18181b' : 'none';
+        }
+        if (rightText) rightText.style.color = p.dark;
+    });
+
+    container.querySelectorAll('[data-ed-card="stat"]').forEach((card) => {
+        card.style.background = p.soft;
+        card.style.border = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        card.style.boxShadow = isBrutal ? '3px 3px 0 #18181b' : 'none';
+        const numEl = card.querySelector('[data-ed-role="stat-num"]');
+        const titleEl = card.querySelector('[data-ed-role="stat-title"]');
+        if (numEl) numEl.style.color = p.main;
+        if (titleEl) titleEl.style.color = p.dark;
+    });
+
+    container.querySelectorAll('[data-ed-card="tip"]').forEach((card) => {
+        card.style.background = p.soft;
+        card.style.border = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        card.style.borderLeft = `3.5px solid ${p.main}`;
+        card.style.boxShadow = isBrutal ? '3px 3px 0 #18181b' : 'none';
+        const badgeEl = card.querySelector('[data-ed-role="tip-badge"]');
+        const textEl = card.querySelector('[data-ed-role="tip-text"]');
+        if (badgeEl) {
+            badgeEl.style.background = isBrutal ? p.tint : p.main;
+            badgeEl.style.color = isBrutal ? '#18181b' : p.badgeText;
+            badgeEl.style.border = isBrutal ? '1px solid #18181b' : 'none';
+        }
+        if (textEl) textEl.style.color = p.dark;
+    });
+
+    container.querySelectorAll('[data-ed-card="interact"]').forEach((card) => {
+        card.style.background = p.soft;
+        card.style.border = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        card.style.boxShadow = isBrutal ? '3px 3px 0 #18181b' : 'none';
+        const badgeEl = card.querySelector('[data-ed-role="interact-badge"]');
+        const textEl = card.querySelector('[data-ed-role="interact-text"]');
+        if (badgeEl) badgeEl.style.color = p.main;
+        if (textEl) textEl.style.color = p.dark;
     });
 }
 
@@ -478,8 +638,8 @@ function setCustomTheme(css, accentColor = '') {
         if (_activeThemeSignature === 'neo-brutal') {
             overrides += `#dazhao h1 { background: ${pal.tint} !important; color: #18181b !important; border-color: #18181b !important; }\n`;
             overrides += `#dazhao strong { background: ${pal.tint} !important; color: #18181b !important; }\n`;
-        } else if (_activeThemeSignature === 'gallery-mono') {
-            overrides += `#dazhao strong { color: ${pal.dark} !important; border-bottom-color: ${pal.main} !important; }\n`;
+        } else if (_activeThemeSignature === 'gallery-mono' || _activeThemeSignature === 'editorial') {
+            overrides += `#dazhao strong { color: ${pal.dark} !important; border-bottom-color: ${pal.main} !important; background: transparent !important; background-image: none !important; }\n`;
         } else if (_activeThemeSignature === 'luxury-gold') {
             overrides += `#dazhao strong { color: ${pal.main} !important; }\n`;
             overrides += `#dazhao blockquote { border-color: ${pal.main} !important; border-left-color: ${pal.main} !important; }\n`;

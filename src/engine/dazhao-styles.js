@@ -103,37 +103,9 @@ var DazhaoStyles = (function (e) {
                 Promise.resolve()
                     .then(() => w)
                     .then((n) => n.default),
-            './themes/lapis.css': () =>
-                Promise.resolve()
-                    .then(() => f)
-                    .then((n) => n.default),
-            './themes/maize.css': () =>
-                Promise.resolve()
-                    .then(() => y)
-                    .then((n) => n.default),
             './themes/medium_default.css': () =>
                 Promise.resolve()
                     .then(() => u)
-                    .then((n) => n.default),
-            './themes/orangeheart.css': () =>
-                Promise.resolve()
-                    .then(() => x)
-                    .then((n) => n.default),
-            './themes/phycat.css': () =>
-                Promise.resolve()
-                    .then(() => j)
-                    .then((n) => n.default),
-            './themes/pie.css': () =>
-                Promise.resolve()
-                    .then(() => k)
-                    .then((n) => n.default),
-            './themes/purple.css': () =>
-                Promise.resolve()
-                    .then(() => v)
-                    .then((n) => n.default),
-            './themes/rainbow.css': () =>
-                Promise.resolve()
-                    .then(() => z)
                     .then((n) => n.default),
             './themes/toutiao_default.css': () =>
                 Promise.resolve()
@@ -1144,8 +1116,8 @@ var DazhaoStyles = (function (e) {
 #dazhao strong {
     color: #18181b;
     font-weight: 700;
-    background: linear-gradient(to top, rgba(15, 118, 110, 0.14) 38%, transparent 38%);
-    padding: 0 2px;
+    border-bottom: 2px solid #99f6e4;
+    padding-bottom: 1px;
 }
 #dazhao blockquote {
     margin: 20px 0;

@@ -215,8 +215,8 @@
         const isEnterprise = mode === 'enterprise';
 
         const anglePool = isEnterprise
-            ? '行业痛点拆解、产品/工艺揭秘、客户真实场景、选购避坑指南、行业趋势洞察、应季/节点营销'
-            : '常见误区辟谣、症状自查清单、专家/诊室真实案例、术前术后避坑、季节高发提醒、检查/套餐性价比拆解';
+            ? '一线观察、观念拆解、细节解读、真实决策、行业切片、应季随笔'
+            : '诊室观察、观念拆解、指标解读、温和安抚、生活分寸、应季随笔';
 
         const avoidSection = existingTitles.length > 0
             ? `\n## 严禁重复清单\n以下选题已经存在，本次生成**必须完全避开**相同或高度雷同的题目：\n- ${existingTitles.slice(-40).join('\n- ')}\n`
@@ -226,7 +226,7 @@
             ? `\n## 本次聚焦方向（最高优先级）\n请重点围绕「${focus}」展开策划，同时结合机构自身优势。\n`
             : '';
 
-        return `你是一位资深的${isEnterprise ? '企业品牌内容总监' : '医疗健康新媒体运营总监'}。请严格结合以下【机构专属资料】，为该机构策划 ${count} 条不重样的全平台通用核心选题（一条选题后续可一鱼多吃，分别适配公众号长文、贴图号图文卡、知乎问答、头条资讯等不同平台）。
+        return `你是一位具有杂志专栏审美与深厚洞察力的${isEnterprise ? '企业品牌内容总监' : '医疗健康新媒体内容总监'}。请严格结合以下【机构专属资料】，为该机构策划 ${count} 条不重样的全平台通用核心选题（一条选题后续可一鱼多吃，分别适配公众号深度文、贴图号图文卡、知乎问答等不同平台）。
 
 ## 当前客观背景
 - 当前时间：${year}年${month}月${now.getDate()}日（${season}）
@@ -235,22 +235,29 @@
 ## 机构专属资料
 ${orgContext}
 ${focusSection}${avoidSection}
-## 选题策划要求（兼顾专业与传播话题度）
+## 选题策划要求（有深度、有洞察、去流水线营销感）
 1. **强绑定机构业务**：每一条选题都必须自然贴合该机构的真实业务、科室/产品、专家或服务场景，不要写脱离机构的空泛鸡汤。
-2. **话题度黄金配比（3 成话题破圈 + 7 成干货信任）**：整批选题按以下结构搭配：
-   - **约 40% 反常识/误区反转**：推翻日常习惯误区（让人忍不住转发提醒身边人）；
-   - **约 40% 纠结决策/避坑省钱**：针对真实两难抉择或花冤枉钱痛点（容易引发收藏与评论区讨论）；
-   - **约 20% 应季热点/专家背书**：结合当前${season}节点或真实团队优势（建立专业信任与转化）。
-3. **角度多样不撞车**：交替使用以下切入角度：[${anglePool}]，标题具体、有抓手、有场景感，既能支撑深度长文，也能拆解为图文卡要点。
+2. **专栏内容配比（兼具人文共情与专业厚度）**：整批选题从以下角度自然分布（可使用参考维度：${anglePool}）：
+   - **约 40% 心理共鸣与真实处境**：捕捉普通人在面对某个具体场景、报告单或选择时的真实纠结与情绪，让人觉得“被说中了”；
+   - **约 40% 专业观念与底层认知**：不喊“避坑”口号，而是讲清现象背后的真实规律、专业分寸感或被忽视的常识细节；
+   - **约 20% 一线观察与时令随笔**：结合当前${season}节点或一线真实服务切片，克制温暖地传递品牌信任感。
+3. **有深度的现代标题规范（14~22字，具体切口 + 克制表达）**：
+   - **字数严格控制在 14~22 个字**，手机两行内读完，干净克制；
+   - **严禁流水线营销/反问说教套路**：禁止使用“……吗？听听专家怎么说”“必须马上……吗”“XX医生提醒：”“别慌”“避坑”“交学费”“正在悄悄破坏”“天然屏障”“别让…还添焦虑”“小常识别忽视”等陈旧、说教或制造廉价恐慌的句式；
+   - **严禁“端着写抽象大词”**：深度感来自具体切口，**绝不堆砌**“底气、生态、平衡感、暖护、成熟选择、生活主动权、赋能”等宏观空词或公文腔；每条标题必须锚定一个**具体物件、检查单细节、日常习惯或真实对话瞬间**；
+   - **多用洞察陈述、生活隐喻或克制留白**：像高质量专栏或资深医生/内行朋友在认真写字，例如：「拿到体检报告那晚，很多女生都在悄悄搜同一个词」「妇科超声单上的加粗字眼：看懂随访里的分寸感」「两条杠之后的等待：为什么医生常劝你再等两周」「过度干净的代价：当每天洗洗变成温和消耗」。
 4. **可执行写作要点**：每条给出 1~2 句具体的写作切入点（brief）和 2~3 个知识库检索关键词（keywords），方便后续一键直接成稿。
+5. **平台合规与品牌调性（严防限流与低端营销感）**：${isEnterprise
+    ? '严禁在标题中使用“最、第一、绝对、100%”等广告法违禁极限词或低俗噱头词，保持专业、克制、可信赖的品牌调性。'
+    : '严禁在标题中直接使用“人流、无痛人流、流产价格、低价手术、肿瘤、癌症、性病、包治、根治、100%有效”等高危限流词或引发恐慌/拉低医院调性的直白医疗营销词；涉及早孕、妇科、男科或肿物筛查等敏感专科项目时，必须改从“早孕检查确认、结节/息肉随访、体检指标解读、规范评估与科学护理”等温和专业的科普视角切入（以高频安全科普和诊疗透明化为主力）。'}
 
 ## 严格输出格式
 只输出一个合法的 JSON 数组（不要任何 Markdown 解释、前缀或后缀），数组长度必须为 ${count}，每项格式如下：
 [
   {
-    "angle": "4字角度标签（如：科普避坑、专家案例、应季提醒、套餐种草）",
-    "title": "极具吸引力的具体核心选题",
-    "brief": "写作切入点与核心卖点（40-80字）",
+    "angle": "4字专栏角度标签（如：${isEnterprise ? '一线观察、观念拆解、细节解读、真实决策' : '诊室观察、观念拆解、指标解读、生活分寸'}）",
+    "title": "有洞察力、克制耐看的标题",
+    "brief": "写作切入点与核心观点（40-80字）",
     "keywords": ["关键词1", "关键词2"]
   }
 ]`;
@@ -445,7 +452,6 @@ ${focusSection}${avoidSection}
 
         const orgContext = buildOrgPlannerContext();
         const existingPlans = loadTopicPlans();
-        const existingTitles = existingPlans.map((p) => p.title);
 
         isPlannerGenerating = true;
         if (genBtn) {
@@ -465,40 +471,13 @@ ${focusSection}${avoidSection}
         }
 
         try {
-            if (typeof window.callAiTextProvider !== 'function') {
-                throw new Error('AI 文本调用通道未就绪，请刷新后重试');
-            }
-
-            const profileIdAtStart = getActiveProfileId();
-            const prompt = buildPlannerPrompt({
+            const newlyGenerated = await requestGeneratedTopics({
                 count,
                 mode,
                 focus,
                 orgContext,
-                existingTitles
+                existingPlans
             });
-
-            const raw = await window.callAiTextProvider(prompt, null);
-            const items = extractJsonArrayFromAiText(raw);
-
-            const newlyGenerated = items.map((item, idx) => ({
-                id: `tp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${idx}`,
-                angle: String(item.angle || '机构精选').slice(0, 12),
-                title: String(item.title || '').trim(),
-                brief: String(item.brief || '').trim(),
-                keywords: Array.isArray(item.keywords) ? item.keywords.map((k) => String(k).trim()).filter(Boolean) : [],
-                status: 'pending',
-                createdAt: Date.now()
-            })).filter((x) => x.title);
-
-            if (newlyGenerated.length === 0) {
-                throw new Error('未能生成有效选题，请重试');
-            }
-
-            // 新生成的排在最前面，方便直接选用
-            const merged = [...newlyGenerated, ...existingPlans];
-            saveTopicPlans(merged, profileIdAtStart);
-
             if (typeof showNotification === 'function') {
                 showNotification(`已为「${getActiveOrgName()}」新增 ${newlyGenerated.length} 条选题！`, 'success');
             }
@@ -516,6 +495,43 @@ ${focusSection}${avoidSection}
             renderPlannerList();
         }
     };
+
+    async function requestGeneratedTopics({ count, mode, focus = '', orgContext, existingPlans }) {
+        if (typeof window.callAiTextProvider !== 'function') {
+            throw new Error('AI 文本调用通道未就绪，请刷新后重试');
+        }
+        const profileIdAtStart = getActiveProfileId();
+        const existingTitles = (existingPlans || []).map((p) => p.title);
+        const prompt = buildPlannerPrompt({
+            count,
+            mode,
+            focus,
+            orgContext: orgContext || buildOrgPlannerContext(),
+            existingTitles
+        });
+
+        const raw = await window.callAiTextProvider(prompt, null);
+        const items = extractJsonArrayFromAiText(raw);
+
+        const newlyGenerated = items.map((item, idx) => ({
+            id: `tp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${idx}`,
+            angle: String(item.angle || '机构精选').slice(0, 12),
+            title: String(item.title || '').trim(),
+            brief: String(item.brief || '').trim(),
+            keywords: Array.isArray(item.keywords) ? item.keywords.map((k) => String(k).trim()).filter(Boolean) : [],
+            status: 'pending',
+            createdAt: Date.now()
+        })).filter((x) => x.title);
+
+        if (newlyGenerated.length === 0) {
+            throw new Error('未能生成有效选题，请重试');
+        }
+
+        // 新生成的排在最前面，方便直接选用
+        const merged = [...newlyGenerated, ...(existingPlans || [])];
+        saveTopicPlans(merged, profileIdAtStart);
+        return newlyGenerated;
+    }
 
     function applyPlanItemToComposer(item) {
         const topicInput = document.getElementById('ai-topic');
@@ -546,14 +562,53 @@ ${focusSection}${avoidSection}
         }
     };
 
-    window.pickRandomPlannedTopic = function () {
+    window.pickRandomPlannedTopic = async function () {
+        if (isPlannerGenerating) return;
         const plans = loadTopicPlans();
         const pending = plans.filter((p) => p.status !== 'done');
 
         if (pending.length === 0) {
-            window.switchAiWriterTab('calendar');
-            if (typeof showNotification === 'function') {
-                showNotification('当前机构暂无待用选题，请先点击「生成选题」', 'info');
+            const readiness = checkOrgProfileReadiness();
+            if (!readiness.ready) {
+                if (typeof showNotification === 'function') {
+                    showNotification(readiness.reason, 'error');
+                }
+                return;
+            }
+            const pickBtn = document.getElementById('ai-pick-random-btn');
+            const prevHtml = pickBtn ? pickBtn.innerHTML : '';
+            isPlannerGenerating = true;
+            if (pickBtn) {
+                pickBtn.disabled = true;
+                pickBtn.textContent = '出题中...';
+            }
+            try {
+                const mode = document.getElementById('ai-mode')?.value || 'medical';
+                const focus = (document.getElementById('ai-topic')?.value || '').trim();
+                const newlyGenerated = await requestGeneratedTopics({
+                    count: 1,
+                    mode,
+                    focus,
+                    orgContext: buildOrgPlannerContext(),
+                    existingPlans: plans
+                });
+                const picked = newlyGenerated[0];
+                applyPlanItemToComposer(picked);
+                renderPlannerList();
+                if (typeof showNotification === 'function') {
+                    showNotification(`已现想「${picked.angle || '精选'}」选题：${picked.title}`, 'success');
+                }
+            } catch (err) {
+                console.error('单条出题失败:', err);
+                if (typeof showNotification === 'function') {
+                    showNotification(`出题失败: ${err.message}`, 'error');
+                }
+            } finally {
+                isPlannerGenerating = false;
+                if (pickBtn) {
+                    pickBtn.disabled = false;
+                    pickBtn.innerHTML = prevHtml;
+                }
             }
             return;
         }
