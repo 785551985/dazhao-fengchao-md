@@ -180,7 +180,7 @@
                         <div class="cf-section-head">
                             <div>
                                 <div class="cf-section-title">独立配图组 <span class="cf-count" id="cf-img-count">0 张</span></div>
-                                <div class="cf-section-sub">图与文案完全独立 · 自动复用正文配图并合成 3:4 要点卡片（0 额外生图消耗）</div>
+                                <div class="cf-section-sub">图与文案完全独立 · 自动生成 3:4 高清要点卡片</div>
                             </div>
                             <div class="cf-head-right">
                                 <div class="cf-skin-pills" id="cf-skin-pills">
@@ -287,6 +287,7 @@
                             <div class="cf-head-right">
                                 <button type="button" class="cf-btn cf-btn-ghost" onclick="copyCardFeedTitle()">复制标题</button>
                                 <button type="button" class="cf-btn cf-btn-dark" onclick="copyCardFeedPureBody()">一键复制纯文案</button>
+                                <button type="button" class="cf-btn cf-btn-ghost" onclick="copyCardFeedPinnedComment()">复制置顶语</button>
                             </div>
                         </div>
                         <div class="cf-field">
@@ -302,6 +303,12 @@
                                 <span id="cf-body-count" class="cf-char-count">0 字</span>
                             </div>
                             <div id="cf-pure-body" class="cf-body-box">暂无正文内容</div>
+                        </div>
+                        <div class="cf-field" style="margin-top: 12px;">
+                            <div class="cf-field-label">
+                                <span>评论区置顶引导语（发帖后自评置顶接流）</span>
+                            </div>
+                            <div id="cf-pinned-comment" class="cf-title-box" style="font-weight: 400; font-size: 13px; color: #3f3f46; line-height: 1.65;">暂无评论区置顶引导语</div>
                         </div>
                     </section>
                 </div>
@@ -372,6 +379,7 @@
                         <button type="button" onclick="insertEditorialCard('compare')">误区 vs 真相双栏对比卡</button>
                         <button type="button" onclick="insertEditorialCard('stat')">核心数据大字卡</button>
                         <button type="button" onclick="insertEditorialCard('tip')">医生提醒 / 专家寄语卡</button>
+                        <button type="button" onclick="insertEditorialCard('orgcard')">机构信息底卡（自动读取资料）</button>
                     </div>
                 </div>
                 <span class="status-sep">·</span>
@@ -809,6 +817,10 @@
                                             <span id="planner-org-name" class="planner-org-name">默认主体</span>
                                         </div>
                                         <div class="planner-actions-group">
+                                            <select id="planner-channel" class="planner-select" onchange="setPlannerChannel(this.value)" title="切换长文选题或贴图轻选题">
+                                                <option value="article" selected>长文选题（公众号）</option>
+                                                <option value="card">贴图轻选题（小红书/抖音）</option>
+                                            </select>
                                             <select id="planner-count" class="planner-select" title="选择每次生成选题数量">
                                                 <option value="1">生成 1 条</option>
                                                 <option value="5" selected>生成 5 条</option>
@@ -953,7 +965,7 @@
                 <header class="modal__header">
                     <div>
                         <h2 class="modal__title" id="modal-publish-kit-title">封面与发稿助手<span id="kit-platform-badge" class="kit-platform-badge">微信公众号</span></h2>
-                        <p class="editorial-modal-sub" id="kit-modal-sub">直接复用正文标题与配图，0 消耗裁切标准封面；仅按需点击 AI 辅助</p>
+                        <p class="editorial-modal-sub" id="kit-modal-sub">自动匹配正文标题与配图生成标准封面，支持按需使用 AI 辅助优化</p>
                     </div>
                     <button class="modal__close" aria-label="Close modal" data-micromodal-close></button>
                 </header>
@@ -1003,7 +1015,7 @@
                     <!-- 1.5 贴图号连环卡片组（小绿书 / 抖音图文 / 小红书，0 消耗纯本地 Canvas 渲染） -->
                     <div class="kit-section" id="kit-carousel-section" style="display:none;">
                         <div class="kit-section-header">
-                            <span class="kit-section-title" id="kit-carousel-heading">3:4 贴图卡片组（0 消耗 · 900×1200 · 一鱼三吃）</span>
+                            <span class="kit-section-title" id="kit-carousel-heading">3:4 贴图卡片组（900×1200）</span>
                             <div style="display:flex; gap:6px; align-items:center;">
                                 <div class="kit-pill-group" id="kit-cardskin-pills">
                                     <button type="button" class="kit-pill active" data-skin="apple-memo" onclick="setCarouselCardSkin('apple-memo', this)">备忘录</button>

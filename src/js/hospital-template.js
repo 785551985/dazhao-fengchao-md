@@ -329,62 +329,84 @@ function generateContentArea(content) {
 
 // 注：知识库相关信息已简化，通用模板不再包含科室特定信息
 
-// 生成模板底部
-function generateTemplateFooter(template, hospitalInfo, templateType) {
-    // 只有当有底部内容时才添加分割线
-    const hasFooterContent =
-        template.footerContent ||
-        template.hospitalAddress ||
-        template.hospitalPhone ||
-        template.hospitalWebsite ||
-        template.workingHours ||
-        template.emergencyHours ||
-        template.transportation;
+// 生成顶部横幅图 Markdown（仅在开启自动模板且配置了 headerBanner 时返回）
+function buildHeaderBannerMarkdown() {
+    if (typeof loadHospitalTemplate === 'function') {
+        loadHospitalTemplate();
+    }
+    const t = hospitalTemplate || {};
+    if (t.autoApplyTemplate === false) return '';
+    const banner = (t.headerBanner || '').trim();
+    if (!banner) return '';
+    const alt = (t.hospitalName || '机构横幅').trim();
+    return `![${alt}](${banner})\n\n`;
+}
 
-    if (!hasFooterContent) {
+// 生成紧凑固定 4 项机构信息底卡（机构名称、营业/门诊时间、联系方式、地点）
+function buildCompactOrgFooterMarkdown(mode = 'medical') {
+    if (typeof loadHospitalTemplate === 'function') {
+        loadHospitalTemplate();
+    }
+    const kbInfo = (window.hospitalKnowledgeBase && window.hospitalKnowledgeBase.data && window.hospitalKnowledgeBase.data.basicInfo) || {};
+    const t = hospitalTemplate || {};
+
+    const customFooter = (t.footerContent || kbInfo.footerContent || '').trim();
+    if (customFooter) {
+        return `\n\n---\n\n${customFooter}\n`;
+    }
+
+    const name = (t.hospitalName || kbInfo.name || '').trim();
+    const hours = (t.workingHours || kbInfo.workingHours || '').trim();
+    const phone = (t.hospitalPhone || kbInfo.phone || '').trim();
+    const address = (t.hospitalAddress || kbInfo.address || '').trim();
+
+    // 至少有一项实质联系/时间/地点信息才输出底卡，避免只有空机构名
+    if (!hours && !phone && !address) {
         return '';
     }
 
-    let footerHtml = '---\n\n';
+    const isEnterprise =
+        mode === 'enterprise' ||
+        (name && !name.includes('院') && !name.includes('医') && !name.includes('诊所'));
 
-    // 自定义底部内容（支持文字、图片等）
-    if (template.footerContent) {
-        footerHtml += template.footerContent + '\n\n';
-    } else {
-        // 默认底部内容
-        // 简单判断逻辑：如果传入了 templateType='enterprise' 或者 模板名称不含"院/医"且含"公司/品牌"
-        const isEnterprise =
-            templateType === 'enterprise' ||
-            (template.hospitalName && !template.hospitalName.includes('院') && !template.hospitalName.includes('医'));
+    const lines = [];
+    if (name) lines.push(`名称：${name}`);
+    if (hours) lines.push(`${isEnterprise ? '营业时间' : '门诊时间'}：${hours}`);
+    if (phone) lines.push(`联系方式：${phone}`);
+    if (address) lines.push(`地点：${address}`);
 
-        footerHtml += `### ${isEnterprise ? '关于我们' : '联系我们'}\n\n`;
+    return `\n\n:::orgcard\n${lines.join('\n')}\n:::\n`;
+}
 
-        if (template.hospitalAddress) {
-            footerHtml += `**${isEnterprise ? '地址' : '地址'}：** ${template.hospitalAddress}\n\n`;
-        }
+// 生成模板底部
+function generateTemplateFooter(template, hospitalInfo, templateType) {
+    const kbInfo = hospitalInfo || (window.hospitalKnowledgeBase && window.hospitalKnowledgeBase.data && window.hospitalKnowledgeBase.data.basicInfo) || {};
+    const customFooter = (template.footerContent || '').trim();
 
-        if (template.hospitalPhone) {
-            footerHtml += `**${isEnterprise ? '联系电话' : '挂号/咨询'}：** ${template.hospitalPhone}\n\n`;
-        }
-
-        if (template.hospitalWebsite) {
-            footerHtml += `**${isEnterprise ? '官方网站' : '官网'}：** ${template.hospitalWebsite}\n\n`;
-        }
-
-        if (template.workingHours) {
-            footerHtml += `**${isEnterprise ? '营业时间' : '门诊时间'}：** ${template.workingHours}\n\n`;
-        }
-
-        if (template.emergencyHours && !isEnterprise) {
-            footerHtml += `**急诊时间：** ${template.emergencyHours}\n\n`;
-        }
-
-        if (template.transportation) {
-            footerHtml += `**${isEnterprise ? '交通指引' : '来院路线'}：** ${template.transportation}\n\n`;
-        }
+    if (customFooter) {
+        return `---\n\n${customFooter}\n\n`;
     }
 
-    return footerHtml;
+    const name = (template.hospitalName || kbInfo.name || '').trim();
+    const hours = (template.workingHours || kbInfo.workingHours || '').trim();
+    const phone = (template.hospitalPhone || kbInfo.phone || '').trim();
+    const address = (template.hospitalAddress || kbInfo.address || '').trim();
+
+    if (!hours && !phone && !address) {
+        return '';
+    }
+
+    const isEnterprise =
+        templateType === 'enterprise' ||
+        (name && !name.includes('院') && !name.includes('医') && !name.includes('诊所'));
+
+    const lines = [];
+    if (name) lines.push(`名称：${name}`);
+    if (hours) lines.push(`${isEnterprise ? '营业时间' : '门诊时间'}：${hours}`);
+    if (phone) lines.push(`联系方式：${phone}`);
+    if (address) lines.push(`地点：${address}`);
+
+    return `:::orgcard\n${lines.join('\n')}\n:::\n\n`;
 }
 
 // 应用医院模板到编辑器
@@ -782,6 +804,8 @@ function closeTemplateCopyDialog() {
 // 导出函数供其他模块使用
 window.generateHospitalTemplate = generateHospitalTemplate;
 window.applyHospitalTemplate = applyHospitalTemplate;
+window.buildCompactOrgFooterMarkdown = buildCompactOrgFooterMarkdown;
+window.buildHeaderBannerMarkdown = buildHeaderBannerMarkdown;
 window.selectTemplateByContent = selectTemplateByContent;
 window.showTemplateCopyDialog = showTemplateCopyDialog;
 window.copyTemplateContent = copyTemplateContent;

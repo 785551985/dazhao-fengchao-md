@@ -104,7 +104,7 @@ class SmartImageGenerator {
             const ratioLabel = aspectRatio === '3:4' ? '3:4 竖版小红书图文' : '16:9 宽屏公众号插图';
             const styleDirective =
                 visualStyle === 'photography'
-                    ? '用户已明确指定全篇统一使用【自然光杂志摄影风】(Natural light editorial lifestyle photography, clean modern aesthetic)，所有图片必须均为摄影风格，严禁出现插画。'
+                    ? '用户已明确指定全篇统一使用【自然光杂志摄影风】(Natural light editorial lifestyle photography, clean modern aesthetic)，所有图片必须均为摄影风格，严禁出现插画。若段落涉及隐私健康、妇科或医学检查，请优先使用阳光窗台、温茶/笔记本静物、柔和背影或干净明亮的现代空间空镜构图，避免写实医疗检查或身体部位特写触发安全审查。'
                     : visualStyle === 'illustration'
                       ? '用户已明确指定全篇统一使用【现代编辑部温暖插画风】(Modern warm editorial illustration, soft gouache and clean line art)，所有图片必须均为插画风格，严禁出现照片。'
                       : '根据机构真实行业属性与文章内容，从以下两种媒介中**二选一**作为全篇唯一画风：\n   - A. 现代编辑部插画风（Modern warm editorial illustration, soft gouache and clean line art）——适合隐私科普、抽象原理、轻松阅读；\n   - B. 自然光杂志摄影风（Natural light editorial lifestyle photography, clean modern aesthetic）——适合品牌故事、真实服务、实景展示。';

@@ -427,9 +427,16 @@ async function load() {
 
                         // 保存到localStorage
                         localStorage.setItem('image_priority_order', JSON.stringify(selectedOrder));
+                        if (typeof window.syncAutoImageOptionsVisibility === 'function') {
+                            window.syncAutoImageOptionsVisibility();
+                        }
                         console.log('📌 [配图优先级] 已更新为:', selectedOrder);
                     });
                 });
+
+                if (typeof window.syncAutoImageOptionsVisibility === 'function') {
+                    window.syncAutoImageOptionsVisibility();
+                }
 
                 // 🎯 智能配图开关联动
                 const autoImageToggle = document.getElementById('auto-image-enabled');
@@ -1357,73 +1364,6 @@ async function openSettings() {
 
     MicroModal.show('modal-settings');
     hideMenu();
-}
-
-async function exportLongImage() {
-    const iframe = document.getElementById('rightFrame');
-    const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
-    const clonedDazhao = iframeDocument.getElementById('dazhao').cloneNode(true);
-    // 移除手动图片下载，直接让 html2canvas 处理，防止下载阻塞
-    const promises = [];
-    let elements = clonedDazhao.querySelectorAll('mjx-container');
-    elements.forEach((element) => {
-        const svg = element.querySelector('svg');
-        if (svg) {
-            svg.style.width = svg.getAttribute('width');
-            svg.style.height = svg.getAttribute('height');
-            svg.removeAttribute('width');
-            svg.removeAttribute('height');
-            const parent = element.parentElement;
-            element.remove();
-            parent.appendChild(svg);
-            if (parent.classList.contains('block-equation')) {
-                parent.setAttribute('style', 'text-align: center; margin-bottom: 1rem;');
-            }
-        }
-    });
-    Promise.all(promises)
-        .then(() => {
-            clonedDazhao.classList.add('invisible');
-            // console.log(clonedDazhao.outerHTML);
-            iframeDocument.body.appendChild(clonedDazhao);
-            html2canvas(clonedDazhao, {
-                logging: false,
-                useCORS: true // 尝试启用 CORS 支持，以防 downloadImage 失败返回原 URL
-            })
-                .then((canvas) => {
-                    // 将 Canvas 转换为 JPEG 图像数据
-                    canvas.toBlob(
-                        async (blob) => {
-                            const filePath = await save({
-                                filters: [
-                                    {
-                                        name: 'Image',
-                                        extensions: ['jpeg']
-                                    }
-                                ]
-                            });
-                            if (filePath) {
-                                blob.arrayBuffer().then(async (arrayBuffer) => {
-                                    // console.log(arrayBuffer); // ArrayBuffer 内容
-                                    await writeAsBinary(filePath, arrayBuffer);
-                                });
-                            }
-                        },
-                        'image/jpeg',
-                        0.9
-                    ); // 0.9 表示 JPEG 压缩系数
-                    iframeDocument.body.removeChild(clonedDazhao);
-                })
-                .catch((error) => {
-                    console.error('Error capturing with html2canvas:', error);
-                    iframeDocument.body.removeChild(clonedDazhao);
-                    showDialog({ title: 'Error capturing with image', content: `${error}`, type: 'error' });
-                });
-        })
-        .catch((error) => {
-            console.error('An error occurred during the image processing:', error);
-            showDialog({ title: 'Error capturing with image', content: `${error}`, type: 'error' });
-        });
 }
 
 function getHiddenThemes() {

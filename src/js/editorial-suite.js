@@ -261,7 +261,7 @@ ${selection}
         },
         xiaolvshu: {
             name: '微信小绿书',
-            subDesc: '公众号图片消息贴图号：直接复用文章配图与正文小节，0 消耗生成全套 3:4 竖版卡片 + 短文案',
+            subDesc: '公众号图片消息贴图号：自动生成全套 3:4 竖版卡片与精选短文案',
             titleRule: '严格不超过 20 字，直击痛点或干货清单感，适合微信看一看公域推荐',
             summaryHeading: '小绿书正文短文案 + 话题标签（#标签）',
             summaryRule: '120 字以内的亲切短文案总结要点 + 1 句互动引导，换行附带 5~6 个 #话题标签',
@@ -275,7 +275,7 @@ ${selection}
         },
         douyin: {
             name: '抖音图文',
-            subDesc: '抖音贴图号：直接复用文章配图与正文小节，0 消耗生成全套 3:4 高清大字卡片 + 热门话题',
+            subDesc: '抖音贴图号：自动生成全套 3:4 高清大字卡片与热门话题',
             titleRule: '严格不超过 18 字，强情绪钩子或实用干货感，适合抖音信息流滑动停顿',
             summaryHeading: '抖音图文配文 + 热门话题（#话题）',
             summaryRule: '80 字以内节奏干脆的短配文 + 1 句评论区互动提问，换行附带 5 个抖音 #热门话题',
@@ -1299,12 +1299,12 @@ ${cleanText}
             // 默认零消耗：优先直接复用正文已选配图进行实时排版，不自动烧 AI 生图额度
             if (currentPublishKit.coverImageObj) {
                 rerenderPublishCoverCanvas();
-                if (statusEl) statusEl.textContent = `${spec.name} 标题、摘要与成品封面已就绪（已直接复用正文配图，0 生图消耗）`;
+                if (statusEl) statusEl.textContent = `${spec.name} 标题、摘要与成品封面已就绪`;
             } else {
                 const imgs = renderArticleImageThumbs();
                 if (imgs.length > 0) {
                     await selectArticleImageAsCover(imgs[0], 0);
-                    if (statusEl) statusEl.textContent = `${spec.name} 标题、摘要与成品封面已就绪（已直接复用正文配图，0 生图消耗）`;
+                    if (statusEl) statusEl.textContent = `${spec.name} 标题、摘要与成品封面已就绪`;
                 } else {
                     if (statusEl) statusEl.textContent = `标题与摘要已生成；正文暂无配图，可上传本地图或点击「AI 另画底图」`;
                 }
@@ -1719,7 +1719,8 @@ ${md}`;
     const EDITORIAL_CARD_TEMPLATES = {
         compare: `\n:::compare\n误区：很多人以为没有不舒服，就不需要做定期检查。\n真相：许多早期变化并无明显症状，规范体检才能把主动权握在自己手里。\n:::\n`,
         stat: `\n:::stat\n数字：80%\n标题：早筛查、早干预可显著降低健康风险\n说明：建议每年保持一次规范的专科健康检查。\n:::\n`,
-        tip: `\n:::tip 医生提醒\n如出现持续不适或指标异常，请及时前往正规医疗机构由专科医生评估，切勿自行用药延误时机。\n:::\n`
+        tip: `\n:::tip 医生提醒\n如出现持续不适或指标异常，请及时前往正规医疗机构由专科医生评估，切勿自行用药延误时机。\n:::\n`,
+        orgcard: `\n:::orgcard\n名称：机构或品牌名称\n营业时间：08:00 - 17:30\n联系方式：请填写咨询电话或微信号\n地点：请填写详细地址（线上/上门业务可删除此行）\n:::\n`
     };
 
     function toggleCardInsertMenu(e) {
@@ -1730,7 +1731,14 @@ ${md}`;
     window.toggleCardInsertMenu = toggleCardInsertMenu;
 
     function insertEditorialCard(kind) {
-        const tpl = EDITORIAL_CARD_TEMPLATES[kind];
+        let tpl = EDITORIAL_CARD_TEMPLATES[kind];
+        if (kind === 'orgcard' && typeof window.buildCompactOrgFooterMarkdown === 'function') {
+            const modeVal = document.getElementById('ai-mode')?.value || 'medical';
+            const dynamicOrg = window.buildCompactOrgFooterMarkdown(modeVal);
+            if (dynamicOrg && dynamicOrg.trim()) {
+                tpl = dynamicOrg;
+            }
+        }
         const menu = document.getElementById('cardInsertMenu');
         if (menu) menu.classList.remove('open');
         if (!tpl) return;
@@ -1738,7 +1746,10 @@ ${md}`;
         if (leftFrame && leftFrame.contentWindow) {
             leftFrame.contentWindow.postMessage({ type: 'insertAtCursor', value: tpl }, '*');
             if (typeof showNotification === 'function') {
-                showNotification('已插入排版卡片，直接修改文字即可实时预览', 'success');
+                showNotification(
+                    kind === 'orgcard' ? '已插入当前机构信息底卡，可直接修改或保留' : '已插入排版卡片，直接修改文字即可实时预览',
+                    'success'
+                );
             }
         }
     }
@@ -3240,6 +3251,8 @@ ${md}`;
 
     function parseArticleToCarouselSlides(md) {
         const cleaned = String(md || '')
+            .replace(/^\s*【评论区置顶】.*$/gm, '')
+            .replace(/:::orgcard[\s\S]*?:::/g, '')
             .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
             .replace(/<[^>]+>/g, '')
             .replace(/:::(?:compare|stat|tip)[^\n]*\n([\s\S]*?)\n:::/g, '$1')
@@ -3253,8 +3266,10 @@ ${md}`;
         const stripInlineTags = (s) => {
             let out = String(s || '')
                 .replace(/(?:^|\s)#[^\s#]{1,24}(?=\s|$)/g, '')
-                .replace(/\*\*([^*]+)\*\*/g, '$1')
+                .replace(/\*\*([^*\r\n]+?)\*\*/g, '\uE001$1\uE002')
                 .replace(/[*_`>#]/g, '')
+                .replace(/\uE001/g, '**')
+                .replace(/\uE002/g, '**')
                 .trim();
             // 避免 "- 1. xxx" 变成 "• 1. xxx" 的双重列表符号
             if (/^[-*+]\s+\d+[.、．]/.test(out)) {
@@ -3538,8 +3553,11 @@ ${md}`;
             ctx.fill();
             cursorY += 32;
 
-            // 图文卡下半区正文自适应字号（30px -> 27px -> 24px -> 21px），确保 100% 完整展示不截断
-            const paras = String(slide.body || '').split(/\r?\n/).filter(Boolean);
+            // 图文卡下半区正文自适应字号（30px -> 27px -> 24px -> 21px），清理 ** 标记确保绝不裸露星号
+            const paras = String(slide.body || '')
+                .replace(/\*\*([^*\r\n]+?)\*\*/g, '$1')
+                .split(/\r?\n/)
+                .filter(Boolean);
             const maxY = H - 144;
             const availImgBodyH = Math.max(120, maxY - cursorY);
             const imgBodyPresets = [
@@ -3576,23 +3594,29 @@ ${md}`;
                 if (cursorY > maxY) break;
             }
         } else {
-            // === 高定大字要点卡：超大标题 + 精致色块段落容器，视觉饱满大气 ===
+            // === 高定大字要点卡：精致眉标 + 短标题 + 支持 **重点高亮** 的清爽正文 ===
             if (skinId === 'brutal') {
-                drawRoundedRect(ctx, 84, cursorY, 92, 92, 20);
+                drawRoundedRect(ctx, 84, cursorY, 64, 52, 12);
                 ctx.fillStyle = '#bef264';
                 ctx.fill();
                 ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 3.5;
                 ctx.stroke();
-                ctx.font = `900 44px Arial, sans-serif`;
+                ctx.font = `900 28px Arial, sans-serif`;
                 ctx.fillStyle = '#111111';
-                ctx.fillText(numStr, 105, cursorY + 24);
-                cursorY += 122;
+                ctx.fillText(numStr, 100, cursorY + 12);
+                cursorY += 76;
             } else if (skinId !== 'medical') {
-                ctx.font = `900 104px Arial, sans-serif`;
-                ctx.fillStyle = skin.numColor;
-                ctx.fillText(numStr, 84, cursorY);
-                cursorY += 116;
+                // 精致杂志眉标（收束巨无霸序号，把视觉主角还给标题与带荧光重点的正文）
+                const badgeText = skinId === 'editorial' || skinId === 'dark' ? `PART ${numStr}` : `NOTE ${numStr}`;
+                ctx.font = `800 20px Arial, sans-serif`;
+                const bw = ctx.measureText(badgeText).width + 26;
+                drawRoundedRect(ctx, 84, cursorY, bw, 36, 99);
+                ctx.fillStyle = skinId === 'dark' ? 'rgba(230,198,124,0.16)' : skin.highlightBg;
+                ctx.fill();
+                ctx.fillStyle = skinId === 'dark' ? '#e6c67c' : skin.accent;
+                ctx.fillText(badgeText, 97, cursorY + 8);
+                cursorY += 56;
             }
 
             // 大字标题自适应字号（50px -> 44px -> 38px）+ 主题荧光底纹，保证完整显示绝不截断
@@ -3610,7 +3634,7 @@ ${md}`;
             titleLines.forEach((line) => {
                 if (skinId === 'apple-memo' || skinId === 'paper' || skinId === 'brutal') {
                     const lw = ctx.measureText(line).width;
-                    drawRoundedRect(ctx, 80, cursorY + Math.round(cardTitleFs * 0.64), Math.min(lw + 18, W - 160), Math.round(cardTitleFs * 0.44), 7);
+                    drawRoundedRect(ctx, 80, cursorY + Math.round(cardTitleFs * 0.64), Math.min(lw + 18, W - 160), Math.round(cardTitleFs * 0.42), 7);
                     ctx.fillStyle = skin.highlightBg;
                     ctx.fill();
                 }
@@ -3623,12 +3647,88 @@ ${md}`;
                 drawHandDrawnWaveLine(ctx, 84, cursorY + 12, 118, skin.accent);
             } else {
                 ctx.fillStyle = skin.accent;
-                drawRoundedRect(ctx, 84, cursorY + 8, skinId === 'editorial' ? 110 : 64, 7, 3.5);
+                drawRoundedRect(ctx, 84, cursorY + 8, skinId === 'editorial' ? 96 : 56, 6, 3);
                 ctx.fill();
             }
-            cursorY += 46;
+            cursorY += 44;
 
-            // 自适应黄金字号引擎：正文采用 400 清爽字重，合并为单张整洁卡片容器，自动识别列表项并做垂直重心微调
+            // 富文本行内 **重点高亮** 解析、换行与绘制引擎
+            const parseRichChars = (str) => {
+                const chars = [];
+                const parts = String(str || '').split(/(\*\*[^*\r\n]+?\*\*)/g);
+                for (const part of parts) {
+                    if (!part) continue;
+                    const isBold = part.startsWith('**') && part.endsWith('**') && part.length > 4;
+                    const clean = isBold ? part.slice(2, -2) : part.replace(/\*\*/g, '');
+                    for (const ch of Array.from(clean)) {
+                        chars.push({ ch, bold: isBold });
+                    }
+                }
+                return chars;
+            };
+            const wrapRichLines = (str, maxW, fs, maxLines = 14) => {
+                const chars = parseRichChars(str);
+                const noStartPunct = /^[，。！？、；：）》」』”’,.!?;:\])]/;
+                const lines = [];
+                let curChars = [];
+                let curW = 0;
+                for (let ci = 0; ci < chars.length; ci++) {
+                    const token = chars[ci];
+                    ctx.font = `${token.bold ? 700 : 400} ${fs}px ${fontFamily}`;
+                    const cw = ctx.measureText(token.ch).width;
+                    if (curW + cw > maxW && curChars.length > 0) {
+                        if (noStartPunct.test(token.ch) && curChars.length > 1) {
+                            const moved = curChars.pop();
+                            lines.push(curChars);
+                            curChars = [moved, token];
+                            ctx.font = `${moved.bold ? 700 : 400} ${fs}px ${fontFamily}`;
+                            const mw = ctx.measureText(moved.ch).width;
+                            curW = mw + cw;
+                        } else {
+                            lines.push(curChars);
+                            curChars = [token];
+                            curW = cw;
+                        }
+                        if (lines.length >= maxLines) break;
+                    } else {
+                        curChars.push(token);
+                        curW += cw;
+                    }
+                }
+                if (curChars.length > 0 && lines.length < maxLines) {
+                    lines.push(curChars);
+                }
+                return lines.map((lineChars) => {
+                    const segs = [];
+                    for (const t of lineChars) {
+                        if (segs.length > 0 && segs[segs.length - 1].bold === t.bold) {
+                            segs[segs.length - 1].text += t.ch;
+                        } else {
+                            segs.push({ text: t.ch, bold: t.bold });
+                        }
+                    }
+                    return segs;
+                });
+            };
+            const drawRichLine = (segs, startX, y, fs) => {
+                let x = startX;
+                for (const seg of segs) {
+                    ctx.font = `${seg.bold ? 700 : 400} ${fs}px ${fontFamily}`;
+                    const sw = ctx.measureText(seg.text).width;
+                    if (seg.bold) {
+                        drawRoundedRect(ctx, x - 3, y + Math.round(fs * 0.56), sw + 6, Math.round(fs * 0.48), 5);
+                        ctx.fillStyle = skin.highlightBg;
+                        ctx.fill();
+                        ctx.fillStyle = skinId === 'dark' ? '#fdf6e3' : skinId === 'brutal' ? '#111111' : skin.titleColor;
+                    } else {
+                        ctx.fillStyle = skin.bodyColor;
+                    }
+                    ctx.fillText(seg.text, x, y);
+                    x += sw;
+                }
+            };
+
+            // 自适应黄金字号引擎：支持 **重点高亮** 与智能重心微调
             const rawParas = String(slide.body || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
             const parsedParas = rawParas.map((line) => {
                 const numMatch = line.match(/^(\d+[.、])\s*(.+)$/);
@@ -3645,20 +3745,20 @@ ${md}`;
             const useBoxedCard = skinId === 'brutal' || hasArtBackdrop;
             const textStartX = useBoxedCard ? 114 : 84;
             const maxTextW = useBoxedCard ? W - 228 : W - 168;
-            const totalChars = rawParas.reduce((sum, l) => sum + l.length, 0);
-            const isShortCard = rawParas.length <= 4 && totalChars <= 120;
+            const totalChars = rawParas.reduce((sum, l) => sum + l.replace(/\*\*/g, '').length, 0);
+            const isShortCard = rawParas.length <= 4 && totalChars <= 115;
 
             const presets = [
                 ...(isShortCard
                     ? [
-                          { fs: 42, lh: 68, padY: useBoxedCard ? 30 : 12, gap: 30 },
-                          { fs: 39, lh: 63, padY: useBoxedCard ? 28 : 10, gap: 26 }
+                          { fs: 42, lh: 70, padY: useBoxedCard ? 30 : 12, gap: 32 },
+                          { fs: 39, lh: 64, padY: useBoxedCard ? 28 : 10, gap: 28 }
                       ]
                     : []),
-                { fs: 36, lh: 58, padY: useBoxedCard ? 28 : 8, gap: 24 },
-                { fs: 33, lh: 53, padY: useBoxedCard ? 24 : 6, gap: 20 },
-                { fs: 30, lh: 48, padY: useBoxedCard ? 20 : 4, gap: 18 },
-                { fs: 27, lh: 43, padY: useBoxedCard ? 18 : 4, gap: 15 },
+                { fs: 36, lh: 59, padY: useBoxedCard ? 28 : 8, gap: 24 },
+                { fs: 33, lh: 54, padY: useBoxedCard ? 24 : 6, gap: 20 },
+                { fs: 30, lh: 49, padY: useBoxedCard ? 20 : 4, gap: 18 },
+                { fs: 27, lh: 44, padY: useBoxedCard ? 18 : 4, gap: 15 },
                 { fs: 24, lh: 38, padY: useBoxedCard ? 14 : 2, gap: 12 },
                 { fs: 22, lh: 34, padY: useBoxedCard ? 12 : 2, gap: 10 }
             ];
@@ -3667,13 +3767,12 @@ ${md}`;
             let chosenLines = [];
             let chosenBoxH = 0;
             for (const preset of presets) {
-                ctx.font = `400 ${preset.fs}px ${fontFamily}`;
                 const items = [];
                 let innerH = 0;
                 for (let pi = 0; pi < parsedParas.length; pi++) {
                     const p = parsedParas[pi];
                     const indent = p.kind === 'text' ? 0 : 42;
-                    const wrapped = wrapCanvasText(ctx, p.text, maxTextW - indent, 14);
+                    const wrapped = wrapRichLines(p.text, maxTextW - indent, preset.fs, 14);
                     if (!wrapped.length) continue;
                     const itemH = wrapped.length * preset.lh - (preset.lh - preset.fs);
                     items.push({ ...p, indent, wrapped, itemH });
@@ -3688,8 +3787,7 @@ ${md}`;
 
             if (chosenLines.length > 0) {
                 const actualH = Math.min(chosenBoxH, availableH);
-                // 视觉重心微调：短卡片适度下沉至约 1/3 处，避免上面挤一团、下面大面积留白
-                const verticalNudge = actualH < availableH ? Math.min(140, Math.floor((availableH - actualH) * 0.34)) : 0;
+                const verticalNudge = actualH < availableH ? Math.min(148, Math.floor((availableH - actualH) * 0.34)) : 0;
                 const cardTop = cursorY + verticalNudge;
 
                 if (useBoxedCard) {
@@ -3725,11 +3823,9 @@ ${md}`;
                         ctx.fillText(item.marker, textStartX, lineY);
                     }
 
-                    ctx.font = `400 ${chosen.fs}px ${fontFamily}`;
-                    ctx.fillStyle = skin.bodyColor;
-                    for (const wl of item.wrapped) {
+                    for (const segs of item.wrapped) {
                         if (lineY + chosen.fs * 0.85 > cardTop + actualH) break;
-                        ctx.fillText(wl, textStartX + item.indent, lineY);
+                        drawRichLine(segs, textStartX + item.indent, lineY, chosen.fs);
                         lineY += chosen.lh;
                     }
                     lineY += chosen.gap - (chosen.lh - chosen.fs);
@@ -4090,8 +4186,17 @@ ${md}`;
     // 剥离所有图片链接与 Markdown 富文本标记，提取贴图号可直接发布的纯净标题与正文
     function extractPureCardFeedText(md) {
         let raw = String(md || '');
-        // 移除 HTML 注释和自定义排版卡片语法外壳
+        // 提取独立的「【评论区置顶】」引导语并从发帖正文中剥离
+        let pinnedComment = '';
+        const pinnedMatch = raw.match(/^\s*【评论区置顶】[：:\s]*(.+)$/m);
+        if (pinnedMatch) {
+            pinnedComment = pinnedMatch[1].replace(/\*\*/g, '').replace(/`/g, '').trim();
+            raw = raw.replace(pinnedMatch[0], '');
+        }
+
+        // 移除 HTML 注释、机构底卡和自定义排版卡片语法外壳
         raw = raw.replace(/<!--[\s\S]*?-->/g, '');
+        raw = raw.replace(/:::orgcard[\s\S]*?:::/g, '');
         raw = raw.replace(/:::[a-zA-Z0-9_-]+[^\n]*\r?\n?/g, '');
         raw = raw.replace(/^:::\s*$/gm, '');
         // 彻底剥离 Markdown 图片与 HTML img 标签
@@ -4141,7 +4246,11 @@ ${md}`;
             .replace(/\n{3,}/g, '\n\n')
             .trim();
 
-        return { title, body };
+        if (!pinnedComment && title) {
+            pinnedComment = '如果手头有看不懂的细节，或者拿不准自己属于哪种情况，可以直接在评论区打出来，看到都会抽空回~';
+        }
+
+        return { title, body, pinnedComment };
     }
 
     function syncRightPaneForPlatform(pid) {
@@ -4227,14 +4336,16 @@ ${md}`;
         }
         if (syncBtn) syncBtn.style.display = isDedicated ? 'inline-block' : 'none';
 
-        // 2. 下半区：纯文本标题 & 正文渲染（0 图片、0 Markdown 标记）
-        const { title, body } = extractPureCardFeedText(md);
+        // 2. 下半区：纯文本标题、正文与评论区置顶引导语（0 图片、0 Markdown 标记）
+        const { title, body, pinnedComment } = extractPureCardFeedText(md);
         const titleEl = document.getElementById('cf-pure-title');
         const bodyEl = document.getElementById('cf-pure-body');
+        const pinnedEl = document.getElementById('cf-pinned-comment');
         const titleCountEl = document.getElementById('cf-title-count');
         const bodyCountEl = document.getElementById('cf-body-count');
         if (titleEl) titleEl.textContent = title || '（暂无标题，请在左侧输入 # 主标题）';
         if (bodyEl) bodyEl.textContent = body || '（暂无正文内容）';
+        if (pinnedEl) pinnedEl.textContent = pinnedComment || '（暂无评论区置顶引导语）';
         if (titleCountEl) {
             const len = title.length;
             const max = cfg.titleMax || 20;
@@ -4387,6 +4498,16 @@ ${md}`;
     }
     window.copyCardFeedFullPlainText = copyCardFeedFullPlainText;
 
+    async function copyCardFeedPinnedComment() {
+        const { pinnedComment } = extractPureCardFeedText(getCurrentMarkdown());
+        if (!pinnedComment) {
+            if (typeof showNotification === 'function') showNotification('当前暂无评论区置顶引导语', 'info');
+            return;
+        }
+        await writePlainTextClipboard(pinnedComment, '已复制评论区置顶引导语，发帖后可直接自评置顶');
+    }
+    window.copyCardFeedPinnedComment = copyCardFeedPinnedComment;
+
     let _preAdaptBackup = '';
 
     async function adaptArticleToCurrentPlatform() {
@@ -4433,7 +4554,7 @@ ${md}`;
                 guide: '采用「极简实用攻略」体裁：理清实际操作顺序与关键时间窗，干脆利落方便收藏备用。'
             };
             const targetRule = isCard
-                ? `${angleRuleMap[selectedAngle] || angleRuleMap.auto}\n结构要求（必须严格遵守）：\n- 1个 10~16 字克制有洞察的主标题（\`# 标题\`，**不加 Emoji**，禁止“必须……吗”“听专家怎么说”等营销问句）；\n- 4个递进式分节，每节分成两层：\n  \`## 6~12字短标题\`（**单独成行，禁止把正文写进 \`##\` 同一行，禁止顺口溜**）\n  换行后写 **55~75 字**自然短段落（第 1 节先接住情绪/场景，第 3 节给出具体认知或事实锚点，不强迫每节都套 3 条圆点）；\n- 全文保持干净克制，小节标题不堆砌 Emoji；\n- 结尾 1 句自然评论区互动提问 + 5 个 2~6 字大众真实搜索短 #话题标签（严禁硬拼机构广告长词）。\n铁律：严禁出现“作为深耕xx领域的博主”“常态化考验”“底层逻辑”“构筑健康屏障”“科学认知”“总而言之”等生硬AI官话！`
+                ? `${angleRuleMap[selectedAngle] || angleRuleMap.auto}\n结构与口吻铁律（必须严格遵守）：\n- **活人手机打字大白话**：绝对禁止中学生散文诗（严禁微凉、身影、微风、底气、气息、推开玻璃门等文艺腔）、严禁居高临下说教，也严禁硬塞医院地址/商圈地标/“路过顺路去医院”式硬广；\n- 1个 8~15 字口语抓人的封面主标题（\`# 标题\`，不加 Emoji）；\n- 4个递进式内容卡（\`## 6~11字短标题\` 单独成行，不加 Emoji、不写顺口溜），每节正文严格控制在 **40~65 字（2~3 句短句）**，必须输出实在的信息差或可照做的细节；\n- **视觉重点高亮**：每节正文里必须用 \`**核心半句或关键词**\` 标出 1 处（6~16 字）最抓人的重点供卡片荧光高亮；\n- 结尾另起一行写 1 句自然评论区互动提问 + 5 个 2~5 字大众真实搜索短 #话题标签（严禁 8 字以上长标签），最后另起一行以 \`【评论区置顶】\` 开头写 1 句 25~55 字自然真诚的评论区自评引导语（不带违规导流词）。`
                 : cfg.rule;
             const imgRule = isCard
                 ? '2. 该平台为图文分离模式，**不要在正文段落中间保留图片语法**，专注于像真人手机打字一样鲜活的大白话与 #话题标签。'

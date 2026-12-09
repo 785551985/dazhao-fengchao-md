@@ -5,7 +5,18 @@
 
 (function () {
     let currentPlannerFilter = 'all';
+    let currentPlannerChannel = 'article'; // 'article' (长文选题) | 'card' (贴图轻选题)
     let isPlannerGenerating = false;
+
+    function getCurrentComposerChannel() {
+        const activeTile = document.querySelector('#modal-ai-writer .platform-item.active');
+        const plat = activeTile?.getAttribute('data-platform') || 'gzh';
+        return ['xhs', 'xiaolvshu', 'douyin'].includes(plat) ? 'card' : 'article';
+    }
+
+    function normalizePlanChannel(item) {
+        return item && item.channel === 'card' ? 'card' : 'article';
+    }
 
     function getActiveProfileId() {
         return localStorage.getItem('active_hospital_profile_id') || 'default';
@@ -95,8 +106,8 @@
             .replace(/'/g, '&#39;');
     }
 
-    // 抽样当前机构的模板、知识库结构化数据与文档切片
-    function buildOrgPlannerContext() {
+    // 抽样当前机构的模板、知识库结构化数据与文档切片（贴图轻选题轨自动净化地址/口号/机构全称）
+    function buildOrgPlannerContext(channel = 'article') {
         const activeId = getActiveProfileId();
         if (window.loadHospitalTemplate) window.loadHospitalTemplate();
         if (window.hospitalKnowledgeBase && typeof window.hospitalKnowledgeBase.loadKnowledgeBase === 'function') {
@@ -111,22 +122,27 @@
         const services = kbInstance?.services || {};
         const policies = kbInstance?.policies || {};
 
+        const isCard = channel === 'card';
         const parts = [];
         const orgName = getActiveOrgName();
         const industryType = info.industryType || t.industryType || '';
         const coreBusiness = info.coreBusiness || t.coreBusiness || '';
         const targetAudience = info.targetAudience || t.targetAudience || '';
 
-        parts.push(`机构名称：${orgName}`);
+        if (!isCard) {
+            parts.push(`机构名称：${orgName}`);
+        }
         if (industryType) parts.push(`所属行业/机构类型：${industryType}`);
         if (coreBusiness) parts.push(`核心业务/主营项目：${coreBusiness}`);
         if (targetAudience) parts.push(`目标客群与核心优势：${targetAudience}`);
-        if (t.hospitalSlogan || info.slogan) parts.push(`机构定位/口号：${t.hospitalSlogan || info.slogan}`);
-        if (info.type || info.level) parts.push(`机构类型/等级：${[info.type, info.level].filter(Boolean).join(' / ')}`);
-        if (Array.isArray(info.features) && info.features.length > 0) {
-            parts.push(`核心特色：${info.features.join('、')}`);
+        if (!isCard) {
+            if (t.hospitalSlogan || info.slogan) parts.push(`机构定位/口号：${t.hospitalSlogan || info.slogan}`);
+            if (info.type || info.level) parts.push(`机构类型/等级：${[info.type, info.level].filter(Boolean).join(' / ')}`);
+            if (Array.isArray(info.features) && info.features.length > 0) {
+                parts.push(`核心特色：${info.features.join('、')}`);
+            }
+            if (t.hospitalAddress || info.address) parts.push(`地址：${t.hospitalAddress || info.address}`);
         }
-        if (t.hospitalAddress || info.address) parts.push(`地址：${t.hospitalAddress || info.address}`);
 
         const deptEntries = Object.entries(departments);
         if (deptEntries.length > 0) {
@@ -207,26 +223,65 @@
         return parsed;
     }
 
-    function buildPlannerPrompt({ count, mode, focus, orgContext, existingTitles }) {
+    function buildPlannerPrompt({ count, mode, focus, orgContext, existingTitles, channel = 'article' }) {
         const now = new Date();
         const year = now.getFullYear();
         const month = now.getMonth() + 1;
         const season = month >= 3 && month <= 5 ? '春季' : month >= 6 && month <= 8 ? '夏季' : month >= 9 && month <= 11 ? '秋季' : '冬季';
         const isEnterprise = mode === 'enterprise';
-
-        const anglePool = isEnterprise
-            ? '一线观察、观念拆解、细节解读、真实决策、行业切片、应季随笔'
-            : '诊室观察、观念拆解、指标解读、温和安抚、生活分寸、应季随笔';
+        const isCard = channel === 'card';
 
         const avoidSection = existingTitles.length > 0
             ? `\n## 严禁重复清单\n以下选题已经存在，本次生成**必须完全避开**相同或高度雷同的题目：\n- ${existingTitles.slice(-40).join('\n- ')}\n`
             : '';
 
         const focusSection = focus
-            ? `\n## 本次聚焦方向（最高优先级）\n请重点围绕「${focus}」展开策划，同时结合机构自身优势。\n`
+            ? `\n## 本次聚焦方向（最高优先级）\n请重点围绕「${focus}」展开策划，同时贴合目标受众的真实需求。\n`
             : '';
 
-        return `你是一位具有杂志专栏审美与深厚洞察力的${isEnterprise ? '企业品牌内容总监' : '医疗健康新媒体内容总监'}。请严格结合以下【机构专属资料】，为该机构策划 ${count} 条不重样的全平台通用核心选题（一条选题后续可一鱼多吃，分别适配公众号深度文、贴图号图文卡、知乎问答等不同平台）。
+        if (isCard) {
+            const cardAnglePool = isEnterprise
+                ? '大实话、挑选门道、避雷细节、一看就懂、实用准备、过来人经验'
+                : '真实答疑、实用准备、指标速查、常见误解、过来人经验、一图看懂';
+
+            return `你是一位精通小红书/抖音图文（3:4 手机竖版贴图号）的资深爆款内容策划。请结合以下【行业与业务画像】，策划 ${count} 条高收藏、高转发的**贴图号原生轻选题**（严禁写成公众号散文题或企业宣传题）。
+
+## 当前客观背景
+- 当前时间：${year}年${month}月${now.getDate()}日（${season}）
+- 创作模式：${isEnterprise ? '企业商业模式' : '医疗健康模式'}
+
+## 行业与业务画像（仅作专业范围参考，严禁把机构名称或地址硬塞进标题）
+${orgContext}
+${focusSection}${avoidSection}
+## 贴图号原生选题铁律
+1. **切口极小、立刻有用**：用户刷小红书只停留 2 秒！每条选题只抓 **1 个极具体的日常困惑、检查/准备动作或反直觉真相**，绝不写宏大叙事或空泛鸡汤。
+2. **标题规范（8~15 字，活人手机口语）**：
+   - **字数严格控制在 8~15 个字**，一眼扫完，口语直白、像真人在微信/小红书发帖；
+   - **绝对禁止文艺散文腔**：严禁“初冬、微凉、大衣、身影、门后、轻声、微风、底气、平衡感、暖护、优雅”等散文/公文词；
+   - **绝对禁止老旧营销套路与机构硬广**：严禁出现机构全称、地标商圈、“听听专家怎么说”“必须马上……吗”“避坑必看”等词；
+   - 同批选题的切入角度与句式必须明显错开（可选角度：${cardAnglePool}）。
+3. **实用信息差 Brief（40~70 字）**：明确写清 4 张卡片要交付的具体信息差（解决什么真实顾虑 + 给出哪 2~3 个可照做的细节或判断标准），**严禁**写“展现医院温暖陪伴/私密空间特色”这类软文话术。
+4. **合规红线**：${isEnterprise
+    ? '严禁使用“最、第一、绝对、100%”等极限词。'
+    : '严禁直白出现“人流、流产、阴道、阴部、肿瘤、癌症、性病、根治、100%有效”等平台限流敏感词，改用温和自然的日常表达（如早孕确认、私密不适、常规检查、结节随访等）。'}
+
+## 严格输出格式
+只输出一个合法的 JSON 数组（不要任何 Markdown 解释、前缀或后缀），数组长度必须为 ${count}，每项格式如下：
+[
+  {
+    "angle": "4字角度标签（如：${isEnterprise ? '挑选门道、避雷细节、一看就懂、实用准备' : '真实答疑、实用准备、指标速查、常见误解'}）",
+    "title": "8~15字活人口语轻标题",
+    "brief": "4张卡片要讲清的具体实用信息差（40-70字）",
+    "keywords": ["2-5字真实短标签1", "2-5字真实短标签2"]
+  }
+]`;
+        }
+
+        const anglePool = isEnterprise
+            ? '一线观察、观念拆解、细节解读、真实决策、行业切片、应季随笔'
+            : '诊室观察、观念拆解、指标解读、温和安抚、生活分寸、应季随笔';
+
+        return `你是一位具有杂志专栏审美与深厚洞察力的${isEnterprise ? '企业品牌内容总监' : '医疗健康新媒体内容总监'}。请严格结合以下【机构专属资料】，为该机构策划 ${count} 条不重样的**公众号/知乎/头条长文深度选题**。
 
 ## 当前客观背景
 - 当前时间：${year}年${month}月${now.getDate()}日（${season}）
@@ -245,7 +300,7 @@ ${focusSection}${avoidSection}
    - **字数严格控制在 14~22 个字**，手机两行内读完，干净克制；
    - **严禁流水线营销/反问说教套路**：禁止使用“……吗？听听专家怎么说”“必须马上……吗”“XX医生提醒：”“别慌”“避坑”“交学费”“正在悄悄破坏”“天然屏障”“别让…还添焦虑”“小常识别忽视”等陈旧、说教或制造廉价恐慌的句式；
    - **严禁“端着写抽象大词”**：深度感来自具体切口，**绝不堆砌**“底气、生态、平衡感、暖护、成熟选择、生活主动权、赋能”等宏观空词或公文腔；每条标题必须锚定一个**具体物件、检查单细节、日常习惯或真实对话瞬间**；
-   - **多用洞察陈述、生活隐喻或克制留白**：像高质量专栏或资深医生/内行朋友在认真写字，例如：「拿到体检报告那晚，很多女生都在悄悄搜同一个词」「妇科超声单上的加粗字眼：看懂随访里的分寸感」「两条杠之后的等待：为什么医生常劝你再等两周」「过度干净的代价：当每天洗洗变成温和消耗」。
+   - **多用洞察陈述、生活隐喻或克制留白**：采用“具体物件/日常细节 + 克制专业判断”的专栏表达，同批选题的句式与切入角度必须明显错开，绝不反复套用同一种标题模板。
 4. **可执行写作要点**：每条给出 1~2 句具体的写作切入点（brief）和 2~3 个知识库检索关键词（keywords），方便后续一键直接成稿。
 5. **平台合规与品牌调性（严防限流与低端营销感）**：${isEnterprise
     ? '严禁在标题中使用“最、第一、绝对、100%”等广告法违禁极限词或低俗噱头词，保持专业、克制、可信赖的品牌调性。'
@@ -268,17 +323,28 @@ ${focusSection}${avoidSection}
         if (!listEl) return;
 
         const allPlans = loadTopicPlans();
+        const channelPlans = allPlans.filter((item) => normalizePlanChannel(item) === currentPlannerChannel);
         updatePlannerBadges(allPlans);
+
+        const statsEl = document.getElementById('planner-stats-text');
+        if (statsEl) {
+            const chLabel = currentPlannerChannel === 'card' ? '贴图轻选题' : '长文选题';
+            const chPending = channelPlans.filter((i) => i.status !== 'done').length;
+            const chDone = channelPlans.length - chPending;
+            statsEl.textContent = channelPlans.length > 0
+                ? `${chLabel} ${channelPlans.length} 条 · 待使用 ${chPending} · 已使用 ${chDone}`
+                : `当前暂无${chLabel}`;
+        }
 
         if (isPlannerGenerating) return;
 
-        const filtered = allPlans.filter((item) => {
+        const filtered = channelPlans.filter((item) => {
             if (currentPlannerFilter === 'pending') return item.status !== 'done';
             if (currentPlannerFilter === 'done') return item.status === 'done';
             return true;
         });
 
-        if (allPlans.length === 0) {
+        if (channelPlans.length === 0) {
             const orgName = getActiveOrgName();
             const readiness = checkOrgProfileReadiness();
             if (!readiness.ready) {
@@ -296,17 +362,19 @@ ${focusSection}${avoidSection}
                 `;
                 return;
             }
+            const emptyChannelTitle = currentPlannerChannel === 'card' ? '贴图轻选题池为空' : '长文选题池为空';
+            const emptyChannelDesc = currentPlannerChannel === 'card'
+                ? '专为小红书/抖音图文策划 8~15 字活人口语轻选题，切口极小、实用高收藏，不带硬广腔。'
+                : '结合当前机构的业务线与知识库，策划 14~22 字适合公众号/知乎/头条的深度专栏选题。';
             listEl.innerHTML = `
                 <div class="planner-empty">
                     <div class="planner-empty-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                     </div>
-                    <div class="planner-empty-title">「${escapeHtml(orgName)}」选题池为空</div>
-                    <div class="planner-empty-desc">
-                        系统会抽样当前机构的科室/产品、专家团队与知识库文档，结合当前季节生成不重样的通用选题，点击即可在任意平台一键开写。
-                    </div>
+                    <div class="planner-empty-title">「${escapeHtml(orgName)}」${emptyChannelTitle}</div>
+                    <div class="planner-empty-desc">${emptyChannelDesc}</div>
                     <button type="button" class="planner-btn-primary" onclick="generateTopicPlan()">
-                        立即生成一批选题
+                        立即生成一批${currentPlannerChannel === 'card' ? '贴图轻选题' : '长文选题'}
                     </button>
                 </div>
             `;
@@ -325,10 +393,12 @@ ${focusSection}${avoidSection}
 
         listEl.innerHTML = filtered.map((item) => {
             const isDone = item.status === 'done';
+            const isCardItem = normalizePlanChannel(item) === 'card';
             return `
                 <div class="planner-card ${isDone ? 'is-done' : ''}" data-plan-id="${escapeHtml(item.id)}">
                     <div class="planner-card-main">
                         <div class="planner-card-meta">
+                            <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:600;background:${isCardItem ? '#ecfdf5' : '#f4f4f5'};color:${isCardItem ? '#047857' : '#52525b'};">${isCardItem ? '贴图' : '长文'}</span>
                             <span class="planner-angle-tag">${escapeHtml(item.angle || '精选')}</span>
                             <span class="planner-status-tag ${isDone ? 'done' : 'pending'}">${isDone ? '已使用' : '待使用'}</span>
                         </div>
@@ -348,6 +418,15 @@ ${focusSection}${avoidSection}
         }).join('');
     }
 
+    window.setPlannerChannel = function (channel) {
+        currentPlannerChannel = channel === 'card' ? 'card' : 'article';
+        const sel = document.getElementById('planner-channel');
+        if (sel && sel.value !== currentPlannerChannel) {
+            sel.value = currentPlannerChannel;
+        }
+        renderPlannerList();
+    };
+
     window.switchAiWriterTab = function (tabName) {
         const tabs = document.querySelectorAll('#modal-ai-writer .ai-writer-tab');
         tabs.forEach((btn) => {
@@ -360,6 +439,9 @@ ${focusSection}${avoidSection}
         if (calendarTab) calendarTab.classList.toggle('active', tabName === 'calendar');
 
         if (tabName === 'calendar') {
+            currentPlannerChannel = getCurrentComposerChannel();
+            const sel = document.getElementById('planner-channel');
+            if (sel) sel.value = currentPlannerChannel;
             renderPlannerList();
         }
     };
@@ -449,8 +531,10 @@ ${focusSection}${avoidSection}
         const count = Math.min(20, Math.max(1, parseInt(countSelect?.value || '5', 10)));
         const focus = (focusInput?.value || '').trim();
         const mode = document.getElementById('ai-mode')?.value || 'medical';
+        const channel = document.getElementById('planner-channel')?.value === 'card' ? 'card' : currentPlannerChannel;
+        currentPlannerChannel = channel;
 
-        const orgContext = buildOrgPlannerContext();
+        const orgContext = buildOrgPlannerContext(channel);
         const existingPlans = loadTopicPlans();
 
         isPlannerGenerating = true;
@@ -459,13 +543,14 @@ ${focusSection}${avoidSection}
             genBtn.textContent = '生成中...';
         }
         if (listEl) {
+            const chLabel = channel === 'card' ? '贴图轻选题' : '长文选题';
             listEl.innerHTML = `
                 <div class="planner-loading">
                     <div class="spinning" style="display: inline-block; margin-bottom: 10px;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
                     </div>
-                    <div style="font-weight: 600; color: #18181b; margin-bottom: 4px;">正在为「${escapeHtml(getActiveOrgName())}」生成 ${count} 条专属选题...</div>
-                    <div style="font-size: 12px; color: #71717a;">正在抽样机构业务线与知识库文档，自动避重生成</div>
+                    <div style="font-weight: 600; color: #18181b; margin-bottom: 4px;">正在为「${escapeHtml(getActiveOrgName())}」生成 ${count} 条${chLabel}...</div>
+                    <div style="font-size: 12px; color: #71717a;">${channel === 'card' ? '正在按小红书/抖音图文口语与实用信息差标准策划' : '正在抽样机构业务线与知识库文档，自动避重生成'}</div>
                 </div>
             `;
         }
@@ -475,11 +560,12 @@ ${focusSection}${avoidSection}
                 count,
                 mode,
                 focus,
+                channel,
                 orgContext,
                 existingPlans
             });
             if (typeof showNotification === 'function') {
-                showNotification(`已为「${getActiveOrgName()}」新增 ${newlyGenerated.length} 条选题！`, 'success');
+                showNotification(`已为「${getActiveOrgName()}」新增 ${newlyGenerated.length} 条${channel === 'card' ? '贴图轻选题' : '长文选题'}！`, 'success');
             }
         } catch (err) {
             console.error('生成选题失败:', err);
@@ -496,7 +582,7 @@ ${focusSection}${avoidSection}
         }
     };
 
-    async function requestGeneratedTopics({ count, mode, focus = '', orgContext, existingPlans }) {
+    async function requestGeneratedTopics({ count, mode, focus = '', channel = 'article', orgContext, existingPlans }) {
         if (typeof window.callAiTextProvider !== 'function') {
             throw new Error('AI 文本调用通道未就绪，请刷新后重试');
         }
@@ -506,7 +592,8 @@ ${focusSection}${avoidSection}
             count,
             mode,
             focus,
-            orgContext: orgContext || buildOrgPlannerContext(),
+            channel,
+            orgContext: orgContext || buildOrgPlannerContext(channel),
             existingTitles
         });
 
@@ -515,6 +602,7 @@ ${focusSection}${avoidSection}
 
         const newlyGenerated = items.map((item, idx) => ({
             id: `tp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${idx}`,
+            channel: channel === 'card' ? 'card' : 'article',
             angle: String(item.angle || '机构精选').slice(0, 12),
             title: String(item.title || '').trim(),
             brief: String(item.brief || '').trim(),
@@ -527,7 +615,6 @@ ${focusSection}${avoidSection}
             throw new Error('未能生成有效选题，请重试');
         }
 
-        // 新生成的排在最前面，方便直接选用
         const merged = [...newlyGenerated, ...(existingPlans || [])];
         saveTopicPlans(merged, profileIdAtStart);
         return newlyGenerated;
@@ -536,10 +623,12 @@ ${focusSection}${avoidSection}
     function applyPlanItemToComposer(item) {
         const topicInput = document.getElementById('ai-topic');
         const reqInput = document.getElementById('ai-requirements');
+        const isCardItem = normalizePlanChannel(item) === 'card';
 
         if (topicInput) topicInput.value = item.title || '';
         if (reqInput) {
-            const kwLine = Array.isArray(item.keywords) && item.keywords.length > 0
+            // 贴图轻选题不把冗余关键词串拼进写作要求，保持干净实用要点
+            const kwLine = !isCardItem && Array.isArray(item.keywords) && item.keywords.length > 0
                 ? `\n关联关键词：${item.keywords.join('、')}`
                 : '';
             const angleLine = item.angle ? `【选题角度：${item.angle}】\n` : '';
@@ -554,18 +643,31 @@ ${focusSection}${avoidSection}
         const item = plans.find((p) => p.id === planId);
         if (!item) return;
 
+        // 自动联动单篇创作的发布平台，避免贴图轻选题误用公众号或长文选题误用贴图号
+        const targetChannel = normalizePlanChannel(item);
+        const curChannel = getCurrentComposerChannel();
+        if (targetChannel !== curChannel && typeof window.selectPlatform === 'function') {
+            const targetPlat = targetChannel === 'card' ? 'xhs' : 'gzh';
+            const tile = document.querySelector(`#modal-ai-writer .platform-item[data-platform="${targetPlat}"]`);
+            if (tile) window.selectPlatform(targetPlat, tile);
+        }
+
         applyPlanItemToComposer(item);
         window.switchAiWriterTab('content');
 
         if (typeof showNotification === 'function') {
-            showNotification('已填入选题与写作要点，点击「开始创作」即可成稿', 'success');
+            showNotification(
+                `已填入${targetChannel === 'card' ? '贴图轻选题' : '长文选题'}与要点，点击「开始创作」即可成稿`,
+                'success'
+            );
         }
     };
 
     window.pickRandomPlannedTopic = async function () {
         if (isPlannerGenerating) return;
         const plans = loadTopicPlans();
-        const pending = plans.filter((p) => p.status !== 'done');
+        const targetChannel = getCurrentComposerChannel();
+        const pending = plans.filter((p) => p.status !== 'done' && normalizePlanChannel(p) === targetChannel);
 
         if (pending.length === 0) {
             const readiness = checkOrgProfileReadiness();
@@ -589,14 +691,15 @@ ${focusSection}${avoidSection}
                     count: 1,
                     mode,
                     focus,
-                    orgContext: buildOrgPlannerContext(),
+                    channel: targetChannel,
+                    orgContext: buildOrgPlannerContext(targetChannel),
                     existingPlans: plans
                 });
                 const picked = newlyGenerated[0];
                 applyPlanItemToComposer(picked);
                 renderPlannerList();
                 if (typeof showNotification === 'function') {
-                    showNotification(`已现想「${picked.angle || '精选'}」选题：${picked.title}`, 'success');
+                    showNotification(`已现想${targetChannel === 'card' ? '贴图' : '长文'}选题：${picked.title}`, 'success');
                 }
             } catch (err) {
                 console.error('单条出题失败:', err);
@@ -621,7 +724,7 @@ ${focusSection}${avoidSection}
 
         applyPlanItemToComposer(picked);
         if (typeof showNotification === 'function') {
-            showNotification(`已抽取「${picked.angle || '精选'}」选题：${picked.title}`, 'success');
+            showNotification(`已抽取${targetChannel === 'card' ? '贴图' : '长文'}选题：${picked.title}`, 'success');
         }
     };
 
@@ -644,15 +747,16 @@ ${focusSection}${avoidSection}
     };
 
     window.clearDonePlannedTopics = function () {
-        const plans = loadTopicPlans().filter((p) => p.status !== 'done');
+        const plans = loadTopicPlans().filter((p) => !(normalizePlanChannel(p) === currentPlannerChannel && p.status === 'done'));
         saveTopicPlans(plans);
         renderPlannerList();
     };
 
     window.clearAllPlannedTopics = function () {
         const plans = loadTopicPlans();
-        if (plans.length === 0) return;
-        saveTopicPlans([]);
+        const remaining = plans.filter((p) => normalizePlanChannel(p) !== currentPlannerChannel);
+        if (remaining.length === plans.length) return;
+        saveTopicPlans(remaining);
         renderPlannerList();
     };
 

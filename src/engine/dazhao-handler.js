@@ -155,6 +155,38 @@ ${desc ? `<span data-ed-role="stat-desc" style="display:block;font-size:13px;col
 </section>\n`;
     });
 
+    // 4. 固定机构信息底卡（紧凑 4 项：机构名称、营业/门诊时间、联系方式、地点）
+    out = out.replace(/:::orgcard\s*\r?\n([\s\S]*?)\r?\n:::/g, (_, body) => {
+        let orgName = '';
+        const rows = [];
+        body.split(/\r?\n/).forEach((line) => {
+            const trimmed = line.trim();
+            if (!trimmed) return;
+            const m = trimmed.match(/^([^：:]{2,8})[：:]\s*(.+)$/);
+            if (!m) return;
+            const label = m[1].trim();
+            const val = m[2].trim();
+            if (!val) return;
+            if (/^(?:名称|机构|机构名称|医院|品牌)$/.test(label)) {
+                orgName = val;
+            } else {
+                rows.push({ label, val });
+            }
+        });
+        if (!orgName && rows.length === 0) return '';
+        const boxBorder = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        const rowsHtml = rows
+            .map(
+                (r) =>
+                    `<p style="margin:4px 0 0;font-size:13px;line-height:1.65;color:#52525b;"><span data-ed-role="org-label" style="color:${p.dark};font-weight:600;margin-right:6px;">${esc(r.label)}</span>${esc(r.val)}</p>`
+            )
+            .join('');
+        return `\n<section data-ed-card="orgcard" style="margin:24px 0 10px;padding:14px 16px;background:${p.soft};border:${boxBorder};border-radius:10px;text-align:left;${cardShadow}">
+${orgName ? `<p data-ed-role="org-name" style="margin:0 0 ${rows.length ? '8px' : '0'};padding-bottom:${rows.length ? '7px' : '0'};border-bottom:${rows.length ? `1px solid ${p.border}` : 'none'};font-size:14.5px;font-weight:700;color:${p.dark};line-height:1.45;"><span data-ed-role="org-dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${p.main};vertical-align:middle;margin-right:8px;margin-top:-2px;"></span>${esc(orgName)}</p>` : ''}
+${rowsHtml}
+</section>\n`;
+    });
+
     return out;
 }
 
@@ -270,7 +302,7 @@ function syncThemeSectionHeaders() {
         let hasBodyAfter = false;
         let sib = lastEl.nextElementSibling;
         while (sib) {
-            if (sib.tagName === 'HR' || sib.classList?.contains('dazhao-footer')) break;
+            if (sib.tagName === 'HR' || sib.classList?.contains('dazhao-footer') || sib.getAttribute?.('data-ed-card') === 'orgcard') break;
             if ((sib.textContent || '').trim()) {
                 hasBodyAfter = true;
                 break;
@@ -394,7 +426,7 @@ function decorateEndingQuestion(container, esc) {
     let lastContentEl = null;
     for (let i = searchEnd; i >= 0; i--) {
         const node = children[i];
-        if (!node || node.tagName === 'HR' || node.classList?.contains('dazhao-footer')) continue;
+        if (!node || node.tagName === 'HR' || node.classList?.contains('dazhao-footer') || node.getAttribute?.('data-ed-card') === 'orgcard') continue;
         if ((node.textContent || '').trim()) {
             lastContentEl = node;
             break;
@@ -473,6 +505,24 @@ function syncEditorialCardThemes(container) {
         const textEl = card.querySelector('[data-ed-role="interact-text"]');
         if (badgeEl) badgeEl.style.color = p.main;
         if (textEl) textEl.style.color = p.dark;
+    });
+
+    container.querySelectorAll('[data-ed-card="orgcard"]').forEach((card) => {
+        card.style.background = p.soft;
+        card.style.border = isBrutal ? '1.5px solid #18181b' : `1px solid ${p.border}`;
+        card.style.boxShadow = isBrutal ? '3px 3px 0 #18181b' : 'none';
+        const nameEl = card.querySelector('[data-ed-role="org-name"]');
+        const dotEl = card.querySelector('[data-ed-role="org-dot"]');
+        if (nameEl) {
+            nameEl.style.color = p.dark;
+            if (nameEl.style.borderBottom && nameEl.style.borderBottom !== 'none') {
+                nameEl.style.borderBottomColor = p.border;
+            }
+        }
+        if (dotEl) dotEl.style.background = p.main;
+        card.querySelectorAll('[data-ed-role="org-label"]').forEach((lbl) => {
+            lbl.style.color = p.dark;
+        });
     });
 }
 
@@ -634,7 +684,11 @@ function setCustomTheme(css, accentColor = '') {
     const pal = deriveAccentPalette(_activeAccentColor);
     if (pal) {
         overrides += `\n/* Theme Accent Color Override (${pal.main}) */\n`;
+        overrides += `:root, #dazhao { --dazhao-primary: ${pal.main} !important; --dazhao-secondary: ${pal.dark} !important; --dazhao-accent: ${pal.main} !important; --dazhao-bg-light: ${pal.border} !important; --main-6: ${pal.main} !important; --main-5: ${pal.main} !important; --main-4: ${pal.border} !important; --title-color: ${pal.dark} !important; }\n`;
         overrides += `#dazhao h1 { color: ${pal.dark} !important; border-color: ${pal.border} !important; }\n`;
+        if (_activeThemeSignature === 'dazhao-tech') {
+            overrides += `#dazhao h1::after { background: ${pal.main} !important; }\n`;
+        }
         if (_activeThemeSignature === 'neo-brutal') {
             overrides += `#dazhao h1 { background: ${pal.tint} !important; color: #18181b !important; border-color: #18181b !important; }\n`;
             overrides += `#dazhao strong { background: ${pal.tint} !important; color: #18181b !important; }\n`;
@@ -650,7 +704,12 @@ function setCustomTheme(css, accentColor = '') {
             overrides += `#dazhao blockquote p { color: ${pal.dark} !important; }\n`;
             overrides += `#dazhao th { background: ${pal.soft} !important; color: ${pal.dark} !important; border-color: ${pal.border} !important; }\n`;
         }
-        overrides += `#dazhao h3, #dazhao h4 { color: ${pal.dark} !important; }\n`;
+        overrides += `#dazhao h3, #dazhao h4 { color: ${pal.dark} !important; border-left-color: ${pal.main} !important; border-bottom-color: ${pal.border} !important; }\n`;
+        overrides += `#dazhao h3::before, #dazhao h4::before { background-color: ${pal.main} !important; }\n`;
+        overrides += `#dazhao ul li::before { background: ${pal.main} !important; color: ${pal.main} !important; }\n`;
+        overrides += `#dazhao ol li::before { color: ${pal.main} !important; background: ${pal.tint} !important; }\n`;
+        overrides += `#dazhao ul li::marker, #dazhao ol li::marker { color: ${pal.main} !important; }\n`;
+        overrides += `#dazhao blockquote::before, #dazhao blockquote::after { color: ${pal.main} !important; }\n`;
         overrides += `#dazhao em { color: ${pal.main} !important; }\n`;
         overrides += `#dazhao hr { border-top-color: ${pal.border} !important; }\n`;
         overrides += `#dazhao a, #dazhao .footnote { color: ${pal.main} !important; border-bottom-color: ${pal.border} !important; }\n`;

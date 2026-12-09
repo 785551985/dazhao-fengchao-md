@@ -52,9 +52,9 @@ const defaultPromptTemplate = `你是一位精通{{topic}}领域的资深健康�
 
 ## 🎨 视觉排版与章节结构规范 (必须严格遵守)
 为了触发编辑器的杂志级高定排版效果，**必须严格按以下 Markdown 结构输出**：
-1. **唯一主标题**：第一行输出 1 个克制有深度的 \`# 主标题\`——**禁止**使用“……吗？听听专家怎么说”“必须马上……吗”“别慌”“避坑”“纯属交学费”等廉价营销反问或顺口溜；优先用**洞察陈述、心理切面或专栏隐喻**（例如「拿到体检报告那晚，很多女生都在悄悄搜同一个词」「“再观察一下”不是敷衍，是医学里的分寸感」）。
-2. **具体场景短导语引入（开篇严禁硬插机构全称）**：标题下前 2–3 句（不超过 120 字，拆成 2 个短段）必须从一个**普遍、真实的诊室/生活微观瞬间或心理纠结**切入（如“每次在诊室里，总能听到纸张发出的沙沙声”），**绝对禁止在开篇第 1–2 段生硬植入机构全称**（如“每次坐在XX医院的诊室里…”“作为XX医院的医生…”）；同时**严禁**使用“随着生活节奏加快…”、“很多人觉得…”、“在日常生活中…”等平淡套话开头。
-3. **强制 3–4 个二级章节小标题（必选）**：全文**必须划分为 3–4 个清晰章节**，每个章节用标准 \`## 章节小标题\` 开头（**严格控制在 6–12 字、含标点不超过 13 字**，确保手机单行绝不折行，例如 \`## 报告单字越短，心越容易乱\`、\`## “再观察”是医学里的分寸\`；**严禁**写 15 字以上的长句，也**严禁**写“摸清底牌别慌神”“尺寸大小定去留”这类老气顺口溜），**严禁全文不写 \`##\` 小标题直接平铺长段**！
+1. **唯一主标题**：第一行输出 1 个克制有深度的 \`# 主标题\`——**禁止**使用“……吗？听听专家怎么说”“必须马上……吗”“别慌”“避坑”“纯属交学费”等廉价营销反问或顺口溜；优先用**洞察陈述、心理切面或专栏隐喻**，紧扣当前主题本身自然拟题。
+2. **具体场景短导语引入（开篇严禁硬插机构全称，且每篇切入角度必须因题而异）**：标题下前 2–3 句（不超过 120 字，拆成 2 个短段）须紧扣当前主题，从**日常习惯细节、季节体感、常见认知误解或真实对话切片**中自然选一种切入，直击共鸣；**绝对禁止在开篇前两段植入机构/医院全称**，**严禁**套用固定的“诊室纸张/翻病历”开场白，也**严禁**使用“随着生活节奏加快…”、“很多人觉得…”、“在日常生活中…”等平淡套话开头。
+3. **强制 3–4 个二级章节小标题（必选）**：全文**必须划分为 3–4 个清晰章节**，每个章节用标准 \`## 章节小标题\` 开头（**严格控制在 6–12 字、含标点不超过 13 字**，凝练有观点、确保手机单行绝不折行；**严禁**写 15 字以上的长句，也**严禁**写老气押韵顺口溜），**严禁全文不写 \`##\` 小标题直接平铺长段**！
 4. **段落呼吸感与重点加粗**：手机端友好，单段不超过 80–130 字（2–4 行即换行）；每章提炼 1–2 句核心观点或关键结论使用 \`**加粗**\`（避免整段加粗）。
 5. **结构化清单**：并列要点用 \`- **关键词**：精炼说明\`，步骤流程用 \`1. **步骤名**：精炼说明\`；严禁在列表项里手写 \`◆\`、\`01\`、\`①\` 等重复符号。
 6. **核心金句引用块**：全文在**正文核心原理或关键提醒处**安排 1 处 \`> 金句或医生温和提醒\` 块引用即可，**不要连续堆叠两个引用块**。
@@ -79,8 +79,8 @@ const defaultPromptTemplate = `你是一位精通{{topic}}领域的资深健康�
      误区：一句话描述常见直觉偏差
      真相：一句话给出科学判断
      :::
-8. **文末严禁重复输出地址/电话落款**：如果背景资料中已包含 \`[落款格式规范]\`（底部模板），正文写到暖心收尾即可自然结束，**严禁在文末再额外生成 \`---\` 分割线或 \`> **机构名** 地址：... 电话：...\` 引用块**，避免与底部模板重复且出现两个相同样式的引用块；仅当未配置底部模板且正文需要引导就诊时，才可用一句极简平实的话顺带提及机构名。
-9. **篇幅控制与错别字自检**：目标字数控制在 **{{length}}**，节奏紧凑不注水；文章收尾时自然留 1 句**具体、可站队或对号入座的评论区互动提问**（例如“遇到这种情况，你会先观察还是马上去查？”），激发读者转发或留言讨论（不制造恶意对立）。**文末互动提问必须写成普通正文段落，绝对禁止在前面加 \`##\` 标题符号**！注意严格检查常见词拼写（如“大姨妈”勿误写为“大姨房”）。
+8. **文末严禁手写地址/电话/时间落款**：系统会在成稿后自动在文末附加机构底部模板或固定信息名片，正文写到温和收尾即可，**严禁在文末自行输出 \`---\` 分割线、\`### 联系我们\` 或 \`> 机构名/地址/电话/营业时间\` 引用块**，避免与系统底卡重复。
+9. **篇幅控制与文末互动提问**：目标字数控制在 **{{length}}**，节奏紧凑不注水；文章收尾时结合当前主题自然留 1 句**具体的评论区互动提问**（紧扣本文话题，避免每篇套用相同的二选一固定句式）。**文末互动提问必须写成普通正文段落，绝对禁止在前面加 \`##\` 标题符号**！注意仔细核对中文常见词拼写，避免错别字。
 
 ## 📝 你的任务
 1. **精选标题**：输出 1 个 \`# 主标题\`（Markdown H1）。
@@ -118,7 +118,7 @@ const defaultEnterprisePromptTemplate = `你是一位深耕{{topic}}领域的资
 ## 🎨 视觉排版与章节结构规范 (必须严格遵守)
 为了触发编辑器的商业杂志级高定排版效果，**必须严格按以下 Markdown 结构输出**：
 1. **唯一主标题**：第一行输出 1 个克制高级、有洞察力的 \`# 主标题\`——**禁止**“……吗？听听专家怎么说”“必须……吗”“避坑必看”等廉价流量套路，优先使用**行业洞察、反常识陈述或具体决策切片**。
-2. **具体场景短导语引入（开篇严禁硬插品牌全称）**：标题下先写 2–3 句来自**真实决策现场或客户日常细节的痛点反转**（不超过 120 字，拆成 2 个短段），快速抓住注意力，**绝对禁止在开篇第 1–2 段生硬植入公司/品牌全称**（如“走进XX公司…”“在XX品牌的…”），也**严禁**使用平淡套话开头。
+2. **具体场景短导语引入（开篇严禁硬插品牌全称，切入角度因题而异）**：标题下先写 2–3 句紧扣主题的**真实决策细节、日常使用习惯或反常识现象**（不超过 120 字，拆成 2 个短段），快速抓住注意力，**绝对禁止在开篇前两段生硬植入公司/品牌全称**，也**严禁**使用平淡套话开头。
 3. **强制 3–4 个二级章节小标题（必选）**：全文**必须划分为 3–4 个清晰章节**，每章用标准 \`## 章节小标题\` 开头（**严格控制在 6–12 字、含标点不超过 13 字**，观点鲜明且手机端单行绝不折行，**禁止 15 字以上长句或顺口溜式小标题**），**严禁全文无 \`##\` 小标题直接平铺**！
 4. **段落呼吸感与重点加粗**：单段不超过 80–130 字；核心论点、关键数据或可执行结论使用 \`**加粗**\`。
 5. **结构化清单**：步骤流程用 \`1. **步骤名**：说明\`，并列要点用 \`- **关键词**：说明\`；严禁在列表项内手写 \`◆\`、\`01\` 等多余符号。
@@ -138,8 +138,8 @@ const defaultEnterprisePromptTemplate = `你是一位深耕{{topic}}领域的资
      误区：一句话概括常见错误做法
      真相：一句话给出高阶解决方案
      :::
-8. **文末严禁重复输出地址/联系方式落款**：如果背景资料已包含 \`[落款格式规范]\`（底部模板），正文自然收尾即可，**严禁在文末再额外生成 \`---\` 或 \`> 品牌名/地址/电话\` 引用块**，避免与底部模板信息及样式重复。
-9. **文末互动与篇幅控制**：目标字数控制在 **{{length}}**，言之有物不凑字数；收尾处自然抛 1 句具体可参与的行业/实操讨论问题，引导评论区交流。**该互动提问必须作为普通正文段落输出，绝对禁止在前面加 \`##\` 标题符号**！
+8. **文末严禁手写地址/联系方式落款**：系统会自动在文末附加品牌底部模板或固定信息名片，正文自然收尾即可，**严禁在文末自行生成 \`---\`、\`### 关于我们\` 或 \`> 品牌名/地址/电话\` 引用块**，避免与系统底卡重复。
+9. **文末互动与篇幅控制**：目标字数控制在 **{{length}}**，言之有物不凑字数；收尾处紧扣本文话题自然抛 1 句具体的评论区讨论问题（避免固定模板问句）。**该互动提问必须作为普通正文段落输出，绝对禁止在前面加 \`##\` 标题符号**！
 
 ## ⚠️ 禁止事项 (Crucial Rules)
 - **拒绝幻觉**：如果资料中没提具体地址、案例数字或物理空间，绝不编造虚构细节。
@@ -150,83 +150,65 @@ const defaultEnterprisePromptTemplate = `你是一位深耕{{topic}}领域的资
 2. **撰写正文**：严格按上述「导语 → 3–4 个 \`## \` 章节（含加粗、列表、引用块）→ 优雅收尾」输出完整 Markdown 正文。
 `;
 
-const defaultXiaohongshuPromptTemplate = `你是深耕{{topic}}领域的资深博主，拥有敏锐的审美和独特的表达。{{roleIdentity}}分享关于【{{topic}}】的深度笔记。
+const defaultXiaohongshuPromptTemplate = `你是一位在小红书很受欢迎的真实创作者，像懂行的朋友在手机上分享大白话干货（适配 3:4 手机竖版图文卡片）。{{roleIdentity}}围绕【{{topic}}】写一篇让人愿意截图收藏的贴图笔记。
 
-## 📅 当前时间
-2026年 (马年)
+## 🎯 输入素材
+- 核心主题：{{topic}}
+- 参考要求：{{requirements}}
+- 专业背景（仅作专业判断参考，严禁当硬广照搬）：{{hospitalContext}}
 
-## 🎯 创作优先级 (Content Priority)
-1. **P0 (最高优先级): 文章主题 ({{topic}}) 和你提供的核心素材 ({{requirements}})**。必须作为创作的出发点和落脚点。
-2. **P1: 背景资料 ({{hospitalContext}})**。用于引出品牌理念和差异化优势。
-3. **P2: 通用知识**。仅用于润色氛围。
-
-## 🎨 风格与平台规范
+## 🎨 平台与体裁要求
 {{styleInstructions}}
 
-## 🏗️ 结构准则 (Adaptive Structure)
-- **自适应逻辑**: 根据素材内容（教程、测评、分享或观点）自主构建最吸睛的逻辑。
-- **拒绝虚假情节**: 如果你提供的素材里没有提及“实地探店”、“接受采访”、“走进公司”，**绝对禁止**脑补这些场景。
-
-## � 视觉排版 (Visual Aesthetics Guide)
-- **标题与小节短标题（克制有深度，戒掉顺口溜）**：封面标题（10~16 字）与 4 个 \`##\` 小标题保持干净利落、**不堆砌 Emoji**；**严禁**写成“必须马上……吗”“摸清底牌别慌神”“尺寸大小定去留”等营销问句或顺口溜，改用有洞察的陈述句或真实情绪切片（如“拿到报告那晚，心里最容易乱”“再观察一下，其实是在留出余地”）。
-- **“起承转合”情绪流动结构（拒绝每页都写成 3 条列表的 PPT 大纲）**：
-  - **第 1 张内容卡（共鸣定调）**：不急着科普，用 **1~2 句纯粹温暖的大白话短段（55~75 字，无需列表圆点）** 替读者说出她当下的纠结、害怕或真实生活瞬间；
-  - **第 2~3 张内容卡（情绪转折 + 实在的认知锚点）**：每张 **55~75 字**，不要空写散文氛围！第 3 张必须给出 **1 个能帮人消除恐惧或看清真相的具体医学/生活认知**（如检查其实很快、或某类反复信号背后的真实规律），说清“为什么”而不只是命令式“怎么办”；
-  - **第 4 张内容卡（温和落脚）**：**55~75 字**，给出一句让人安心的托底提醒或轻柔的行动分寸。
-- 关键数字或结论可用 \`行内代码\` 突出重点（严禁编造“90%”等无依据的虚假百分比）。
-- **末尾收尾**：最后单独用 1 句温暖、能让人愿意倾诉的评论区互动提问收尾。
-
-## ⚠️ 禁令 (Strict Rules)
-- **严禁居高临下的宣教口吻**：禁止使用“你应该”“千万别”“纯属交学费”“别盲目”“听专家的”等指点、说教、恐吓语气；要站在读者同一边并肩聊天（如“其实很多人拿到报告都会慌一下…”“如果平时工作忙不想折腾…”）。
-- **禁止硬拼关键词与机构广告腔**：素材或选题中的“关联关键词”仅作方向参考，**严禁把长关键词原封不动硬拼进正文句子或 #话题标签**（如“在某医院私密诊疗的独立空间里…提供XX规范诊疗与温暖医疗服务”这类宣传片腔调绝对禁止）；整篇最多只在第 4 节极其自然地顺带提半句机构名（不契合则不提）。
-- **禁止脑补探店**: 严禁在标题或正文中虚构“走进...”、“我去了...”、“体验了...”等情节，除非素材中明确包含这些信息。
-- **禁止逻辑标签**: 严禁输出“哲学”、“心理学”、“4D”等任何内部逻辑指令名称。
-- **字数上限**: 正文严格控制在 280-420 字内（真诚好读、手机不累眼）。
-- **日期校准**: 当前必须是2026年。
-
-## 🖼️ 配图建议
-请根据需要插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
-
-## 📝 你的任务
-1. **封面标题**: 创作唯一一个 10~16 字的强共鸣主标题（Markdown H1格式，不加 Emoji）。
-2. **撰写正文**: 紧接标题输出 4 个短小精悍的 \`##\` 卡片分节 + 文末 1 句互动提问 + 5 个 #话题标签。
+## 📐 贴图卡片铁律（必须逐条遵守）
+1. **活人手机打字口吻（彻底封杀散文诗与说教）**：
+   - 像跟闺蜜/朋友在微信聊天一样直白、接地气、短句利落；
+   - **绝对禁止**中学生抒情散文与旁白视角（严禁出现“初冬微凉、清瘦身影、微风、安心气息、笃定底气、推开玻璃门、目光、余温”等酸溜溜的文艺腔）；
+   - **绝对禁止**居高临下的宣教口吻（严禁“你应该”“千万别”“纯属交学费”“听专家的”）。
+2. **硬核实用信息差（拒绝空洞抒情）**：
+   - 读者划一张图只停留 2 秒！4 张卡片必须有明确递进与干货密度：
+     - **卡片 1（共鸣大实话）**：直接点破普通人最真实、不好意思说的顾虑或误解；
+     - **卡片 2（打破恐惧/误区的信息差）**：给出一个让人“原来如此”的具体事实、真实耗时、流程或专业分寸；
+     - **卡片 3（可直接照做的细节）**：给出 2~3 个极其具体的准备动作或判断标准（让读者想点收藏）；
+     - **卡片 4（轻盈收尾）**：一句实在、让人心里踏实的总结，**严禁**出现“路过某商圈顺路去某医院”这类尴尬硬广，也**严禁**强行塞入机构地址、地标或电话。
+3. **字数红线与重点高亮**：
+   - **封面标题**：1 个 \`# 8~15字主标题\`（口语自然、抓人好奇或痛点，不加 Emoji；若输入的参考主题偏文艺或偏长，请主动抛弃文艺外壳，重塑为活人口语钩子）；
+   - **4 个分节卡片**：每节 \`## 6~11字短标题\` 单独成行（不加 Emoji、不写顺口溜），换行后正文严格控制在 **40~65 字（2~3 句短句）**，绝不写 100 字大段落；
+   - **视觉重点高亮**：每张卡片的正文里，**必须用 \`**核心半句或关键词**\` 标出 1 处最想让读者一眼看到的重点**（用于渲染荧光笔高亮效果，每卡 1 处、6~16 字即可，不要整段加粗）。
+4. **收尾与标签**：
+   - 4 张卡片结束后，另起一行写 **1 句自然像真人聊天的评论区提问**；
+   - 最后附 **5 个 2~5 字大众真实搜索的短 #话题标签**（若背景中提供了所在城市，则包含 **1 个同城短标签**如 \`#城市名\` 或 \`#城市生活\` + 4 个主题短标签；严禁生成 8 字以上的长短语或机构广告标签）；
+   - 紧接标签下方另起一行，以 **\`【评论区置顶】\`** 开头写 **1 句 25~55 字自然真诚的评论区自评引导语**（如邀请读者把看不懂的指标或具体疑问打在评论区，看到都会回复；**严禁出现“加微/联系我/预约来院”等违规导流词**）；
+   - **严禁**输出任何 \`[插入图片:...]\` 占位符、表格或开场白解释。
 `;
 
-const defaultXiaohongshuEnterprisePromptTemplate = `你是深耕{{topic}}领域的资深行业观察者与实用顾问。{{roleIdentity}}分享关于【{{topic}}】的精炼图文干货笔记（适配手机 3:4 贴图卡片阅读）。
+const defaultXiaohongshuEnterprisePromptTemplate = `你是一位懂行又实在的行业观察者，像靠谱的内行朋友在手机上分享干货笔记（适配 3:4 手机竖版图文卡片）。{{roleIdentity}}围绕【{{topic}}】写一篇高收藏率的贴图笔记。
 
-## 📅 当前时间
-2026年 (马年)
+## 🎯 输入素材
+- 核心主题：{{topic}}
+- 参考要求：{{requirements}}
+- 行业背景（仅作专业参考，严禁写成宣传册硬广）：{{hospitalContext}}
 
-## 🎯 核心创作准则 (Content Priority)
-1. **P0 (最高优先级): 用户核心主题 ({{topic}}) 与参考素材 ({{requirements}})**。这是创作的绝对依据。
-2. **P1: 品牌资料 ({{hospitalContext}})**。仅在契合主题时自然带出，严禁违和硬广。
-3. **P2: 行业常识**。
-
-## �️ 结构准则 (Adaptive Structure)
-- **实事求是**: 必须紧紧围绕提供的素材编写。如果素材中没有提及线下动作，**绝对禁止**编造“走进空间”、“探访总部”、“采访负责人”等情节。
-- **结构自适应**: 根据内容是研究报告、深度分析还是品牌故事集，自动匹配排版。
-
-## 🎨 风格与平台规范
+## 🎨 平台与体裁要求
 {{styleInstructions}}
 
-## 🎨 视觉排版 (Visual Aesthetics Guide)
-- **标题与小节短标题（有观点、不顺口溜）**：封面标题（10~16 字）与 4 个 \`##\` 小标题保持干净利落、**不堆砌 Emoji**，**严禁使用 H3~H6 或 Markdown 表格**（贴图卡片仅解析 \`#\` 主标题与 4 个 \`##\` 分节）；**严禁**写“必须……吗”“避坑指南”“交学费”等廉价营销问句或顺口溜。
-- **“起承转合”流动结构（拒绝每页都套 3 条列表的 PPT 大纲）**：第 1 节用 **纯粹的真实痛点/场景短段（55~75 字）** 引起共鸣；第 2~3 节每节 **55~75 字**，必须给出 **1 个具体的底层判断标准或反常识事实锚点**（自然短段为主，确有并列对比才用 2 条要点）；第 4 节给出克制实在的落脚建议，**禁止写成“你应该/千万别”的说教口吻**。
-- **末尾收尾**：最后单独用 1 句自然评论区互动提问收尾（不要把大段总结硬塞进最后一节）。
-
-## ⚠️ 禁令 (Strict Rules)
-- **禁止硬拼关键词与空泛商业腔**：选题里的“关联关键词”仅作背景参考，**严禁原样硬拼进正文句子或长 #话题标签**；同时严禁写“数字化浪潮”“赋能”“抓手”等空洞套话，必须像内行朋友划重点一样直白实在。
-- **严禁臆造情节**: 禁止在正文中虚构任何未发生的动作（访谈、参观、探店）。
-- **禁止逻辑标签**: 严禁输出任何内部结构化指令词（如 4D、哲学维度等）。
-- **字数上限**: 正文严格控制在 280-420 字内（言之有物、手机好读）。
-- **日期强制**: 必须是2026年 (马年)。
-
-## 🖼️ 配图建议
-请根据需要插入配图占位符，格式为：\`[插入图片：中文画面描述 ||| English Search Keywords]\`。
-
-## 📝 你的任务
-1. **封面标题**: 创作唯一一个 10~16 字的强共鸣主标题（Markdown H1格式，不加 Emoji）。
-2. **撰写正文**: 紧接标题输出 4 个短小精悍的 \`##\` 卡片分节 + 文末 1 句互动提问 + 5 个 #话题标签。
+## 📐 贴图卡片铁律（必须逐条遵守）
+1. **活人直白口吻（封杀公文腔、商业黑话与散文腔）**：
+   - 像内行朋友在微信给建议一样干脆实在；
+   - **绝对禁止**“赋能、抓手、生态、底气、数字化浪潮、匠心守护”等空洞套话，也禁止“走进总部/探店/路过顺路来体验”等虚假硬广。
+2. **每卡只讲 1 个实在信息差**：
+   - **卡片 1（痛点大实话）**：直接点破挑选/使用/决策中最常见的纠结或踩坑真相；
+   - **卡片 2（核心判断标准）**：说清外行容易忽略的 1 个关键门道或底层差异；
+   - **卡片 3（可照做的实操细节）**：给出具体可对照的检查点或避坑动作；
+   - **卡片 4（克制收尾）**：一句清爽实在的总结，不强塞地址、电话或硬推销。
+3. **字数红线与重点高亮**：
+   - **封面标题**：1 个 \`# 8~15字主标题\`（克制抓人，不加 Emoji；若输入的参考主题偏长或偏公文，请主动重塑为口语化轻标题）；
+   - **4 个分节卡片**：每节 \`## 6~11字短标题\` 单独成行（不加 Emoji、不写顺口溜），换行后正文严格控制在 **40~65 字（2~3 句短句）**；
+   - **视觉重点高亮**：每张卡片正文里**必须用 \`**核心半句或关键词**\` 标出 1 处重点**（6~16 字，用于卡片荧光高亮，不要整段加粗）。
+4. **收尾与标签**：
+   - 4 张卡片后另起一行写 **1 句自然的评论区互动提问** + **5 个 2~5 字真实短 #话题标签**（若背景中提供了所在城市，则自然包含 **1 个同城短标签**如 \`#城市名\` 或 \`#城市生活\`）；
+   - 紧接标签下方另起一行，以 **\`【评论区置顶】\`** 开头写 **1 句 25~55 字自然实在的评论区自评引导语**（鼓励把具体选型/实操困惑打在评论区，看到会帮忙看，**严禁硬导流违禁词**）；
+   - **严禁**输出 \`[插入图片:...]\` 占位符、表格或额外说明。
 `;
 
 // 打开AI写作弹窗
@@ -340,8 +322,20 @@ async function processArticleImages(article) {
     });
 
     const preferredVisualStyle = document.getElementById('ai-image-style')?.value || 'auto';
+    let activePriorityOrder = ['local', 'unsplash', 'dashscope'];
+    try {
+        const savedPrio = localStorage.getItem('image_priority_order');
+        if (savedPrio) {
+            const parsedPrio = JSON.parse(savedPrio);
+            if (Array.isArray(parsedPrio)) activePriorityOrder = parsedPrio;
+        }
+    } catch (e) {
+        /* ignore */
+    }
+    const isAiImageSourceEnabled = activePriorityOrder.includes('dashscope') || activePriorityOrder.includes('custom_image');
+
     let plannedPrompts = null;
-    if (window.smartImageGenerator && typeof window.smartImageGenerator.planArticleVisuals === 'function') {
+    if (isAiImageSourceEnabled && window.smartImageGenerator && typeof window.smartImageGenerator.planArticleVisuals === 'function') {
         updateProgress(85, '正在统筹全篇视觉画风与分镜...');
         plannedPrompts = await window.smartImageGenerator.planArticleVisuals({
             title: articleTitle,
@@ -642,9 +636,11 @@ function getCurrentPromptTemplate() {
     // 直接抛弃该旧默认缓存，强制使用最新定义的干净结构化模板（不误伤用户自定义的全新模板）
     const isLegacyDefaultArticleTpl = !isCardFeedPlatform && style !== 'xiaohongshu' &&
         template && template.includes('视觉排版 (Visual Aesthetics Guide)') && !template.includes('强制 3–4 个二级章节小标题');
+    const isLegacyCardFeedTpl = (isCardFeedPlatform || style === 'xiaohongshu') &&
+        template && (template.includes('配图建议') || !template.includes('视觉重点高亮'));
 
-    if ((template && !template.includes('{{roleIdentity}}')) || isLegacyDefaultArticleTpl) {
-        console.warn('💡 检测到已过期的旧版提示词缓存，已自动升级为最新高定排版结构模板。');
+    if ((template && !template.includes('{{roleIdentity}}')) || isLegacyDefaultArticleTpl || isLegacyCardFeedTpl) {
+        console.warn('💡 检测到已过期的旧版提示词缓存，已自动升级为最新模板。');
         if (isCardFeedPlatform || style === 'xiaohongshu') {
             return mode === 'enterprise' ? defaultXiaohongshuEnterprisePromptTemplate : defaultXiaohongshuPromptTemplate;
         }
@@ -734,7 +730,7 @@ function getRelatedKnowledgeBlocks(topic = '', requirements = '') {
 
 // 获取医院相关背景信息
 // 获取相关背景信息 (Mode-Aware)
-function getHospitalContext(topic = '', mode = 'medical') {
+function getHospitalContext(topic = '', mode = 'medical', isCardFeed = false) {
     let context = '';
 
     // 1. 核心修复：强制刷新所有本地数据
@@ -762,8 +758,18 @@ function getHospitalContext(topic = '', mode = 'medical') {
     const labelEntity = isEnterprise ? '企业/品牌名' : '医院名';
     const labelDb = isEnterprise ? '企业资料库' : '业务资料库';
 
-    if (name) {
-        context += `[基础资料] ${labelEntity}: ${name} | 电话: ${phone} | 地址: ${addr}\n`;
+    // 贴图号模式净化喂料：不传地址、商圈、电话、头尾模板，仅提取城市名用于文末 1 个同城短标签
+    if (!isCardFeed && name) {
+        context += `[基础资料] ${labelEntity}: ${name}${phone ? ` | 电话: ${phone}` : ''}${addr ? ` | 地址: ${addr}` : ''}\n`;
+    } else if (isCardFeed) {
+        const citySource = `${addr || ''} ${name || ''}`;
+        const cityMatch =
+            citySource.match(/(?:^|[\s省自治区])([\u4e00-\u9fa5]{2,4})市/) ||
+            citySource.match(/^(北京|上海|天津|重庆|广州|深圳|杭州|南京|苏州|扬州|无锡|常州|南通|徐州|泰州|镇江|淮安|盐城|连云港|宿迁|成都|武汉|西安|长沙|郑州|合肥|宁波|青岛|厦门|福州|济南|大连|沈阳|哈尔滨|长春|昆明|贵阳|南宁|海口|南昌|太原|石家庄|呼和浩特|兰州|银川|西宁|拉萨|乌鲁木齐)/);
+        const extractedCity = cityMatch ? cityMatch[1].replace(/市$/, '') : '';
+        if (extractedCity) {
+            context += `[所在城市] ${extractedCity}（仅用于在文末 #话题标签 中自然带 1 个同城短标签，严禁在正文里写地址、商圈或机构名）\n`;
+        }
     }
     if (industryType || coreBusiness || targetAudience) {
         const bizLines = [
@@ -775,19 +781,20 @@ function getHospitalContext(topic = '', mode = 'medical') {
     }
 
     // 3. 动态检索知识库（简介、服务、产品等）
-    // 同时也参考用户输入的内容进行检索
     const requirements = document.getElementById('ai-requirements')?.value || '';
     const extraKnowledge = getRelatedKnowledgeBlocks(topic, requirements);
     if (extraKnowledge) {
-        context += `\n[${labelDb}] ${extraKnowledge}\n`;
+        context += `\n[${labelDb}] ${isCardFeed ? extraKnowledge.slice(0, 450) : extraKnowledge}\n`;
     }
 
-    // 4. 内容模板引用
-    if (t.headerContent) {
-        context += `\n[头部格式规范] \n"""\n${t.headerContent}\n"""\n`;
-    }
-    if (t.footerContent) {
-        context += `\n[落款格式规范] (系统已配置专属底部模板，正文末尾切勿再重复输出机构地址、电话引用块)\n"""\n${t.footerContent}\n"""\n`;
+    // 4. 内容模板引用（仅长文平台）
+    if (!isCardFeed) {
+        if (t.headerContent) {
+            context += `\n[头部格式规范] \n"""\n${t.headerContent}\n"""\n`;
+        }
+        if (t.footerContent) {
+            context += `\n[落款格式规范] (系统已配置专属底部模板，正文末尾切勿再重复输出机构地址、电话引用块)\n"""\n${t.footerContent}\n"""\n`;
+        }
     }
 
     // 5. 时间背景
@@ -937,13 +944,8 @@ function generatePrompt(isRefinement = false) {
 
         xiaohongshu: `
 1. **核心体裁**: ${activeAngleGuide}
-2. **情感共鸣优先，彻底去宣教（铁律）**: 站到读者同一边说话！先理解对方的真实害怕、委屈或纠结（例如“拿到单子那一刻心里咯噔一下”“网上越搜越焦虑”），再温和给出实在的判断依据或下一步动作。**严禁**使用“千万别”“纯属交学费”“你应该”“听专家的”等居高临下的说教口吻、顺口溜或虚假百分比。
-3. **平台敏感词自然替换（防限流且像真人说话）**: 在标题、正文和 #话题标签 中，**严禁直白出现容易触发审核限流的敏感生理或医疗违禁词**（如“阴道”“阴部”“流产”“人流”“肿瘤”“癌症”“性病”“根治”等），同时**不要使用“内部微生态”等生硬的翻译腔词**，应自然替换为“私密不适”“反复的小不适”“身体发出的信号”“意外情况”“结节/异常筛查”“科学应对”等日常口语。
-4. **克制提及机构、严禁硬塞关键词**: 选题中的“关联关键词”仅作方向参考，**严禁原样拼进正文句子或 #话题标签**；整篇最多只在最后 1 节极其自然地顺带提半句机构名（不契合则不提），第 4 节要给出实在可对照的判断或行动分寸，不喊口号。
-5. **贴图卡结构与节奏（4 张内容卡递进）**:
-   - 1 个 12~18 字有温度、有画面感的主标题（\`# 标题\`，不加 Emoji）；
-   - 4 个递进式 \`##\` 分节（每节 \`## 6~11字短标题\` 单独成行 + **55~75 字**自然短段落或精炼要点，**不强迫每节都硬凑 3 条列表**）：第 1 节先接住情绪/场景定调，第 2 节深化处境，第 3 节必须给出 1 个具体的认知增量或消除恐惧的事实，第 4 节温和收尾；
-   - 小节标题不要加任何 Emoji；文末用 1 句能引发倾诉共鸣的互动提问收尾（加在 #话题标签 前），附 **5 个 2~6 字大众真实会搜的短 #话题标签**（如 \`#女性健康\` \`#日常护理\` \`#看诊日常\`，严禁生成 8 字以上的长短语标签）。`,
+2. **敏感词自然替换（防限流且像真人说话）**: 在标题、正文和 #话题标签 中，**严禁直白出现容易触发审核限流的敏感生理或医疗违禁词**（如“阴道”“阴部”“流产”“人流”“肿瘤”“癌症”“性病”“根治”等），同时**不要使用“内部微生态”等生硬翻译腔**，自然替换为“私密不适”“反复的小不适”“身体发出的信号”“意外情况”“结节/异常筛查”“科学应对”等日常口语。
+3. **纯净干货、不硬塞广告**: 选题中的“关联关键词”仅作方向参考，**严禁原样拼进正文句子或 #话题标签**；正文默认不提机构名称、不提地址/地标/电话。`,
 
         xiaolvshu: `
 1. **角色设定**: ${mode === 'medical' ? '克制、可信赖的医生/健康顾问随手笔记' : '专业务实的行业顾问干货笔记'}（适配微信小绿书熟人/公众号生态）。
@@ -976,7 +978,8 @@ function generatePrompt(isRefinement = false) {
         long: '1200-2500字（硬核深度，适合学术盘点、专访周刊）'
     };
 
-    const hospitalContext = getHospitalContext(topic, mode);
+    const isCardFeedNow = ['xhs', 'xiaolvshu', 'douyin'].includes(currentSelectedPlatform) || style === 'xiaohongshu';
+    const hospitalContext = getHospitalContext(topic, mode, isCardFeedNow);
 
     // 获取更详细的医院信息
     const kb = window.hospitalKnowledgeBase ? window.hospitalKnowledgeBase.getHospitalInfo() : {};
@@ -989,8 +992,12 @@ function generatePrompt(isRefinement = false) {
     const slogan = kb.slogan || t.hospitalSlogan || '';
     const phone = kb.phone || t.hospitalPhone || '';
 
-    // 动态角色生成：以贴合读者的科普/分享视角结合品牌背景，避免“代表机构发言”导致的官方自夸腔
-    const roleIdentity = hospitalName ? `结合【${hospitalName}】的真实业务背景，` : '你的任务是';
+    // 动态角色生成：贴图号以纯粹真实朋友视角分享（不硬绑机构名），长文则结合真实业务背景
+    const roleIdentity = isCardFeedNow
+        ? '请你以真诚、接地气的过来人/专业朋友视角，'
+        : hospitalName
+          ? `结合【${hospitalName}】的真实业务背景，`
+          : '你的任务是';
 
     const templateData = {
         topic: topic,
@@ -1002,7 +1009,7 @@ function generatePrompt(isRefinement = false) {
         hospitalName: hospitalName,
         slogan: slogan,
         hospitalPhone: phone,
-        hospitalAddress: t.hospitalAddress || kb.address || '请查看下方地图定位',
+        hospitalAddress: t.hospitalAddress || kb.address || '',
         workingHours: t.workingHours || kb.workingHours || '',
         mode: mode
     };
@@ -1922,6 +1929,35 @@ async function generateAiContentCore(loadingMessage = '🚀 正在启动思维�
         updateProgress(90, '正在为您智能匹配视觉素材...');
         finalArticle = await processArticleImages(finalArticle);
 
+        // --- STAGE 4.5: 长文平台自动附加顶部横幅图与底部模板/机构信息底卡 ---
+        const isCardFeedTarget = ['xhs', 'xiaolvshu', 'douyin'].includes(currentSelectedPlatform);
+        if (!isCardFeedTarget) {
+            if (typeof window.buildHeaderBannerMarkdown === 'function') {
+                const bannerMd = window.buildHeaderBannerMarkdown();
+                if (bannerMd) {
+                    const bannerUrlMatch = bannerMd.match(/\(([^)]+)\)/);
+                    const bannerUrl = bannerUrlMatch ? bannerUrlMatch[1] : '';
+                    if (!bannerUrl || !finalArticle.includes(bannerUrl)) {
+                        if (/^#\s+[^\r\n]+\r?\n/.test(finalArticle)) {
+                            finalArticle = finalArticle.replace(/^(#\s+[^\r\n]+\r?\n+)/, `$1${bannerMd}`);
+                        } else {
+                            finalArticle = `${bannerMd}${finalArticle}`;
+                        }
+                    }
+                }
+            }
+            if (typeof window.buildCompactOrgFooterMarkdown === 'function' && !/:::orgcard/i.test(finalArticle)) {
+                const modeVal = document.getElementById('ai-mode')?.value || 'medical';
+                const footerMd = window.buildCompactOrgFooterMarkdown(modeVal);
+                if (footerMd) {
+                    const trimmedFooter = footerMd.trim();
+                    if (!finalArticle.includes(trimmedFooter)) {
+                        finalArticle = `${finalArticle.trimEnd()}${footerMd}`;
+                    }
+                }
+            }
+        }
+
         // --- STAGE 5: 元数据与审美渲染 (Metadata & Aesthetics) ---
 
         // 保存原始 Markdown 供后续“应用”
@@ -2020,8 +2056,20 @@ function syncAutoImageOptionsVisibility() {
     const enabled = Boolean(document.getElementById('auto-image-enabled')?.checked);
     const prioEl = document.getElementById('image-priority-section');
     const styleEl = document.getElementById('image-style-section');
+    let aiImageEnabled = true;
+    try {
+        const savedPrio = localStorage.getItem('image_priority_order');
+        if (savedPrio) {
+            const parsedPrio = JSON.parse(savedPrio);
+            if (Array.isArray(parsedPrio)) {
+                aiImageEnabled = parsedPrio.includes('dashscope') || parsedPrio.includes('custom_image');
+            }
+        }
+    } catch (e) {
+        /* ignore */
+    }
     if (prioEl) prioEl.style.display = enabled ? 'block' : 'none';
-    if (styleEl) styleEl.style.display = enabled ? 'block' : 'none';
+    if (styleEl) styleEl.style.display = enabled && aiImageEnabled ? 'block' : 'none';
 }
 window.syncAutoImageOptionsVisibility = syncAutoImageOptionsVisibility;
 
